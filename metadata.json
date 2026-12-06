@@ -1,0 +1,6 @@
+{
+  "name": "QRBloom",
+  "description": "Free online QR code generator with custom dot shapes, corner eyes, gradients, center logos, frames, bulk ZIP export, and browser-based QR scanner. No login required.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
