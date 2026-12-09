@@ -1,5 +1,4 @@
 import QRCode from 'qrcode';
-import { jsPDF } from 'jspdf';
 import {
   DotShape,
   EyeCenterShape,
@@ -858,6 +857,7 @@ export async function downloadQRAsPdf(
     : style;
   const canvas = await renderQRToCanvas(payload, pdfStyle, Math.max(1024, style.exportSize));
   const dataUrl = canvas.toDataURL('image/png');
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',

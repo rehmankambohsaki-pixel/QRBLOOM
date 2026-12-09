@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
 import { X, Download, Wrench } from 'lucide-react';
 import {
   LanguageCode,
@@ -11,7 +19,7 @@ import {
 } from './types/qr';
 import { INITIAL_QR_INPUTS } from './utils/qrPayload';
 import { DEFAULT_QR_STYLE } from './utils/qrRenderer';
-import { updatePageSEO } from './utils/seo';
+import { normalizeRoutePath } from './utils/seo';
 import { isRtlLanguage, TRANSLATIONS } from './utils/i18n';
 import {
   addQRHistoryEntry,
@@ -27,44 +35,79 @@ import {
   trackVisitorSession,
 } from './utils/analyticsService';
 import { QRTemplateItem } from './data/templates';
-import { BLOG_POSTS } from './data/blogPosts';
+import { QR_LANDING_PAGES } from './data/landingPages';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AdBanner } from './components/AdBanner';
+import { PageSEO } from './components/PageSEO';
 import { QRGeneratorHome } from './components/QRGeneratorHome';
-import { TemplatesPage } from './components/TemplatesPage';
-import { ToolsPage } from './components/ToolsPage';
-import { BlogPage } from './components/BlogPage';
-import { AboutPage } from './components/AboutPage';
-import { FaqPage } from './components/FaqPage';
-import { ContactPage } from './components/ContactPage';
-import { PrivacyPolicyPage, TermsPage } from './components/LegalPages';
-import { AdminPage } from './components/AdminPage';
 
-const STATIC_ROUTES = new Set<string>([
-  '/',
-  '/templates',
-  '/tools',
-  '/blog',
-  '/about',
-  '/faq',
-  '/contact',
-  '/privacy',
-  '/terms',
-  '/admin',
-]);
+const TemplatesPage = lazy(() =>
+  import('./components/TemplatesPage').then((m) => ({ default: m.TemplatesPage }))
+);
+const ToolsPage = lazy(() =>
+  import('./components/ToolsPage').then((m) => ({ default: m.ToolsPage }))
+);
+const BlogPage = lazy(() =>
+  import('./components/BlogPage').then((m) => ({ default: m.BlogPage }))
+);
+const AboutPage = lazy(() =>
+  import('./components/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const FaqPage = lazy(() =>
+  import('./components/FaqPage').then((m) => ({ default: m.FaqPage }))
+);
+const ContactPage = lazy(() =>
+  import('./components/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./components/LegalPages').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./components/LegalPages').then((m) => ({ default: m.TermsPage }))
+);
+const AdminPage = lazy(() =>
+  import('./components/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const LandingGeneratorPage = lazy(() =>
+  import('./components/LandingGeneratorPage').then((m) => ({
+    default: m.LandingGeneratorPage,
+  }))
+);
 
-function parseRouteFromLocation(): RoutePath {
-  const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (STATIC_ROUTES.has(path)) return path as RoutePath;
-  if (path.startsWith('/blog/')) {
-    const slug = path.slice('/blog/'.length);
-    if (BLOG_POSTS.some((p) => p.slug === slug)) {
-      return path as RoutePath;
-    }
-    return '/blog';
-  }
-  return '/';
+function RouteLoadingFallback() {
+  return (
+    <div className="py-16 px-4">
+      <div className="max-w-4xl mx-auto space-y-4">
+        <div className="h-8 w-56 rounded-lg bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <div className="h-4 w-full max-w-xl rounded bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <div className="h-64 w-full rounded-2xl bg-slate-100 dark:bg-slate-900 animate-pulse" />
+      </div>
+    </div>
+  );
+}
+
+function BlogArticleRoute({
+  onNavigate,
+  onStartGeneratorWithType,
+  adsenseEnabled,
+  t,
+}: {
+  onNavigate: (route: RoutePath) => void;
+  onStartGeneratorWithType: (type: QRType) => void;
+  adsenseEnabled: boolean;
+  t: (typeof TRANSLATIONS)['en']['blogPage'];
+}) {
+  const { slug } = useParams<{ slug: string }>();
+  return (
+    <BlogPage
+      slug={slug || null}
+      onNavigate={onNavigate}
+      onStartGeneratorWithType={onStartGeneratorWithType}
+      adsenseEnabled={adsenseEnabled}
+      t={t}
+    />
+  );
 }
 
 function loadSavedTheme(): ThemeMode {
@@ -89,7 +132,10 @@ function loadSavedLanguage(): LanguageCode {
 }
 
 export default function App() {
-  const [route, setRoute] = useState<RoutePath>(() => parseRouteFromLocation());
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const route = normalizeRoutePath(location.pathname) as RoutePath;
+
   const [theme, setTheme] = useState<ThemeMode>(() => loadSavedTheme());
   const [language, setLanguage] = useState<LanguageCode>(() => loadSavedLanguage());
 
@@ -155,27 +201,12 @@ export default function App() {
     }
   }, [language]);
 
-  const navigate = useCallback((nextRoute: RoutePath) => {
-    setRoute(nextRoute);
-    if (window.location.pathname !== nextRoute) {
-      window.history.pushState(null, '', nextRoute);
-    }
-    updatePageSEO(nextRoute);
-  }, []);
-
-  useEffect(() => {
-    updatePageSEO(route);
-  }, [route]);
-
-  useEffect(() => {
-    const onPopState = () => {
-      const next = parseRouteFromLocation();
-      setRoute(next);
-      updatePageSEO(next);
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  const navigate = useCallback(
+    (nextRoute: RoutePath) => {
+      routerNavigate(nextRoute);
+    },
+    [routerNavigate]
+  );
 
   const handleSaveToHistory = useCallback(
     (entry: {
@@ -252,14 +283,12 @@ export default function App() {
   };
 
   const t = TRANSLATIONS[language];
-  const blogSlug = route.startsWith('/blog/')
-    ? route.slice('/blog/'.length)
-    : null;
-
   const isMaintenanceBlocked = siteSettings.maintenanceMode && route !== '/admin';
 
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      <PageSEO pathname={location.pathname} />
+
       {siteSettings.announcementEnabled &&
         siteSettings.announcementText.trim().length > 0 &&
         route !== '/admin' && (
@@ -315,74 +344,138 @@ export default function App() {
             </div>
           </div>
         ) : (
-          <>
-            {route === '/' && (
-              <QRGeneratorHome
-                activeType={activeType}
-                onTypeChange={setActiveType}
-                inputs={inputs}
-                onInputsChange={setInputs}
-                style={style}
-                onStyleChange={setStyle}
-                onNavigate={navigate}
-                history={history}
-                onSaveToHistory={handleSaveToHistory}
-                onReopenHistory={handleReopenHistory}
-                onDeleteHistory={handleDeleteHistory}
-                onClearHistory={handleClearHistory}
-                onQrExported={handleQrExported}
-                adsenseEnabled={siteSettings.adsenseEnabled}
-                enableTemplates={siteSettings.enableTemplates}
-                enableTools={siteSettings.enableTools}
-                t={t}
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <QRGeneratorHome
+                    activeType={activeType}
+                    onTypeChange={setActiveType}
+                    inputs={inputs}
+                    onInputsChange={setInputs}
+                    style={style}
+                    onStyleChange={setStyle}
+                    onNavigate={navigate}
+                    history={history}
+                    onSaveToHistory={handleSaveToHistory}
+                    onReopenHistory={handleReopenHistory}
+                    onDeleteHistory={handleDeleteHistory}
+                    onClearHistory={handleClearHistory}
+                    onQrExported={handleQrExported}
+                    adsenseEnabled={siteSettings.adsenseEnabled}
+                    enableTemplates={siteSettings.enableTemplates}
+                    enableTools={siteSettings.enableTools}
+                    t={t}
+                  />
+                }
               />
-            )}
-            {route === '/templates' && (
-              <TemplatesPage
-                onApplyTemplate={handleApplyTemplate}
-                adsenseEnabled={siteSettings.adsenseEnabled}
-                t={t.templatesPage}
+
+              {QR_LANDING_PAGES.map((landingConfig) => (
+                <Route
+                  key={landingConfig.path}
+                  path={landingConfig.path}
+                  element={
+                    <LandingGeneratorPage
+                      config={landingConfig}
+                      activeType={activeType}
+                      onTypeChange={setActiveType}
+                      inputs={inputs}
+                      onInputsChange={setInputs}
+                      style={style}
+                      onStyleChange={setStyle}
+                      onNavigate={navigate}
+                      history={history}
+                      onSaveToHistory={handleSaveToHistory}
+                      onReopenHistory={handleReopenHistory}
+                      onDeleteHistory={handleDeleteHistory}
+                      onClearHistory={handleClearHistory}
+                      onQrExported={handleQrExported}
+                      adsenseEnabled={siteSettings.adsenseEnabled}
+                      enableTemplates={siteSettings.enableTemplates}
+                      enableTools={siteSettings.enableTools}
+                      t={t}
+                    />
+                  }
+                />
+              ))}
+
+              <Route
+                path="/templates"
+                element={
+                  <TemplatesPage
+                    onApplyTemplate={handleApplyTemplate}
+                    adsenseEnabled={siteSettings.adsenseEnabled}
+                    t={t.templatesPage}
+                  />
+                }
               />
-            )}
-            {route === '/tools' && (
-              <ToolsPage
-                onSendToGenerator={handleSendScannedToGenerator}
-                adsenseEnabled={siteSettings.adsenseEnabled}
-                maxBulkItems={siteSettings.maxBulkItems}
-                t={t.toolsPage}
+              <Route
+                path="/tools"
+                element={
+                  <ToolsPage
+                    onSendToGenerator={handleSendScannedToGenerator}
+                    adsenseEnabled={siteSettings.adsenseEnabled}
+                    maxBulkItems={siteSettings.maxBulkItems}
+                    t={t.toolsPage}
+                  />
+                }
               />
-            )}
-            {(route === '/blog' || route.startsWith('/blog/')) && (
-              <BlogPage
-                slug={blogSlug}
-                onNavigate={navigate}
-                onStartGeneratorWithType={handleStartFromBlog}
-                adsenseEnabled={siteSettings.adsenseEnabled}
-                t={t.blogPage}
+              <Route
+                path="/blog"
+                element={
+                  <BlogPage
+                    slug={null}
+                    onNavigate={navigate}
+                    onStartGeneratorWithType={handleStartFromBlog}
+                    adsenseEnabled={siteSettings.adsenseEnabled}
+                    t={t.blogPage}
+                  />
+                }
               />
-            )}
-            {route === '/about' && <AboutPage onNavigate={navigate} />}
-            {route === '/faq' && <FaqPage onNavigate={navigate} />}
-            {route === '/contact' && (
-              <ContactPage supportEmail={siteSettings.supportEmail} />
-            )}
-            {route === '/privacy' && <PrivacyPolicyPage />}
-            {route === '/terms' && (
-              <TermsPage supportEmail={siteSettings.supportEmail} />
-            )}
-            {route === '/admin' && (
-              <AdminPage
-                currentSettings={siteSettings}
-                onSettingsUpdated={setSiteSettings}
-                onNavigate={navigate}
+              <Route
+                path="/blog/:slug"
+                element={
+                  <BlogArticleRoute
+                    onNavigate={navigate}
+                    onStartGeneratorWithType={handleStartFromBlog}
+                    adsenseEnabled={siteSettings.adsenseEnabled}
+                    t={t.blogPage}
+                  />
+                }
               />
-            )}
-          </>
+              <Route path="/about" element={<AboutPage onNavigate={navigate} />} />
+              <Route path="/faq" element={<FaqPage onNavigate={navigate} />} />
+              <Route
+                path="/contact"
+                element={<ContactPage supportEmail={siteSettings.supportEmail} />}
+              />
+              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route
+                path="/privacy"
+                element={<Navigate to="/privacy-policy" replace />}
+              />
+              <Route
+                path="/terms"
+                element={<TermsPage supportEmail={siteSettings.supportEmail} />}
+              />
+              <Route
+                path="/admin"
+                element={
+                  <AdminPage
+                    currentSettings={siteSettings}
+                    onSettingsUpdated={setSiteSettings}
+                    onNavigate={navigate}
+                  />
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         )}
       </main>
 
       <Footer
-        onNavigate={navigate}
         supportEmail={siteSettings.supportEmail}
         enableTemplates={siteSettings.enableTemplates}
         enableTools={siteSettings.enableTools}

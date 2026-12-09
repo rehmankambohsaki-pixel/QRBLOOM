@@ -58,7 +58,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'how-to-make-a-whatsapp-qr-code',
     title: 'How to Make a WhatsApp QR Code for Your Business',
-    seoTitle: 'How to Make a WhatsApp QR Code with Pre-Filled Text – QRBloom',
+    seoTitle: 'How to Make a WhatsApp QR Code Free | QRBloom',
     metaDescription:
       'Step-by-step guide to creating a WhatsApp QR code with your phone number and a pre-filled welcome message so customers can chat in one scan.',
     category: 'Tutorials',
@@ -182,7 +182,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'print-ready-qr-codes-svg-vs-png',
     title: 'SVG vs PNG vs PDF: Best QR Code Format for Printing',
-    seoTitle: 'SVG vs PNG vs PDF: Best Format for QR Code Printing – QRBloom',
+    seoTitle: 'SVG vs PNG vs PDF for QR Code Printing | QRBloom',
     metaDescription:
       'Compare PNG, SVG, and PDF QR code exports. Find out which file type delivers razor-sharp edges on flyers, packaging, and banners.',
     category: 'Print & Design',

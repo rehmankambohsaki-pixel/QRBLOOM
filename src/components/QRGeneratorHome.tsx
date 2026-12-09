@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, MotionConfig, useAnimationControls } from 'motion/react';
 import {
   Download,
@@ -67,6 +68,7 @@ interface QRGeneratorHomeProps {
   adsenseEnabled?: boolean;
   enableTemplates?: boolean;
   enableTools?: boolean;
+  embedded?: boolean;
   t: TranslationDict;
 }
 
@@ -129,6 +131,7 @@ export function QRGeneratorHome({
   adsenseEnabled = true,
   enableTemplates = true,
   enableTools = true,
+  embedded = false,
   t,
 }: QRGeneratorHomeProps) {
   const canvasHostRef = useRef<HTMLCanvasElement | null>(null);
@@ -340,56 +343,58 @@ export function QRGeneratorHome({
 
   return (
     <div>
-      {/* Hero Section */}
-      <section className="relative pt-8 pb-7 sm:pt-11 sm:pb-9 overflow-hidden bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 w-[420px] h-[420px] rounded-full bg-blue-500/5 dark:bg-blue-500/10 blur-3xl"
-        />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-3xl space-y-3">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                <span className="text-blue-700 dark:text-blue-400 font-semibold">19 QR Formats</span>
-                <span aria-hidden="true">·</span>
-                <span>PNG, SVG &amp; PDF</span>
-                <span aria-hidden="true">·</span>
-                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
+      {/* Hero Section (omitted when embedded inside a dedicated landing page that renders its own H1) */}
+      {!embedded && (
+        <section className="relative pt-8 pb-7 sm:pt-11 sm:pb-9 overflow-hidden bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 right-0 w-[420px] h-[420px] rounded-full bg-blue-500/5 dark:bg-blue-500/10 blur-3xl"
+          />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-3xl space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <span className="text-blue-700 dark:text-blue-400 font-semibold">19 QR Formats</span>
+                  <span aria-hidden="true">·</span>
+                  <span>PNG, SVG &amp; PDF</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
+                </div>
+                <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance leading-[1.12]">
+                  {t.hero.title}
+                </h1>
+                <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                  {t.hero.subtitle}
+                </p>
               </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance leading-[1.12]">
-                {t.hero.title}
-              </h1>
-              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                {t.hero.subtitle}
-              </p>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {enableTemplates && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onNavigate('/templates');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 border border-blue-200 dark:border-blue-800 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                {enableTemplates && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onNavigate('/templates');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 border border-blue-200 dark:border-blue-800 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <LayoutTemplate className="w-4 h-4" />
+                    <span>{t.generator.templatesShortcut}</span>
+                  </button>
+                )}
+                <a
+                  href="#qr-history-section"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors whitespace-nowrap tabular-nums"
                 >
-                  <LayoutTemplate className="w-4 h-4" />
-                  <span>{t.generator.templatesShortcut}</span>
-                </button>
-              )}
-              <a
-                href="#qr-history-section"
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors whitespace-nowrap tabular-nums"
-              >
-                <span>
-                  {t.generator.history} ({history.length})
-                </span>
-              </a>
+                  <span>
+                    {t.generator.history} ({history.length})
+                  </span>
+                </a>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Main Generator Studio */}
       <section className="pt-8 pb-10">
@@ -761,37 +766,77 @@ export function QRGeneratorHome({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-sm">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h3 className="font-semibold text-slate-900 dark:text-slate-100">
                   WiFi &amp; Guest Access
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                   Let guests connect to WPA/WPA2/WPA3 networks with one scan without sharing plaintext passwords aloud.
                 </p>
+                <Link
+                  to="/wifi-qr-code-generator"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline pt-0.5"
+                >
+                  <span>WiFi QR Generator</span>
+                  <ArrowRight className="w-3 h-3" />
+                </Link>
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h3 className="font-semibold text-slate-900 dark:text-slate-100">
                   WhatsApp, Social &amp; vCard
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                   Route customers directly to WhatsApp chats, Instagram, YouTube, TikTok, or digital contact cards with branded icons.
                 </p>
+                <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
+                  <Link
+                    to="/whatsapp-qr-code-generator"
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                  >
+                    <span>WhatsApp QR</span>
+                  </Link>
+                  <Link
+                    to="/vcard-qr-code-generator"
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                  >
+                    <span>vCard QR</span>
+                  </Link>
+                </div>
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h3 className="font-semibold text-slate-900 dark:text-slate-100">
-                  Restaurant Menus &amp; PDFs
+                  Website URLs &amp; Menus
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Convert table menus, brochures, or event schedules into clean table-tent QR codes with custom call-to-action frames.
+                  Convert table menus, brochures, or website links into clean QR codes with custom call-to-action frames.
                 </p>
+                <Link
+                  to="/url-qr-code-generator"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline pt-0.5"
+                >
+                  <span>URL QR Generator</span>
+                  <ArrowRight className="w-3 h-3" />
+                </Link>
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h3 className="font-semibold text-slate-900 dark:text-slate-100">
                   UPI Payments &amp; Barcodes
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                   Generate instant UPI payment QR codes or switch to Tools for Code128, EAN-13, UPC-A, and Code39 retail barcodes.
                 </p>
+                <Link
+                  to="/upi-qr-code-generator"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline pt-0.5"
+                >
+                  <span>UPI QR Generator</span>
+                  <ArrowRight className="w-3 h-3" />
+                </Link>
               </div>
             </div>
           </div>

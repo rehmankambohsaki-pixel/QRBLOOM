@@ -7,9 +7,14 @@ export type RoutePath =
   | '/about'
   | '/faq'
   | '/contact'
-  | '/privacy'
+  | '/privacy-policy'
   | '/terms'
-  | '/admin';
+  | '/admin'
+  | '/wifi-qr-code-generator'
+  | '/whatsapp-qr-code-generator'
+  | '/upi-qr-code-generator'
+  | '/vcard-qr-code-generator'
+  | '/url-qr-code-generator';
 
 export type QRType =
   | 'url'

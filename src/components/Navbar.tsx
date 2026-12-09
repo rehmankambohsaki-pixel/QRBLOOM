@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Menu, X, Sun, Moon, Globe } from 'lucide-react';
 import { LanguageCode, RoutePath, ThemeMode } from '../types/qr';
 import { LANGUAGES, TranslationDict } from '../utils/i18n';
@@ -49,12 +50,9 @@ export function Navbar({
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
         {/* Zone 1: Brand wordmark */}
-        <a
-          href="/"
-          onClick={(e) => {
-            e.preventDefault();
-            handleLinkClick('/');
-          }}
+        <Link
+          to="/"
+          onClick={() => setMobileOpen(false)}
           className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg"
         >
           <svg
@@ -78,7 +76,7 @@ export function Navbar({
             <rect x="22.8" y="22.8" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
           </svg>
           <span className="font-display">QRBloom</span>
-        </a>
+        </Link>
 
         {/* Zone 2: Primary navigation links */}
         <nav
@@ -91,13 +89,10 @@ export function Navbar({
                 ? currentRoute === '/blog' || currentRoute.startsWith('/blog/')
                 : currentRoute === item.route;
             return (
-              <a
+              <Link
                 key={item.route}
-                href={item.route}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleLinkClick(item.route);
-                }}
+                to={item.route}
+                onClick={() => handleLinkClick(item.route)}
                 className={`relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded ${
                   isActive
                     ? 'text-blue-700 dark:text-blue-400 font-semibold'
@@ -111,7 +106,7 @@ export function Navbar({
                     className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-full"
                   />
                 )}
-              </a>
+              </Link>
             );
           })}
         </nav>
@@ -182,13 +177,10 @@ export function Navbar({
                 ? currentRoute === '/blog' || currentRoute.startsWith('/blog/')
                 : currentRoute === item.route;
             return (
-              <a
+              <Link
                 key={item.route}
-                href={item.route}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleLinkClick(item.route);
-                }}
+                to={item.route}
+                onClick={() => handleLinkClick(item.route)}
                 className={`block px-3 py-2.5 rounded-lg text-base font-medium transition-colors ${
                   isActive
                     ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold'
@@ -196,7 +188,7 @@ export function Navbar({
                 }`}
               >
                 {item.label}
-              </a>
+              </Link>
             );
           })}
         </nav>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { BLOG_POSTS, BlogPost } from '../data/blogPosts';
 import { QRType, RoutePath } from '../types/qr';
@@ -171,17 +172,13 @@ export function BlogPage({
                   <span>{post.publishedDate}</span>
                 </div>
                 <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 leading-snug">
-                  <a
-                    href={`/blog/${post.slug}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onNavigate(`/blog/${post.slug}`);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
+                  <Link
+                    to={`/blog/${post.slug}`}
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                     className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
                   >
                     {post.title}
-                  </a>
+                  </Link>
                 </h2>
                 <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                   {post.excerpt}
@@ -189,18 +186,14 @@ export function BlogPage({
               </div>
 
               <div>
-                <a
-                  href={`/blog/${post.slug}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate(`/blog/${post.slug}`);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
+                <Link
+                  to={`/blog/${post.slug}`}
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors"
                 >
                   <span>{t.readArticle}</span>
                   <ArrowRight className="w-4 h-4" />
-                </a>
+                </Link>
               </div>
             </article>
           ))}

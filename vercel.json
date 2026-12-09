@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!ads\\.txt$|robots\\.txt$|sitemap\\.xml$).*)",
+      "source": "/((?!assets/|ads\\.txt$|robots\\.txt$|sitemap\\.xml$|favicon\\.svg$|favicon-32x32\\.png$|apple-touch-icon\\.png$|og-image\\.png$).*)",
       "destination": "/index.html"
     }
   ]
