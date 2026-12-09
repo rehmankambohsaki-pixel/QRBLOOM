@@ -4,7 +4,7 @@ import { QR_TEMPLATES, QRTemplateItem } from '../data/templates';
 import { buildQRPayload, INITIAL_QR_INPUTS } from '../utils/qrPayload';
 import { renderQRToCanvas } from '../utils/qrRenderer';
 import { TranslationDict } from '../utils/i18n';
-import { AdSlot } from './AdSlot';
+import { AdBanner } from './AdBanner';
 
 interface TemplatesPageProps {
   onApplyTemplate: (template: QRTemplateItem) => void;
@@ -134,7 +134,7 @@ export function TemplatesPage({ onApplyTemplate, t }: TemplatesPageProps) {
           ))}
         </div>
 
-        <AdSlot slotId="templates-bottom" placement="between" />
+        <AdBanner slotId="templates-bottom" placement="between" />
       </div>
     </div>
   );

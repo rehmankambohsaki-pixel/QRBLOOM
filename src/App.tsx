@@ -23,7 +23,7 @@ import { QRTemplateItem } from './data/templates';
 import { BLOG_POSTS } from './data/blogPosts';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { AdSlot } from './components/AdSlot';
+import { AdBanner } from './components/AdBanner';
 import { QRGeneratorHome } from './components/QRGeneratorHome';
 import { TemplatesPage } from './components/TemplatesPage';
 import { ToolsPage } from './components/ToolsPage';
@@ -234,7 +234,7 @@ export default function App() {
 
       {/* Top-of-page Responsive Ad Space */}
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <AdSlot slotId="top-leaderboard" placement="top" />
+        <AdBanner slotId="top-leaderboard" placement="top" />
       </div>
 
       <main className="flex-1">

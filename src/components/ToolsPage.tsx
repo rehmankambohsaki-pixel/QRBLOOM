@@ -32,7 +32,7 @@ import {
   renderBarcodeToCanvas,
 } from '../utils/barcodeRenderer';
 import { TranslationDict } from '../utils/i18n';
-import { AdSlot } from './AdSlot';
+import { AdBanner } from './AdBanner';
 
 interface ToolsPageProps {
   onSendToGenerator: (decodedText: string) => void;
@@ -964,7 +964,7 @@ export function ToolsPage({ onSendToGenerator, t }: ToolsPageProps) {
           </div>
         )}
 
-        <AdSlot slotId="tools-bottom" placement="between" />
+        <AdBanner slotId="tools-bottom" placement="between" />
       </div>
     </div>
   );

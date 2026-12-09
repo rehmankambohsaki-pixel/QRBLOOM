@@ -40,7 +40,7 @@ import { TranslationDict } from '../utils/i18n';
 import { QRTypeInputs } from './QRTypeInputs';
 import { QRCustomizationPanel } from './QRCustomizationPanel';
 import { QRHistorySection } from './QRHistorySection';
-import { AdSlot } from './AdSlot';
+import { AdBanner } from './AdBanner';
 
 interface QRGeneratorHomeProps {
   activeType: QRType;
@@ -622,7 +622,7 @@ export function QRGeneratorHome({
 
       {/* Ad Placement Below Generator */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-        <AdSlot slotId="below-generator" placement="below-generator" />
+        <AdBanner slotId="below-generator" placement="below-generator" />
       </div>
 
       {/* QR History Section (Last 20) */}
@@ -637,7 +637,7 @@ export function QRGeneratorHome({
 
       {/* Ad Placement Between Sections */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-        <AdSlot slotId="between-sections-home" placement="between" />
+        <AdBanner slotId="between-sections-home" placement="between" />
       </div>
 
       {/* Value Pillars & Quick Link to Bulk / Scanner / Barcode */}

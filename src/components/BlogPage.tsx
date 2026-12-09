@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { BLOG_POSTS, BlogPost } from '../data/blogPosts';
 import { QRType, RoutePath } from '../types/qr';
 import { TranslationDict } from '../utils/i18n';
-import { AdSlot } from './AdSlot';
+import { AdBanner } from './AdBanner';
 
 interface BlogPageProps {
   slug: string | null;
@@ -91,7 +91,7 @@ export function BlogPage({
             ))}
           </div>
 
-          <AdSlot slotId="blog-article-mid" placement="between" />
+          <AdBanner slotId="blog-article-mid" placement="between" />
 
           <div className="p-6 sm:p-8 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
@@ -204,7 +204,7 @@ export function BlogPage({
           ))}
         </div>
 
-        <AdSlot slotId="blog-index-bottom" placement="between" />
+        <AdBanner slotId="blog-index-bottom" placement="between" />
       </div>
     </div>
   );
