@@ -4,6 +4,7 @@ import { BLOG_POSTS, BlogPost } from '../data/blogPosts';
 import { QRType, RoutePath } from '../types/qr';
 import { TranslationDict } from '../utils/i18n';
 import { AdBanner } from './AdBanner';
+import { ADSTERRA_NATIVE_BANNER, AdFrame } from './AdFrame';
 
 interface BlogPageProps {
   slug: string | null;
@@ -111,6 +112,14 @@ export function BlogPage({
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
+
+          {/* AD 3: Native Banner at the end of each blog article */}
+          <AdFrame
+            adKey={`blog-article-native-${activePost.slug}`}
+            htmlSnippet={ADSTERRA_NATIVE_BANNER}
+            width="100%"
+            minHeight={300}
+          />
         </div>
       </article>
     );

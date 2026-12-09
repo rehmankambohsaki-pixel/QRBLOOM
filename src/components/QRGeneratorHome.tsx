@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, MotionConfig, useAnimationControls } from 'motion/react';
 import {
   Download,
   FileCode2,
@@ -40,7 +41,12 @@ import { TranslationDict } from '../utils/i18n';
 import { QRTypeInputs } from './QRTypeInputs';
 import { QRCustomizationPanel } from './QRCustomizationPanel';
 import { QRHistorySection } from './QRHistorySection';
-import { AdBanner } from './AdBanner';
+import {
+  ADSTERRA_BANNER_300X250,
+  ADSTERRA_BANNER_728X90,
+  ADSTERRA_NATIVE_BANNER,
+  AdFrame,
+} from './AdFrame';
 
 interface QRGeneratorHomeProps {
   activeType: QRType;
@@ -121,6 +127,8 @@ export function QRGeneratorHome({
   t,
 }: QRGeneratorHomeProps) {
   const canvasHostRef = useRef<HTMLCanvasElement | null>(null);
+  const previewControls = useAnimationControls();
+  const hasMountedPreviewRef = useRef(false);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [downloadFeedback, setDownloadFeedback] = useState<string | null>(null);
   const [copiedType, setCopiedType] = useState<'svg' | 'payload' | 'image' | null>(null);
@@ -176,6 +184,23 @@ export function QRGeneratorHome({
           ctx.clearRect(0, 0, target.width, target.height);
           ctx.drawImage(offscreen, 0, 0);
         }
+
+        if (!hasMountedPreviewRef.current) {
+          hasMountedPreviewRef.current = true;
+          previewControls.start({
+            opacity: 1,
+            scale: 1,
+            y: 0,
+            transition: { duration: 0.28, ease: [0.16, 1, 0.3, 1] },
+          });
+        } else {
+          previewControls.start({
+            opacity: [0.76, 1],
+            scale: [0.972, 1.012, 1],
+            y: 0,
+            transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
+          });
+        }
       })
       .catch(() => {
         if (!cancelled) {
@@ -186,7 +211,7 @@ export function QRGeneratorHome({
     return () => {
       cancelled = true;
     };
-  }, [payload, style, matrixInfo.error]);
+  }, [payload, style, matrixInfo.error, previewControls]);
 
   const showToast = (label: string) => {
     setDownloadFeedback(label);
@@ -411,13 +436,19 @@ export function QRGeneratorHome({
                       {renderError}
                     </div>
                   ) : (
-                    <div className="relative flex items-center justify-center">
-                      <canvas
-                        ref={canvasHostRef}
-                        aria-label="Live generated QR code preview"
-                        className="max-w-[260px] sm:max-w-[290px] w-full h-auto rounded-lg shadow-sm"
-                      />
-                    </div>
+                    <MotionConfig reducedMotion="user">
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.94, y: 8 }}
+                        animate={previewControls}
+                        className="relative flex items-center justify-center will-change-transform"
+                      >
+                        <canvas
+                          ref={canvasHostRef}
+                          aria-label="Live generated QR code preview"
+                          className="max-w-[260px] sm:max-w-[290px] w-full h-auto rounded-lg shadow-sm"
+                        />
+                      </motion.div>
+                    </MotionConfig>
                   )}
 
                   {isEmptyPlaceholder && !renderError && (
@@ -620,9 +651,14 @@ export function QRGeneratorHome({
         </div>
       </section>
 
-      {/* Ad Placement Below Generator */}
+      {/* AD 1: Banner 300x250 directly below the QR generator (all screen sizes) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-        <AdBanner slotId="below-generator" placement="below-generator" />
+        <AdFrame
+          adKey="home-below-generator-300x250"
+          htmlSnippet={ADSTERRA_BANNER_300X250}
+          width={300}
+          height={250}
+        />
       </div>
 
       {/* QR History Section (Last 20) */}
@@ -635,9 +671,15 @@ export function QRGeneratorHome({
         />
       </div>
 
-      {/* Ad Placement Between Sections */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-        <AdBanner slotId="between-sections-home" placement="between" />
+      {/* AD 2: Banner 728x90 between main sections (Desktop >= 768px only) */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 hidden md:block">
+        <AdFrame
+          adKey="home-between-sections-728x90"
+          htmlSnippet={ADSTERRA_BANNER_728X90}
+          width={728}
+          height={90}
+          desktopOnly
+        />
       </div>
 
       {/* Value Pillars & Quick Link to Bulk / Scanner / Barcode */}
@@ -696,6 +738,16 @@ export function QRGeneratorHome({
           </div>
         </div>
       </section>
+
+      {/* AD 3: Native Banner at bottom of home page, above footer */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-4">
+        <AdFrame
+          adKey="home-bottom-native"
+          htmlSnippet={ADSTERRA_NATIVE_BANNER}
+          width="100%"
+          minHeight={300}
+        />
+      </div>
     </div>
   );
 }
