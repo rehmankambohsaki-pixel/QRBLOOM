@@ -12,38 +12,35 @@ interface AdBannerProps {
   slotId: string;
   placement: 'top' | 'between' | 'below-generator';
   adSlot?: string;
+  enabled?: boolean;
   className?: string;
 }
 
 export function AdBanner({
   slotId,
-  placement,
   adSlot = '',
+  enabled = true,
   className = '',
 }: AdBannerProps) {
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
 
   useEffect(() => {
-    if (pushedRef.current) return;
+    if (!enabled || pushedRef.current) return;
     const el = insRef.current;
     if (!el) return;
 
-    // Only push once per mounted <ins> element; silently ignore if script blocked or offline
     pushedRef.current = true;
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch {
-      // Fail silently so ad blockers or dev environments never cause console errors
+      // Fail silently if ad blockers or local dev prevent AdSense load
     }
-  }, [slotId, adSlot]);
+  }, [enabled, slotId, adSlot]);
 
-  const minHeightClass =
-    placement === 'top'
-      ? 'min-h-[50px] sm:min-h-[90px]'
-      : placement === 'below-generator'
-        ? 'min-h-[60px] sm:min-h-[90px]'
-        : 'min-h-[60px] sm:min-h-[100px]';
+  if (!enabled) {
+    return null;
+  }
 
   return (
     <aside
@@ -51,9 +48,7 @@ export function AdBanner({
       data-ad-placement={slotId}
       className={`w-full overflow-hidden ${className}`}
     >
-      <div
-        className={`w-full ${minHeightClass} flex items-center justify-center rounded-xl transition-colors`}
-      >
+      <div className="w-full flex items-center justify-center rounded-xl">
         <ins
           ref={insRef}
           className="adsbygoogle block w-full text-center"

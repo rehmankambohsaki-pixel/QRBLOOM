@@ -19,6 +19,8 @@ import {
   Send,
   Mail,
   Smartphone,
+  QrCode,
+  ArrowRight,
 } from 'lucide-react';
 import {
   ErrorCorrectionLevel,
@@ -41,12 +43,7 @@ import { TranslationDict } from '../utils/i18n';
 import { QRTypeInputs } from './QRTypeInputs';
 import { QRCustomizationPanel } from './QRCustomizationPanel';
 import { QRHistorySection } from './QRHistorySection';
-import {
-  ADSTERRA_BANNER_300X250,
-  ADSTERRA_BANNER_728X90,
-  ADSTERRA_NATIVE_BANNER,
-  AdFrame,
-} from './AdFrame';
+import { AdBanner } from './AdBanner';
 
 interface QRGeneratorHomeProps {
   activeType: QRType;
@@ -66,6 +63,10 @@ interface QRGeneratorHomeProps {
   onReopenHistory: (item: QRHistoryItem) => void;
   onDeleteHistory: (id: string) => void;
   onClearHistory: () => void;
+  onQrExported?: (type: QRType) => void;
+  adsenseEnabled?: boolean;
+  enableTemplates?: boolean;
+  enableTools?: boolean;
   t: TranslationDict;
 }
 
@@ -124,6 +125,10 @@ export function QRGeneratorHome({
   onReopenHistory,
   onDeleteHistory,
   onClearHistory,
+  onQrExported,
+  adsenseEnabled = true,
+  enableTemplates = true,
+  enableTools = true,
   t,
 }: QRGeneratorHomeProps) {
   const canvasHostRef = useRef<HTMLCanvasElement | null>(null);
@@ -233,6 +238,7 @@ export function QRGeneratorHome({
     if (renderError) return;
     await downloadQRAsPng(payload, style, `qrbloom-${activeType}.png`);
     recordHistory();
+    onQrExported?.(activeType);
     showToast('PNG downloaded');
   };
 
@@ -240,6 +246,7 @@ export function QRGeneratorHome({
     if (renderError) return;
     downloadQRAsSvg(payload, style, `qrbloom-${activeType}.svg`);
     recordHistory();
+    onQrExported?.(activeType);
     showToast('SVG downloaded');
   };
 
@@ -247,6 +254,7 @@ export function QRGeneratorHome({
     if (renderError) return;
     await downloadQRAsPdf(payload, style, `qrbloom-${activeType}.pdf`);
     recordHistory();
+    onQrExported?.(activeType);
     showToast('PDF downloaded');
   };
 
@@ -254,6 +262,7 @@ export function QRGeneratorHome({
     if (renderError) return;
     const svg = buildQRSvg(payload, style, style.exportSize);
     await navigator.clipboard.writeText(svg);
+    onQrExported?.(activeType);
     setCopiedType('svg');
     setTimeout(() => setCopiedType(null), 2000);
   };
@@ -298,7 +307,6 @@ export function QRGeneratorHome({
         setShareOpen(false);
         return;
       }
-      // Fallback: copy image to clipboard if Web Share unavailable
       if (blob && navigator.clipboard && typeof ClipboardItem !== 'undefined') {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
         setCopiedType('image');
@@ -333,33 +341,46 @@ export function QRGeneratorHome({
   return (
     <div>
       {/* Hero Section */}
-      <section className="pt-8 pb-6 sm:pt-10 sm:pb-8 bg-gradient-to-b from-blue-50/50 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="relative pt-8 pb-7 sm:pt-11 sm:pb-9 overflow-hidden bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-0 w-[420px] h-[420px] rounded-full bg-blue-500/5 dark:bg-blue-500/10 blur-3xl"
+        />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-3xl">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance leading-[1.12]">
+            <div className="max-w-3xl space-y-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span className="text-blue-700 dark:text-blue-400 font-semibold">19 QR Formats</span>
+                <span aria-hidden="true">·</span>
+                <span>PNG, SVG &amp; PDF</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance leading-[1.12]">
                 {t.hero.title}
               </h1>
-              <p className="mt-3.5 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
                 {t.hero.subtitle}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  onNavigate('/templates');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 border border-blue-200 dark:border-blue-800 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <LayoutTemplate className="w-4 h-4" />
-                <span>{t.generator.templatesShortcut}</span>
-              </button>
+              {enableTemplates && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onNavigate('/templates');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 border border-blue-200 dark:border-blue-800 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <LayoutTemplate className="w-4 h-4" />
+                  <span>{t.generator.templatesShortcut}</span>
+                </button>
+              )}
               <a
                 href="#qr-history-section"
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors whitespace-nowrap tabular-nums"
               >
                 <span>
                   {t.generator.history} ({history.length})
@@ -371,7 +392,7 @@ export function QRGeneratorHome({
       </section>
 
       {/* Main Generator Studio */}
-      <section className="pb-10">
+      <section className="pt-8 pb-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left Column: Inputs + Customization */}
@@ -393,7 +414,7 @@ export function QRGeneratorHome({
 
             {/* Right Column: Live Preview & Downloads */}
             <div className="lg:col-span-5 lg:sticky lg:top-24">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/50 dark:shadow-black/30 overflow-hidden">
                 {/* Preview Header */}
                 <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
                   <div>
@@ -427,7 +448,7 @@ export function QRGeneratorHome({
 
                 {/* Preview Canvas Stage */}
                 <div
-                  className={`p-6 sm:p-8 flex flex-col items-center justify-center min-h-[290px] ${
+                  className={`p-6 sm:p-8 flex flex-col items-center justify-center min-h-[296px] ${
                     style.transparentBg ? 'qr-checkerboard' : 'qr-studio-backdrop'
                   }`}
                 >
@@ -445,7 +466,7 @@ export function QRGeneratorHome({
                         <canvas
                           ref={canvasHostRef}
                           aria-label="Live generated QR code preview"
-                          className="max-w-[260px] sm:max-w-[290px] w-full h-auto rounded-lg shadow-sm"
+                          className="max-w-[260px] sm:max-w-[290px] w-full h-auto rounded-xl shadow-md"
                         />
                       </motion.div>
                     </MotionConfig>
@@ -539,6 +560,7 @@ export function QRGeneratorHome({
                         disabled={Boolean(renderError)}
                         onClick={() => {
                           recordHistory();
+                          onQrExported?.(activeType);
                           showToast('Saved to History');
                         }}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
@@ -613,7 +635,7 @@ export function QRGeneratorHome({
                         </a>
                         <a
                           href={`https://t.me/share/url?url=${encodeURIComponent(
-                            payload.startsWith('http') ? payload : 'https://qrbloom.app'
+                            payload.startsWith('http') ? payload : 'https://qrbloom.online'
                           )}&text=${shareTextEncoded}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -651,14 +673,9 @@ export function QRGeneratorHome({
         </div>
       </section>
 
-      {/* AD 1: Banner 300x250 directly below the QR generator (all screen sizes) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-        <AdFrame
-          adKey="home-below-generator-300x250"
-          htmlSnippet={ADSTERRA_BANNER_300X250}
-          width={300}
-          height={250}
-        />
+      {/* Responsive AdSense Slot (collapses cleanly when empty or disabled) */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+        <AdBanner slotId="home-below-generator" placement="below-generator" enabled={adsenseEnabled} />
       </div>
 
       {/* QR History Section (Last 20) */}
@@ -671,22 +688,11 @@ export function QRGeneratorHome({
         />
       </div>
 
-      {/* AD 2: Banner 728x90 between main sections (Desktop >= 768px only) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 hidden md:block">
-        <AdFrame
-          adKey="home-between-sections-728x90"
-          htmlSnippet={ADSTERRA_BANNER_728X90}
-          width={728}
-          height={90}
-          desktopOnly
-        />
-      </div>
-
       {/* Value Pillars & Quick Link to Bulk / Scanner / Barcode */}
-      <section className="py-12 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-12 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                 <ShieldCheck className="w-5 h-5" />
               </div>
@@ -698,7 +704,7 @@ export function QRGeneratorHome({
               </p>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5">
               <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                 <Zap className="w-5 h-5" />
               </div>
@@ -711,7 +717,7 @@ export function QRGeneratorHome({
             </div>
 
             <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between gap-4">
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                   <Layers className="w-5 h-5" />
                 </div>
@@ -722,32 +728,75 @@ export function QRGeneratorHome({
                   Decode QR images, batch-generate up to 200 QR codes into one ZIP file, or create Code128, EAN-13, UPC, and Code39 barcodes.
                 </p>
               </div>
-              <div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onNavigate('/tools');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors cursor-pointer"
-                >
-                  Open Scanner, Bulk &amp; Barcode Tools &rarr;
-                </button>
+              {enableTools && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onNavigate('/tools');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors cursor-pointer"
+                  >
+                    <span>Open Scanner, Bulk &amp; Barcode Tools</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* SEO-Friendly Popular Formats Overview */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+              <div className="space-y-1">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                  Built for Every QR Code Workflow
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  Create permanent static QR codes for websites, businesses, events, and payments in one click.
+                </p>
+              </div>
+              <QrCode className="w-8 h-8 text-blue-600 dark:text-blue-400 shrink-0 hidden sm:block" />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-sm">
+              <div className="space-y-1">
+                <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+                  WiFi &amp; Guest Access
+                </h3>
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Let guests connect to WPA/WPA2/WPA3 networks with one scan without sharing plaintext passwords aloud.
+                </p>
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+                  WhatsApp, Social &amp; vCard
+                </h3>
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Route customers directly to WhatsApp chats, Instagram, YouTube, TikTok, or digital contact cards with branded icons.
+                </p>
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+                  Restaurant Menus &amp; PDFs
+                </h3>
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Convert table menus, brochures, or event schedules into clean table-tent QR codes with custom call-to-action frames.
+                </p>
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+                  UPI Payments &amp; Barcodes
+                </h3>
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Generate instant UPI payment QR codes or switch to Tools for Code128, EAN-13, UPC-A, and Code39 retail barcodes.
+                </p>
               </div>
             </div>
           </div>
         </div>
       </section>
-
-      {/* AD 3: Native Banner at bottom of home page, above footer */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-4">
-        <AdFrame
-          adKey="home-bottom-native"
-          htmlSnippet={ADSTERRA_NATIVE_BANNER}
-          width="100%"
-          minHeight={300}
-        />
-      </div>
     </div>
   );
 }

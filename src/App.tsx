@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { X, Download } from 'lucide-react';
+import { X, Download, Wrench } from 'lucide-react';
 import {
   LanguageCode,
   QRHistoryItem,
@@ -19,6 +19,13 @@ import {
   loadQRHistory,
   saveQRHistory,
 } from './utils/historyStorage';
+import {
+  DEFAULT_SITE_SETTINGS,
+  fetchSiteSettings,
+  SiteSettings,
+  trackVisitorQrExport,
+  trackVisitorSession,
+} from './utils/analyticsService';
 import { QRTemplateItem } from './data/templates';
 import { BLOG_POSTS } from './data/blogPosts';
 import { Navbar } from './components/Navbar';
@@ -32,6 +39,7 @@ import { AboutPage } from './components/AboutPage';
 import { FaqPage } from './components/FaqPage';
 import { ContactPage } from './components/ContactPage';
 import { PrivacyPolicyPage, TermsPage } from './components/LegalPages';
+import { AdminPage } from './components/AdminPage';
 
 const STATIC_ROUTES = new Set<string>([
   '/',
@@ -43,6 +51,7 @@ const STATIC_ROUTES = new Set<string>([
   '/contact',
   '/privacy',
   '/terms',
+  '/admin',
 ]);
 
 function parseRouteFromLocation(): RoutePath {
@@ -84,12 +93,12 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadSavedTheme());
   const [language, setLanguage] = useState<LanguageCode>(() => loadSavedLanguage());
 
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [activeType, setActiveType] = useState<QRType>('url');
   const [inputs, setInputs] = useState<QRInputState>(INITIAL_QR_INPUTS);
   const [style, setStyle] = useState<QRStyleConfig>(DEFAULT_QR_STYLE);
   const [history, setHistory] = useState<QRHistoryItem[]>(() => loadQRHistory());
 
-  // Local PDF/Menu viewer modal when visiting ?menu=<id>
   const [localMenuDoc, setLocalMenuDoc] = useState<{
     fileName: string;
     mimeType: string;
@@ -99,6 +108,25 @@ export default function App() {
     const menuId = params.get('menu');
     return menuId ? getLocalMenuDoc(menuId) : null;
   });
+
+  // Load global site settings & record anonymous visitor session once
+  useEffect(() => {
+    void fetchSiteSettings().then((loaded) => {
+      setSiteSettings(loaded);
+      setStyle((prev) => ({
+        ...prev,
+        errorCorrection: loaded.defaultErrorCorrection,
+        exportSize: loaded.defaultExportSize,
+      }));
+    });
+
+    void trackVisitorSession({
+      language,
+      theme,
+      qrType: activeType,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Apply Dark/Light class to <html>
   useEffect(() => {
@@ -161,14 +189,22 @@ export default function App() {
     []
   );
 
+  const handleQrExported = useCallback(
+    (exportedType: QRType) => {
+      void trackVisitorQrExport({
+        language,
+        theme,
+        qrType: exportedType,
+      });
+    },
+    [language, theme]
+  );
+
   const handleReopenHistory = (item: QRHistoryItem) => {
     setStyle(item.style);
     if (item.type === 'url') {
       setActiveType('url');
       setInputs((prev) => ({ ...prev, url: item.payload }));
-    } else if (item.type === 'text') {
-      setActiveType('text');
-      setInputs((prev) => ({ ...prev, text: item.payload }));
     } else {
       setActiveType('text');
       setInputs((prev) => ({ ...prev, text: item.payload }));
@@ -220,8 +256,18 @@ export default function App() {
     ? route.slice('/blog/'.length)
     : null;
 
+  const isMaintenanceBlocked = siteSettings.maintenanceMode && route !== '/admin';
+
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      {siteSettings.announcementEnabled &&
+        siteSettings.announcementText.trim().length > 0 &&
+        route !== '/admin' && (
+          <div className="bg-blue-600 text-white text-xs sm:text-sm font-medium py-2 px-4 text-center">
+            {siteSettings.announcementText}
+          </div>
+        )}
+
       <Navbar
         currentRoute={route}
         onNavigate={navigate}
@@ -229,54 +275,120 @@ export default function App() {
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         language={language}
         onChangeLanguage={setLanguage}
+        enableTemplates={siteSettings.enableTemplates}
+        enableTools={siteSettings.enableTools}
+        enableBlog={siteSettings.enableBlog}
         t={t.nav}
       />
 
-      {/* Top-of-page Responsive Ad Space */}
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <AdBanner slotId="top-leaderboard" placement="top" />
-      </div>
+      {/* Top-of-page Responsive AdSense Space (collapses cleanly when disabled or unfilled) */}
+      {route !== '/admin' && siteSettings.adsenseEnabled && !isMaintenanceBlocked && (
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2">
+          <AdBanner
+            slotId="top-leaderboard"
+            placement="top"
+            enabled={siteSettings.adsenseEnabled}
+          />
+        </div>
+      )}
 
       <main className="flex-1">
-        {route === '/' && (
-          <QRGeneratorHome
-            activeType={activeType}
-            onTypeChange={setActiveType}
-            inputs={inputs}
-            onInputsChange={setInputs}
-            style={style}
-            onStyleChange={setStyle}
-            onNavigate={navigate}
-            history={history}
-            onSaveToHistory={handleSaveToHistory}
-            onReopenHistory={handleReopenHistory}
-            onDeleteHistory={handleDeleteHistory}
-            onClearHistory={handleClearHistory}
-            t={t}
-          />
+        {isMaintenanceBlocked ? (
+          <div className="py-20 px-4">
+            <div className="max-w-lg mx-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 text-center space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
+                <Wrench className="w-6 h-6" />
+              </div>
+              <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-50">
+                Scheduled Maintenance
+              </h1>
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                QRBloom is currently undergoing brief maintenance and upgrades. Please check back shortly.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/admin')}
+                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              >
+                Admin Login
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {route === '/' && (
+              <QRGeneratorHome
+                activeType={activeType}
+                onTypeChange={setActiveType}
+                inputs={inputs}
+                onInputsChange={setInputs}
+                style={style}
+                onStyleChange={setStyle}
+                onNavigate={navigate}
+                history={history}
+                onSaveToHistory={handleSaveToHistory}
+                onReopenHistory={handleReopenHistory}
+                onDeleteHistory={handleDeleteHistory}
+                onClearHistory={handleClearHistory}
+                onQrExported={handleQrExported}
+                adsenseEnabled={siteSettings.adsenseEnabled}
+                enableTemplates={siteSettings.enableTemplates}
+                enableTools={siteSettings.enableTools}
+                t={t}
+              />
+            )}
+            {route === '/templates' && (
+              <TemplatesPage
+                onApplyTemplate={handleApplyTemplate}
+                adsenseEnabled={siteSettings.adsenseEnabled}
+                t={t.templatesPage}
+              />
+            )}
+            {route === '/tools' && (
+              <ToolsPage
+                onSendToGenerator={handleSendScannedToGenerator}
+                adsenseEnabled={siteSettings.adsenseEnabled}
+                maxBulkItems={siteSettings.maxBulkItems}
+                t={t.toolsPage}
+              />
+            )}
+            {(route === '/blog' || route.startsWith('/blog/')) && (
+              <BlogPage
+                slug={blogSlug}
+                onNavigate={navigate}
+                onStartGeneratorWithType={handleStartFromBlog}
+                adsenseEnabled={siteSettings.adsenseEnabled}
+                t={t.blogPage}
+              />
+            )}
+            {route === '/about' && <AboutPage onNavigate={navigate} />}
+            {route === '/faq' && <FaqPage onNavigate={navigate} />}
+            {route === '/contact' && (
+              <ContactPage supportEmail={siteSettings.supportEmail} />
+            )}
+            {route === '/privacy' && <PrivacyPolicyPage />}
+            {route === '/terms' && (
+              <TermsPage supportEmail={siteSettings.supportEmail} />
+            )}
+            {route === '/admin' && (
+              <AdminPage
+                currentSettings={siteSettings}
+                onSettingsUpdated={setSiteSettings}
+                onNavigate={navigate}
+              />
+            )}
+          </>
         )}
-        {route === '/templates' && (
-          <TemplatesPage onApplyTemplate={handleApplyTemplate} t={t.templatesPage} />
-        )}
-        {route === '/tools' && (
-          <ToolsPage onSendToGenerator={handleSendScannedToGenerator} t={t.toolsPage} />
-        )}
-        {(route === '/blog' || route.startsWith('/blog/')) && (
-          <BlogPage
-            slug={blogSlug}
-            onNavigate={navigate}
-            onStartGeneratorWithType={handleStartFromBlog}
-            t={t.blogPage}
-          />
-        )}
-        {route === '/about' && <AboutPage onNavigate={navigate} />}
-        {route === '/faq' && <FaqPage onNavigate={navigate} />}
-        {route === '/contact' && <ContactPage />}
-        {route === '/privacy' && <PrivacyPolicyPage />}
-        {route === '/terms' && <TermsPage />}
       </main>
 
-      <Footer onNavigate={navigate} t={t} />
+      <Footer
+        onNavigate={navigate}
+        supportEmail={siteSettings.supportEmail}
+        enableTemplates={siteSettings.enableTemplates}
+        enableTools={siteSettings.enableTools}
+        enableBlog={siteSettings.enableBlog}
+        t={t}
+      />
 
       {/* Local PDF/Menu Viewer Modal if opened via ?menu=<id> */}
       {localMenuDoc && (

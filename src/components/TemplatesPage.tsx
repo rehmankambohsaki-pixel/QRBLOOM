@@ -8,6 +8,7 @@ import { AdBanner } from './AdBanner';
 
 interface TemplatesPageProps {
   onApplyTemplate: (template: QRTemplateItem) => void;
+  adsenseEnabled?: boolean;
   t: TranslationDict['templatesPage'];
 }
 
@@ -21,7 +22,11 @@ const CATEGORIES = [
   'Guest WiFi',
 ] as const;
 
-export function TemplatesPage({ onApplyTemplate, t }: TemplatesPageProps) {
+export function TemplatesPage({
+  onApplyTemplate,
+  adsenseEnabled = true,
+  t,
+}: TemplatesPageProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [previews, setPreviews] = useState<Record<string, string>>({});
 
@@ -134,7 +139,7 @@ export function TemplatesPage({ onApplyTemplate, t }: TemplatesPageProps) {
           ))}
         </div>
 
-        <AdBanner slotId="templates-bottom" placement="between" />
+        <AdBanner slotId="templates-bottom" placement="between" enabled={adsenseEnabled} />
       </div>
     </div>
   );

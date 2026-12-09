@@ -1,10 +1,12 @@
 import { RoutePath } from '../types/qr';
 import { BLOG_POSTS } from '../data/blogPosts';
+import { FAQS } from '../data/faqs';
 
 export interface PageSEO {
   title: string;
   description: string;
   path: RoutePath;
+  robots?: string;
 }
 
 export const SEO_CONFIG: Record<string, PageSEO> = {
@@ -57,10 +59,16 @@ export const SEO_CONFIG: Record<string, PageSEO> = {
     path: '/privacy',
   },
   '/terms': {
-    title: 'Terms of Service – QRBloom',
+    title: 'Terms and Conditions – QRBloom',
     description:
-      'Review the QRBloom Terms of Service covering free personal and commercial use of generated QR codes.',
+      'Review the QRBloom Terms and Conditions covering free commercial use, acceptable use policy, print verification, and service disclaimers.',
     path: '/terms',
+  },
+  '/admin': {
+    title: 'Admin Console – QRBloom',
+    description: 'Restricted administrative console for QRBloom.',
+    path: '/admin',
+    robots: 'noindex, nofollow',
   },
 };
 
@@ -72,6 +80,110 @@ function setMetaTag(selector: string, attr: 'name' | 'property', key: string, co
     document.head.appendChild(el);
   }
   el.setAttribute('content', content);
+}
+
+function buildJsonLdForRoute(route: RoutePath, seo: PageSEO, canonicalUrl: string): Record<string, unknown> {
+  if (route === '/admin') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: seo.title,
+      url: canonicalUrl,
+    };
+  }
+
+  if (route === '/faq') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: FAQS.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      })),
+    };
+  }
+
+  if (route.startsWith('/blog/')) {
+    const slug = route.replace('/blog/', '');
+    const post = BLOG_POSTS.find((p) => p.slug === slug);
+    if (post) {
+      return {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: post.title,
+        description: post.metaDescription,
+        mainEntityOfPage: canonicalUrl,
+        datePublished: '2026-12-01',
+        dateModified: '2026-12-09',
+        author: {
+          '@type': 'Organization',
+          name: 'QRBloom',
+          url: window.location.origin,
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'QRBloom',
+          url: window.location.origin,
+        },
+      };
+    }
+  }
+
+  if (route === '/') {
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebSite',
+          name: 'QRBloom',
+          url: canonicalUrl,
+          description: seo.description,
+        },
+        {
+          '@type': 'WebApplication',
+          name: 'QRBloom',
+          url: canonicalUrl,
+          applicationCategory: 'UtilitiesApplication',
+          operatingSystem: 'All',
+          description: seo.description,
+          offers: {
+            '@type': 'Offer',
+            price: '0',
+            priceCurrency: 'USD',
+          },
+        },
+      ],
+    };
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: seo.title,
+    description: seo.description,
+    url: canonicalUrl,
+    breadcrumb: {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Home',
+          item: `${window.location.origin}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: seo.title.split('–')[0].trim(),
+          item: canonicalUrl,
+        },
+      ],
+    },
+  };
 }
 
 export function getSeoForRoute(route: RoutePath): PageSEO {
@@ -94,6 +206,12 @@ export function updatePageSEO(route: RoutePath) {
   document.title = seo.title;
 
   setMetaTag('meta[name="description"]', 'name', 'description', seo.description);
+  setMetaTag(
+    'meta[name="robots"]',
+    'name',
+    'robots',
+    seo.robots || 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+  );
   setMetaTag('meta[property="og:title"]', 'property', 'og:title', seo.title);
   setMetaTag('meta[property="og:description"]', 'property', 'og:description', seo.description);
   setMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', seo.title);
@@ -109,4 +227,13 @@ export function updatePageSEO(route: RoutePath) {
     document.head.appendChild(canonical);
   }
   canonical.setAttribute('href', canonicalUrl);
+
+  let jsonLdScript = document.querySelector<HTMLScriptElement>('script#qrbloom-jsonld');
+  if (!jsonLdScript) {
+    jsonLdScript = document.createElement('script');
+    jsonLdScript.id = 'qrbloom-jsonld';
+    jsonLdScript.type = 'application/ld+json';
+    document.head.appendChild(jsonLdScript);
+  }
+  jsonLdScript.textContent = JSON.stringify(buildJsonLdForRoute(route, seo, canonicalUrl));
 }

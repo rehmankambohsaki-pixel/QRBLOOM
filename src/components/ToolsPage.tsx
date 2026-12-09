@@ -36,6 +36,8 @@ import { AdBanner } from './AdBanner';
 
 interface ToolsPageProps {
   onSendToGenerator: (decodedText: string) => void;
+  adsenseEnabled?: boolean;
+  maxBulkItems?: number;
   t: TranslationDict['toolsPage'];
 }
 
@@ -115,7 +117,12 @@ function sanitizeFilename(input: string, fallbackIndex: number): string {
   return cleaned || `qr-code-${fallbackIndex + 1}`;
 }
 
-export function ToolsPage({ onSendToGenerator, t }: ToolsPageProps) {
+export function ToolsPage({
+  onSendToGenerator,
+  adsenseEnabled = true,
+  maxBulkItems = 200,
+  t,
+}: ToolsPageProps) {
   const [activeTool, setActiveTool] = useState<'scanner' | 'bulk' | 'barcode'>('scanner');
 
   // Scanner state
@@ -192,7 +199,7 @@ export function ToolsPage({ onSendToGenerator, t }: ToolsPageProps) {
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0)
-      .slice(0, 200)
+      .slice(0, maxBulkItems)
       .map((line, index) => {
         const commaIdx = line.indexOf(',');
         if (commaIdx > 0 && commaIdx < 48) {
@@ -204,7 +211,7 @@ export function ToolsPage({ onSendToGenerator, t }: ToolsPageProps) {
         }
         return { id: index, label: `Item ${index + 1}`, value: line };
       });
-  }, [bulkText]);
+  }, [bulkText, maxBulkItems]);
 
   const bulkStyle: QRStyleConfig = useMemo(
     () => ({
@@ -592,7 +599,7 @@ export function ToolsPage({ onSendToGenerator, t }: ToolsPageProps) {
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   <span>Tip: Use &ldquo;Name, URL&rdquo; to set custom ZIP filenames</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {bulkItems.length} / 200 items
+                    {bulkItems.length} / {maxBulkItems} items
                   </span>
                 </div>
 
@@ -964,7 +971,7 @@ export function ToolsPage({ onSendToGenerator, t }: ToolsPageProps) {
           </div>
         )}
 
-        <AdBanner slotId="tools-bottom" placement="between" />
+        <AdBanner slotId="tools-bottom" placement="between" enabled={adsenseEnabled} />
       </div>
     </div>
   );

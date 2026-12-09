@@ -8,7 +8,8 @@ export type RoutePath =
   | '/faq'
   | '/contact'
   | '/privacy'
-  | '/terms';
+  | '/terms'
+  | '/admin';
 
 export type QRType =
   | 'url'

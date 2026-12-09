@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "VisitorSession": {
+      "title": "VisitorSession",
+      "description": "Privacy-safe anonymous visitor counter and device telemetry with zero PII.",
+      "type": "object",
+      "properties": {
+        "visitorId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi", "ur", "ar"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "lastQrType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "qrGeneratedCount": {
+          "type": "integer"
+        },
+        "firstSeenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visitorId",
+        "deviceType",
+        "language",
+        "theme",
+        "lastQrType",
+        "qrGeneratedCount",
+        "firstSeenAt",
+        "lastSeenAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global site configuration managed exclusively by the QRBloom administrator.",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": {
+          "type": "boolean"
+        },
+        "announcementEnabled": {
+          "type": "boolean"
+        },
+        "announcementText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "adsenseEnabled": {
+          "type": "boolean"
+        },
+        "enableTemplates": {
+          "type": "boolean"
+        },
+        "enableTools": {
+          "type": "boolean"
+        },
+        "enableBlog": {
+          "type": "boolean"
+        },
+        "defaultErrorCorrection": {
+          "type": "string",
+          "enum": ["L", "M", "Q", "H"]
+        },
+        "defaultExportSize": {
+          "type": "integer"
+        },
+        "maxBulkItems": {
+          "type": "integer"
+        },
+        "supportEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "maintenanceMode",
+        "announcementEnabled",
+        "announcementText",
+        "adsenseEnabled",
+        "enableTemplates",
+        "enableTools",
+        "enableBlog",
+        "defaultErrorCorrection",
+        "defaultExportSize",
+        "maxBulkItems",
+        "supportEmail",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Support message submitted from the Contact page, readable only by Admin.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unread", "resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["messageId", "name", "email", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin directory used for RBAC verification."
+    },
+    "/visitors/{visitorId}": {
+      "schema": { "$ref": "#/entities/VisitorSession" },
+      "description": "Anonymous visitor sessions and QR generation counts."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site configuration document ('global')."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact form inquiries readable and manageable only by Admin."
+    }
+  }
+}

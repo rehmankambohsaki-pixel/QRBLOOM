@@ -4,10 +4,21 @@ import { TranslationDict } from '../utils/i18n';
 
 interface FooterProps {
   onNavigate: (route: RoutePath) => void;
+  supportEmail?: string;
+  enableTemplates?: boolean;
+  enableTools?: boolean;
+  enableBlog?: boolean;
   t: TranslationDict;
 }
 
-export function Footer({ onNavigate, t }: FooterProps) {
+export function Footer({
+  onNavigate,
+  supportEmail = 'support@qrbloom.app',
+  enableTemplates = true,
+  enableTools = true,
+  enableBlog = true,
+  t,
+}: FooterProps) {
   const handleNav = (e: React.MouseEvent, route: RoutePath) => {
     e.preventDefault();
     onNavigate(route);
@@ -48,21 +59,27 @@ export function Footer({ onNavigate, t }: FooterProps) {
                   {t.nav.home}
                 </a>
               </li>
-              <li>
-                <a href="/templates" onClick={(e) => handleNav(e, '/templates')} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  {t.nav.templates}
-                </a>
-              </li>
-              <li>
-                <a href="/tools" onClick={(e) => handleNav(e, '/tools')} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  {t.nav.tools}
-                </a>
-              </li>
-              <li>
-                <a href="/blog" onClick={(e) => handleNav(e, '/blog')} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  {t.nav.blog}
-                </a>
-              </li>
+              {enableTemplates && (
+                <li>
+                  <a href="/templates" onClick={(e) => handleNav(e, '/templates')} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                    {t.nav.templates}
+                  </a>
+                </li>
+              )}
+              {enableTools && (
+                <li>
+                  <a href="/tools" onClick={(e) => handleNav(e, '/tools')} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                    {t.nav.tools}
+                  </a>
+                </li>
+              )}
+              {enableBlog && (
+                <li>
+                  <a href="/blog" onClick={(e) => handleNav(e, '/blog')} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                    {t.nav.blog}
+                  </a>
+                </li>
+              )}
               <li>
                 <a href="/about" onClick={(e) => handleNav(e, '/about')} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
                   {t.nav.about}
@@ -93,12 +110,17 @@ export function Footer({ onNavigate, t }: FooterProps) {
               </li>
               <li>
                 <a href="/terms" onClick={(e) => handleNav(e, '/terms')} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  Terms of Service
+                  Terms and Conditions
                 </a>
               </li>
               <li>
-                <a href="mailto:support@qrbloom.app" className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  support@qrbloom.app
+                <a href={`mailto:${supportEmail}`} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                  {supportEmail}
+                </a>
+              </li>
+              <li className="pt-1">
+                <a href="/admin" onClick={(e) => handleNav(e, '/admin')} className="text-xs text-slate-500 dark:text-slate-500 hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                  Admin Portal
                 </a>
               </li>
             </ul>

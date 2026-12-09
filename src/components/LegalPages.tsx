@@ -1,23 +1,23 @@
 export function PrivacyPolicyPage() {
   return (
     <div className="py-12 sm:py-16">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="border-b border-slate-200 dark:border-slate-800 pb-6">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
             Privacy Policy
           </h1>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Last updated: December 2026
+            Last updated: December 9, 2026
           </p>
         </div>
 
-        <div className="space-y-5 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div className="space-y-6 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              1. Zero Server Storage
+              1. Zero Server Storage of QR Content
             </h2>
             <p>
-              QRBloom is engineered so that all QR code generation, barcode encoding, customization, center logo processing, PDF creation, ZIP bundling, and QR image decoding happen entirely inside your web browser. We do not transmit, log, or store the URLs, WiFi passwords, contact details, payment links, or files you enter.
+              QRBloom is engineered so that all QR code generation, barcode encoding, customization, center logo processing, PDF creation, ZIP bundling, and QR image decoding happen inside your web browser. We do not log, collect, or store the URLs, WiFi passwords, contact details, payment links, or uploaded files you encode.
             </p>
           </section>
 
@@ -26,16 +26,25 @@ export function PrivacyPolicyPage() {
               2. Browser-Local Preferences &amp; History
             </h2>
             <p>
-              Your theme preference, selected language, and up to 20 recent QR history entries are saved strictly in your browser&apos;s localStorage so only you can view or delete them. QRBloom does not require registration or login.
+              Your theme preference, selected language, and up to 20 recent QR history entries are saved in your browser&apos;s localStorage so only you can view, reopen, or delete them. Regular visitors never need an account or login.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              3. Support Correspondence
+              3. Anonymous Usage Telemetry &amp; Advertising
             </h2>
             <p>
-              If you choose to email us at support@qrbloom.app, we use your email address solely to reply to your inquiry and do not share or sell contact information to third parties.
+              To understand overall site traffic, QRBloom records a privacy-safe anonymous session identifier (without names, IP logs, or encoded QR payloads) along with aggregate QR generation counts, screen category, and interface language. Where enabled, Google AdSense may use cookies or device identifiers in accordance with Google&apos;s Privacy &amp; Terms.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              4. Support Correspondence
+            </h2>
+            <p>
+              If you submit a message through our Contact page or email us at support@qrbloom.app, we use your name and email address solely to review and respond to your inquiry and do not sell or share your contact details with third parties.
             </p>
           </section>
         </div>
@@ -44,44 +53,114 @@ export function PrivacyPolicyPage() {
   );
 }
 
-export function TermsPage() {
+export function TermsPage({ supportEmail = 'support@qrbloom.app' }: { supportEmail?: string }) {
   return (
     <div className="py-12 sm:py-16">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="border-b border-slate-200 dark:border-slate-800 pb-6">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
-            Terms of Service
+            Terms and Conditions
           </h1>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Last updated: December 2026
+            Effective Date: December 9, 2026 · Domain: qrbloom.online
           </p>
         </div>
 
-        <div className="space-y-5 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div className="space-y-6 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              1. Free Personal &amp; Commercial Use
+              1. Acceptance of Terms
             </h2>
             <p>
-              You are free to use QRBloom to generate, customize, and download QR codes and barcodes for any lawful personal, educational, or commercial purpose without attribution fees or usage limits.
+              By accessing or using QRBloom (qrbloom.online), including our QR code generator, templates, QR scanner, bulk ZIP exporter, and barcode studio, you agree to be bound by these Terms and Conditions. If you do not agree with any part of these terms, please discontinue use of the service.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              2. User Responsibility &amp; Print Verification
+              2. Free Personal &amp; Commercial License
             </h2>
             <p>
-              You are solely responsible for the content encoded in your QR codes. Before printing large batches of signage, menus, or packaging, always test-scan your exported QR code across multiple devices—especially when using custom colors, low-contrast palettes, or center logos.
+              QRBloom grants you a worldwide, royalty-free, non-exclusive license to generate, customize, download, print, and distribute QR codes and 1D barcodes created on our platform for lawful personal, educational, non-profit, or commercial purposes—with zero watermarks or attribution requirements.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              3. Service Provided As-Is
+              3. Static QR Encoding &amp; Ownership
             </h2>
             <p>
-              QRBloom is provided on an &ldquo;as-is&rdquo; and &ldquo;as-available&rdquo; basis without warranties of any kind. We strive to maintain high reliability and standards compliance across all modern web browsers.
+              All QR codes generated by QRBloom encode your data directly as static ISO/IEC 18004 patterns inside your browser. QRBloom does not host redirect servers or lock static QR codes behind subscriptions. You retain full ownership and responsibility for the URLs, contact cards, WiFi credentials, and files you encode.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              4. Acceptable Use Policy
+            </h2>
+            <p>
+              You agree not to use QRBloom to generate QR codes or barcodes intended for phishing, malware distribution, deceptive payment fraud, unauthorized surveillance, harassment, copyright or trademark infringement, or any unlawful activity. You are solely responsible for ensuring you have rights to any brand logos you upload.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              5. Print Testing &amp; Scannability Verification
+            </h2>
+            <p>
+              Custom styling—including gradients, transparent backgrounds, dot shapes, and center logos—can affect camera readability under varying lighting or print finishes. Before commissioning mass printing, packaging runs, signage, or event materials, you must test-scan your exported PNG, SVG, or PDF across multiple mobile devices and scanners.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              6. Intellectual Property
+            </h2>
+            <p>
+              The QRBloom name, logo mark, website interface, source code, templates, and editorial guides remain the intellectual property of QRBloom and may not be scraped, resold as a white-label clone, or redistributed without written permission.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              7. Third-Party Links &amp; Advertising
+            </h2>
+            <p>
+              QRBloom may display third-party advertisements (such as Google AdSense) and link to external services (such as WhatsApp, Telegram, or app stores). QRBloom does not endorse and is not responsible for the content, privacy practices, or availability of third-party websites or advertisers.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              8. Disclaimer of Warranties
+            </h2>
+            <p>
+              QRBloom is provided on an &ldquo;as-is&rdquo; and &ldquo;as-available&rdquo; basis without warranties of any kind, whether express or implied, including implied warranties of merchantability, fitness for a particular purpose, or uninterrupted availability.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              9. Limitation of Liability
+            </h2>
+            <p>
+              To the maximum extent permitted by applicable law, QRBloom and its operators shall not be liable for any indirect, incidental, special, consequential, or commercial damages—including lost profits, reprinting costs, or data loss—arising from the use of or inability to use generated QR codes, barcodes, or site tools.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              10. Updates &amp; Contact
+            </h2>
+            <p>
+              We may revise these Terms and Conditions from time to time by updating this page. Continued use of QRBloom after updates constitutes acceptance of the revised terms. Questions may be sent to{' '}
+              <a
+                href={`mailto:${supportEmail}`}
+                className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                {supportEmail}
+              </a>
+              .
             </p>
           </section>
         </div>

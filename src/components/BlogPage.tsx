@@ -4,12 +4,12 @@ import { BLOG_POSTS, BlogPost } from '../data/blogPosts';
 import { QRType, RoutePath } from '../types/qr';
 import { TranslationDict } from '../utils/i18n';
 import { AdBanner } from './AdBanner';
-import { ADSTERRA_NATIVE_BANNER, AdFrame } from './AdFrame';
 
 interface BlogPageProps {
   slug: string | null;
   onNavigate: (route: RoutePath) => void;
   onStartGeneratorWithType: (type: QRType) => void;
+  adsenseEnabled?: boolean;
   t: TranslationDict['blogPage'];
 }
 
@@ -25,6 +25,7 @@ export function BlogPage({
   slug,
   onNavigate,
   onStartGeneratorWithType,
+  adsenseEnabled = true,
   t,
 }: BlogPageProps) {
   const [category, setCategory] = useState<string>('All');
@@ -92,7 +93,7 @@ export function BlogPage({
             ))}
           </div>
 
-          <AdBanner slotId="blog-article-mid" placement="between" />
+          <AdBanner slotId="blog-article-mid" placement="between" enabled={adsenseEnabled} />
 
           <div className="p-6 sm:p-8 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
@@ -112,14 +113,6 @@ export function BlogPage({
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
-
-          {/* AD 3: Native Banner at the end of each blog article */}
-          <AdFrame
-            adKey={`blog-article-native-${activePost.slug}`}
-            htmlSnippet={ADSTERRA_NATIVE_BANNER}
-            width="100%"
-            minHeight={300}
-          />
         </div>
       </article>
     );
@@ -213,7 +206,7 @@ export function BlogPage({
           ))}
         </div>
 
-        <AdBanner slotId="blog-index-bottom" placement="between" />
+        <AdBanner slotId="blog-index-bottom" placement="between" enabled={adsenseEnabled} />
       </div>
     </div>
   );

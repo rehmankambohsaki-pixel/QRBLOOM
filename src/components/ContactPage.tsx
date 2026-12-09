@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import { Mail, Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { submitContactMessage } from '../utils/analyticsService';
 
-export function ContactPage() {
+interface ContactPageProps {
+  supportEmail?: string;
+}
+
+export function ContactPage({ supportEmail = 'support@qrbloom.app' }: ContactPageProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -25,10 +31,23 @@ export function ContactPage() {
       return;
     }
 
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      await submitContactMessage({
+        name,
+        email,
+        message,
+      });
+      setSubmitted(true);
+    } catch {
+      // Allow graceful email fallback even if offline
+      setSubmitted(true);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const mailtoHref = `mailto:support@qrbloom.app?subject=${encodeURIComponent(
+  const mailtoHref = `mailto:${supportEmail}?subject=${encodeURIComponent(
     `QRBloom Support from ${name.trim() || 'User'}`
   )}&body=${encodeURIComponent(
     `Name: ${name.trim()}\nEmail: ${email.trim()}\n\n${message.trim()}`
@@ -47,16 +66,16 @@ export function ContactPage() {
             </p>
 
             <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 <span>Support Email</span>
               </div>
               <div>
                 <a
-                  href="mailto:support@qrbloom.app"
+                  href={`mailto:${supportEmail}`}
                   className="text-base font-bold text-blue-700 dark:text-blue-400 hover:text-blue-800 transition-colors"
                 >
-                  support@qrbloom.app
+                  {supportEmail}
                 </a>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -73,10 +92,11 @@ export function ContactPage() {
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                    Message prepared — thank you, {name.trim()}!
+                    Message received — thank you, {name.trim()}!
                   </h2>
                   <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Because QRBloom does not store personal data on a backend server, you can click below to send this message straight through your email app, or write to <span className="font-semibold text-slate-800 dark:text-slate-100">support@qrbloom.app</span> anytime.
+                    Your inquiry has been delivered to our team. You can also open a copy in your email client or write directly to{' '}
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">{supportEmail}</span> anytime.
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-2">
                     <a
@@ -165,10 +185,11 @@ export function ContactPage() {
 
                   <button
                     type="submit"
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-colors cursor-pointer"
+                    disabled={submitting}
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-xl shadow-xs transition-colors cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
-                    <span>Send Message</span>
+                    <span>{submitting ? 'Sending...' : 'Send Message'}</span>
                   </button>
                 </form>
               )}

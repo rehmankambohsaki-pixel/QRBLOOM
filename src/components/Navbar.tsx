@@ -10,6 +10,9 @@ interface NavbarProps {
   onToggleTheme: () => void;
   language: LanguageCode;
   onChangeLanguage: (lang: LanguageCode) => void;
+  enableTemplates?: boolean;
+  enableTools?: boolean;
+  enableBlog?: boolean;
   t: TranslationDict['nav'];
 }
 
@@ -20,15 +23,18 @@ export function Navbar({
   onToggleTheme,
   language,
   onChangeLanguage,
+  enableTemplates = true,
+  enableTools = true,
+  enableBlog = true,
   t,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks: { label: string; route: RoutePath }[] = [
     { label: t.home, route: '/' },
-    { label: t.templates, route: '/templates' },
-    { label: t.tools, route: '/tools' },
-    { label: t.blog, route: '/blog' },
+    ...(enableTemplates ? [{ label: t.templates, route: '/templates' as RoutePath }] : []),
+    ...(enableTools ? [{ label: t.tools, route: '/tools' as RoutePath }] : []),
+    ...(enableBlog ? [{ label: t.blog, route: '/blog' as RoutePath }] : []),
     { label: t.about, route: '/about' },
     { label: t.faq, route: '/faq' },
     { label: t.contact, route: '/contact' },
