@@ -19,7 +19,8 @@ import {
 } from './types/qr';
 import { INITIAL_QR_INPUTS } from './utils/qrPayload';
 import { DEFAULT_QR_STYLE } from './utils/qrRenderer';
-import { normalizeRoutePath } from './utils/seo';
+import { getSeoForRoute, normalizeRoutePath } from './utils/seo';
+import { trackGa4PageView } from './utils/ga4';
 import { isRtlLanguage, TRANSLATIONS } from './utils/i18n';
 import {
   addQRHistoryEntry,
@@ -173,6 +174,12 @@ export default function App() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Track GA4 SPA page views on initial load and route transitions
+  useEffect(() => {
+    const seo = getSeoForRoute(location.pathname);
+    trackGa4PageView(location.pathname, location.search, seo.title);
+  }, [location.pathname, location.search]);
 
   // Apply Dark/Light class to <html>
   useEffect(() => {
