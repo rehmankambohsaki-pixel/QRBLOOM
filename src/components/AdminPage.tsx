@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  getRedirectResult,
+  onAuthStateChanged,
+  setPersistence,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  User,
+} from 'firebase/auth';
 import {
   ShieldAlert,
   LockKeyhole,
@@ -51,6 +60,60 @@ function formatRelativeTime(date: Date | null): string {
   });
 }
 
+function getFriendlyAuthError(error: unknown): { code: string; message: string } {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const rawMessage = error instanceof Error ? error.message : String(error || '');
+
+  switch (code) {
+    case 'auth/unauthorized-domain':
+      return {
+        code,
+        message:
+          'Unauthorized domain: Add qrbloom.online (and your preview domain) in Firebase Console → Authentication → Settings → Authorized domains.',
+      };
+    case 'auth/popup-blocked':
+      return {
+        code,
+        message:
+          'Sign-in popup was blocked by your browser. Redirecting to Google Sign-In instead.',
+      };
+    case 'auth/popup-closed-by-user':
+      return {
+        code,
+        message: 'Sign-in window was closed before completing Google authentication.',
+      };
+    case 'auth/cancelled-popup-request':
+      return {
+        code,
+        message: 'Previous sign-in request was interrupted. Please try signing in again.',
+      };
+    case 'auth/network-request-failed':
+      return {
+        code,
+        message:
+          'Network error during Google Sign-In. Please check your internet connection and try again.',
+      };
+    case 'auth/too-many-requests':
+      return {
+        code,
+        message: 'Too many sign-in attempts. Please wait a minute and try again.',
+      };
+    case 'auth/operation-not-allowed':
+      return {
+        code,
+        message: 'Google Sign-In provider is not enabled in Firebase Authentication.',
+      };
+    default:
+      return {
+        code,
+        message: rawMessage || 'Google Sign-In failed. Please try again.',
+      };
+  }
+}
+
 export function AdminPage({
   currentSettings,
   onSettingsUpdated,
@@ -94,7 +157,18 @@ export function AdminPage({
   }, []);
 
   useEffect(() => {
+    let active = true;
+
+    void getRedirectResult(auth).catch((error) => {
+      if (!active) return;
+      const { code, message } = getFriendlyAuthError(error);
+      if (code !== 'auth/no-auth-event') {
+        setAuthError(message);
+      }
+    });
+
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      if (!active) return;
       setUser(nextUser);
       if (!nextUser) {
         setIsVerifiedAdmin(false);
@@ -103,27 +177,41 @@ export function AdminPage({
         return;
       }
 
+      const emailMatches =
+        nextUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      if (!emailMatches) {
+        setIsVerifiedAdmin(false);
+        setDashboard(null);
+        setAuthError(null);
+        setAuthReady(true);
+        return;
+      }
+
       try {
         const ok = await verifyOrBootstrapAdmin(nextUser);
+        if (!active) return;
         if (!ok) {
-          await signOut(auth);
           setIsVerifiedAdmin(false);
-          setAuthError(
-            `Access denied: This admin console is restricted strictly to ${ADMIN_EMAIL}.`
-          );
+          setAuthError('Access denied');
         } else {
           setIsVerifiedAdmin(true);
           setAuthError(null);
         }
       } catch {
+        if (!active) return;
         setIsVerifiedAdmin(false);
-        setAuthError('Could not verify administrator permissions.');
+        setAuthError('Could not verify administrator permissions. Please try refreshing.');
       } finally {
-        setAuthReady(true);
+        if (active) {
+          setAuthReady(true);
+        }
       }
     });
 
-    return unsubscribe;
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -136,11 +224,22 @@ export function AdminPage({
     setSigningIn(true);
     setAuthError(null);
     try {
+      await setPersistence(auth, browserLocalPersistence).catch(() => {});
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Sign-in cancelled or failed.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(msg);
+      const { code, message } = getFriendlyAuthError(error);
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectError) {
+          setAuthError(getFriendlyAuthError(redirectError).message);
+        }
+      } else {
+        setAuthError(message);
       }
     } finally {
       setSigningIn(false);
@@ -148,7 +247,9 @@ export function AdminPage({
   };
 
   const handleSignOut = async () => {
+    setAuthError(null);
     await signOut(auth);
+    setUser(null);
     setIsVerifiedAdmin(false);
     setDashboard(null);
   };
@@ -247,8 +348,51 @@ export function AdminPage({
     );
   }
 
+  // Non-admin user is signed in -> strictly show Access denied + Logout
+  if (user && !isVerifiedAdmin) {
+    return (
+      <div className="py-14 sm:py-20 px-4">
+        <div className="max-w-md mx-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-red-200 dark:border-red-900/70 shadow-sm p-7 sm:p-8 space-y-6 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/70 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-6 h-6" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+                Access denied
+              </h1>
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Signed in as <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{user.email}</span>. Only the authorized administrator account (<span className="font-mono">{ADMIN_EMAIL}</span>) can open the QRBloom admin panel.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Logout</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('/')}
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to QRBloom Generator</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Admin Login Gate
-  if (!user || !isVerifiedAdmin) {
+  if (!user) {
     return (
       <div className="py-14 sm:py-20 px-4">
         <div className="max-w-md mx-auto">
@@ -288,7 +432,7 @@ export function AdminPage({
                     d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81"
                   />
                 </svg>
-                <span>{signingIn ? 'Verifying Admin...' : 'Sign in with Google'}</span>
+                <span>{signingIn ? 'Signing in with Google...' : 'Sign in with Google'}</span>
               </button>
 
               <p className="text-xs text-center text-slate-500 dark:text-slate-400">
@@ -347,7 +491,7 @@ export function AdminPage({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 hover:bg-red-100 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
+              <span>Logout</span>
             </button>
           </div>
         </div>

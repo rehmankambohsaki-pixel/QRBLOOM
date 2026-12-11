@@ -34,6 +34,7 @@ export interface SeoPageEntry {
 export declare const SITE_URL: string;
 export declare const OG_IMAGE_URL: string;
 export declare const FALLBACK_NAV_LINKS: FallbackNavLink[];
+export declare const HOME_SEO_GUIDE_HTML: string;
 export declare const FAQ_SEO_ITEMS: FaqSeoItem[];
 export declare const BLOG_SEO_ENTRIES: BlogSeoEntry[];
 export declare const CORE_SEO_PAGES: Record<string, SeoPageEntry>;

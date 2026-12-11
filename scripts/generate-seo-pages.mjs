@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   FALLBACK_NAV_LINKS,
+  HOME_SEO_GUIDE_HTML,
   PRERENDER_ROUTES,
   SITE_URL,
   buildJsonLdForSeoPath,
@@ -35,6 +36,8 @@ function renderFallbackHtml(page) {
     (item) => `          <a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`
   ).join('\n');
 
+  const homeExtra = page.path === '/' ? HOME_SEO_GUIDE_HTML : '';
+
   return `<!--SEO_FALLBACK_START-->
       <main class="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
         <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
@@ -45,7 +48,7 @@ function renderFallbackHtml(page) {
         </p>
         <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
 ${navLinksHtml}
-        </nav>
+        </nav>${homeExtra}
       </main>
       <!--SEO_FALLBACK_END-->`;
 }

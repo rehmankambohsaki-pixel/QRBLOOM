@@ -54,6 +54,11 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
       raw = raw.replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '').replace(/^@/, '');
       return `https://t.me/${raw}`;
     }
+    case 'sms': {
+      const cleaned = data.sms.phone.replace(/[^\d+]/g, '') || '+15551234567';
+      const msg = data.sms.message.trim();
+      return msg ? `SMSTO:${cleaned}:${msg}` : `sms:${cleaned}`;
+    }
     case 'email': {
       const to = data.email.to.trim() || 'hello@example.com';
       const params = new URLSearchParams();
@@ -96,6 +101,69 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
       params.set('cu', 'INR');
       if (note.trim()) params.set('tn', note.trim());
       return `upi://pay?${params.toString()}`;
+    }
+    case 'geo': {
+      const lat = data.geo.latitude.trim() || '37.7749';
+      const lng = data.geo.longitude.trim() || '-122.4194';
+      const label = data.geo.label.trim();
+      return label
+        ? `geo:${lat},${lng}?q=${lat},${lng}(${encodeURIComponent(label)})`
+        : `geo:${lat},${lng}`;
+    }
+    case 'googlemaps': {
+      const raw = data.googlemaps.placeOrUrl.trim();
+      if (!raw) {
+        return 'https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4';
+      }
+      if (/^https?:\/\//i.test(raw)) return raw;
+      return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(raw)}`;
+    }
+    case 'meeting': {
+      const raw = data.meeting.urlOrCode.trim();
+      if (!raw) {
+        if (data.meeting.platform === 'meet') return 'https://meet.google.com/abc-defg-hij';
+        if (data.meeting.platform === 'teams') return 'https://teams.microsoft.com/l/meetup-join/example';
+        return 'https://zoom.us/j/1234567890';
+      }
+      if (/^https?:\/\//i.test(raw)) return raw;
+      if (data.meeting.platform === 'meet') {
+        return `https://meet.google.com/${raw.replace(/^\//, '')}`;
+      }
+      if (data.meeting.platform === 'zoom') {
+        const cleanId = raw.replace(/\s+/g, '');
+        return `https://zoom.us/j/${cleanId}`;
+      }
+      if (data.meeting.platform === 'teams') {
+        return `https://teams.microsoft.com/l/meetup-join/${raw}`;
+      }
+      return `https://${raw}`;
+    }
+    case 'paypal': {
+      const raw = data.paypal.usernameOrUrl.trim();
+      if (/^https?:\/\//i.test(raw)) return raw;
+      const handle = (raw || 'qrbloom').replace(/^@/, '').replace(/^paypal\.me\//i, '');
+      const amt = data.paypal.amount.trim();
+      const cur = (data.paypal.currency || 'USD').toUpperCase();
+      return amt && !Number.isNaN(Number(amt))
+        ? `https://paypal.me/${handle}/${Number(amt)}${cur}`
+        : `https://paypal.me/${handle}`;
+    }
+    case 'crypto': {
+      const coin = data.crypto.coin;
+      const addr =
+        data.crypto.address.trim() ||
+        (coin === 'ethereum' || coin === 'usdt'
+          ? '0x71C7656EC7ab88b098defB751B7401B5f6d8976F'
+          : coin === 'solana'
+            ? '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'
+            : coin === 'litecoin'
+              ? 'ltc1qexampleaddress000000000000000000000000'
+              : 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh');
+      const amt = data.crypto.amount.trim();
+      const scheme = coin === 'usdt' ? 'ethereum' : coin;
+      return amt && !Number.isNaN(Number(amt))
+        ? `${scheme}:${addr}?amount=${amt}`
+        : `${scheme}:${addr}`;
     }
     case 'instagram':
       return buildSocialUrl(data.instagram.handleOrUrl, 'https://instagram.com/', 'qrbloom');
@@ -188,6 +256,8 @@ export function isUserInputEmpty(type: QRType, data: QRInputState): boolean {
       return data.whatsapp.phone.trim().length === 0;
     case 'telegram':
       return data.telegram.username.trim().length === 0;
+    case 'sms':
+      return data.sms.phone.trim().length === 0;
     case 'email':
       return data.email.to.trim().length === 0;
     case 'phone':
@@ -201,6 +271,16 @@ export function isUserInputEmpty(type: QRType, data: QRInputState): boolean {
       );
     case 'upi':
       return data.upi.vpa.trim().length === 0;
+    case 'geo':
+      return data.geo.latitude.trim().length === 0 || data.geo.longitude.trim().length === 0;
+    case 'googlemaps':
+      return data.googlemaps.placeOrUrl.trim().length === 0;
+    case 'meeting':
+      return data.meeting.urlOrCode.trim().length === 0;
+    case 'paypal':
+      return data.paypal.usernameOrUrl.trim().length === 0;
+    case 'crypto':
+      return data.crypto.address.trim().length === 0;
     case 'instagram':
       return data.instagram.handleOrUrl.trim().length === 0;
     case 'youtube':
@@ -225,7 +305,7 @@ export function isUserInputEmpty(type: QRType, data: QRInputState): boolean {
 }
 
 export const INITIAL_QR_INPUTS: QRInputState = {
-  url: 'https://qrbloom.app',
+  url: 'https://qrbloom.online',
   text: '',
   wifi: {
     ssid: '',
@@ -239,6 +319,10 @@ export const INITIAL_QR_INPUTS: QRInputState = {
   },
   telegram: {
     username: '',
+  },
+  sms: {
+    phone: '',
+    message: '',
   },
   email: {
     to: '',
@@ -263,6 +347,28 @@ export const INITIAL_QR_INPUTS: QRInputState = {
     name: '',
     amount: '',
     note: '',
+  },
+  geo: {
+    latitude: '',
+    longitude: '',
+    label: '',
+  },
+  googlemaps: {
+    placeOrUrl: '',
+  },
+  meeting: {
+    platform: 'zoom',
+    urlOrCode: '',
+  },
+  paypal: {
+    usernameOrUrl: '',
+    amount: '',
+    currency: 'USD',
+  },
+  crypto: {
+    coin: 'bitcoin',
+    address: '',
+    amount: '',
   },
   instagram: { handleOrUrl: '', includeIcon: true },
   youtube: { handleOrUrl: '', includeIcon: true },

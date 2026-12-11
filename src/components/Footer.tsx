@@ -94,11 +94,23 @@ export function Footer({
                 </li>
               )}
               {enableTools && (
-                <li>
-                  <Link to="/tools" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                    {t.nav.tools}
-                  </Link>
-                </li>
+                <>
+                  <li>
+                    <Link to="/tools" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                      {t.nav.tools}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/utm-link-builder" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                      UTM Link Builder
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/qr-code-size-calculator" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                      QR Size Calculator
+                    </Link>
+                  </li>
+                </>
               )}
               {enableBlog && (
                 <li>

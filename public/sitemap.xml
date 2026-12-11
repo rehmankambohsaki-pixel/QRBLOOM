@@ -49,6 +49,18 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://qrbloom.online/utm-link-builder</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://qrbloom.online/qr-code-size-calculator</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://qrbloom.online/blog</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>

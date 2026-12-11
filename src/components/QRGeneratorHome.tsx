@@ -165,12 +165,60 @@ export function QRGeneratorHome({
     }
   }, [payload, style.errorCorrection]);
 
-  const contrastRatio = useMemo(() => {
-    if (style.transparentBg) return 10;
-    return getContrastRatio(style.fgColor, style.bgColor);
-  }, [style.fgColor, style.bgColor, style.transparentBg]);
+  const contrastInfo = useMemo(() => {
+    if (style.transparentBg) {
+      return {
+        ratio: 10,
+        status: 'info' as const,
+        note: 'Transparent background enabled — test against your target surface contrast.',
+      };
+    }
+    const primaryRatio = getContrastRatio(style.fgColor, style.bgColor);
+    const secondaryRatio =
+      style.gradientMode !== 'none'
+        ? getContrastRatio(style.gradientColor2, style.bgColor)
+        : primaryRatio;
+    const minRatio = Math.min(primaryRatio, secondaryRatio);
+    if (minRatio < 3.0) {
+      return {
+        ratio: minRatio,
+        status: 'warn' as const,
+        note: 'Contrast is too low (< 3.0:1). Use a darker ink or lighter background.',
+      };
+    }
+    if (minRatio < 4.5) {
+      return {
+        ratio: minRatio,
+        status: 'fair' as const,
+        note: 'Readable on bright screens; darker modules improve dim-light print scans.',
+      };
+    }
+    return {
+      ratio: minRatio,
+      status: 'pass' as const,
+      note: 'Strong contrast ratio for fast camera autofocus on screen and print.',
+    };
+  }, [style.fgColor, style.gradientColor2, style.gradientMode, style.bgColor, style.transparentBg]);
 
-  const lowContrast = !style.transparentBg && contrastRatio < 3.0;
+  const sizeWarning = useMemo(() => {
+    if (matrixInfo.size >= 45 && style.exportSize < 512) {
+      return `Dense matrix (${matrixInfo.size}×${matrixInfo.size}): export at 1024px+ for crisp print.`;
+    }
+    if (style.exportSize < 320 && style.logoDataUrl) {
+      return 'Small export size with center logo: choose 512px or higher.';
+    }
+    return null;
+  }, [matrixInfo.size, style.exportSize, style.logoDataUrl]);
+
+  const logoWarning = useMemo(() => {
+    if (style.logoDataUrl && (style.errorCorrection === 'L' || style.errorCorrection === 'M')) {
+      return 'Center logo works safest with Error Correction Level Q (25%) or H (30%).';
+    }
+    return null;
+  }, [style.logoDataUrl, style.errorCorrection]);
+
+  const contrastRatio = contrastInfo.ratio;
+  const lowContrast = contrastInfo.status === 'warn';
 
   useEffect(() => {
     let cancelled = false;
@@ -354,9 +402,9 @@ export function QRGeneratorHome({
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="max-w-3xl space-y-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                  <span className="text-blue-700 dark:text-blue-400 font-semibold">19 QR Formats</span>
+                  <span className="text-blue-700 dark:text-blue-400 font-semibold">25 QR Formats</span>
                   <span aria-hidden="true">·</span>
-                  <span>PNG, SVG &amp; PDF</span>
+                  <span>PNG up to 4000px, SVG &amp; PDF</span>
                   <span aria-hidden="true">·</span>
                   <span className="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
                 </div>
@@ -547,9 +595,32 @@ export function QRGeneratorHome({
                     </button>
                   </div>
 
-                  {/* Secondary Row: Share + Save History + Copy SVG */}
+                  {/* Scannability Checker */}
+                  {!renderError && (
+                    <div
+                      className={`p-3 rounded-xl border text-xs space-y-1.5 ${
+                        lowContrast || sizeWarning || logoWarning
+                          ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/80 text-amber-900 dark:text-amber-200'
+                          : 'bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-900/70 text-emerald-900 dark:text-emerald-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 font-semibold">
+                        <span>Scannability Checker</span>
+                        <span className="font-mono tabular-nums">
+                          {style.transparentBg
+                            ? `Transparent BG · ${style.exportSize}px`
+                            : `Contrast ${contrastRatio.toFixed(1)}:1 · ${style.exportSize}px`}
+                        </span>
+                      </div>
+                      <p className="opacity-90 leading-relaxed">{contrastInfo.note}</p>
+                      {sizeWarning && <p className="font-medium">&bull; {sizeWarning}</p>}
+                      {logoWarning && <p className="font-medium">&bull; {logoWarning}</p>}
+                    </div>
+                  )}
+
+                  {/* Secondary Row: Share + Copy Image + Save History + Copy SVG */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         disabled={Boolean(renderError)}
@@ -558,6 +629,25 @@ export function QRGeneratorHome({
                       >
                         <Share2 className="w-3.5 h-3.5" />
                         <span>{t.generator.share}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={Boolean(renderError)}
+                        onClick={handleCopyPngImage}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
+                      >
+                        {copiedType === 'image' ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <span className="text-emerald-700 dark:text-emerald-400">Image copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Copy image</span>
+                          </>
+                        )}
                       </button>
 
                       <button
@@ -717,7 +807,7 @@ export function QRGeneratorHome({
                 Print-Ready Vector Exports
               </h3>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Download crisp high-DPI PNGs up to 2048px, scalable SVG vectors for designers, or ready-to-print A4 PDFs with zero watermarks.
+                Download crisp high-DPI PNGs up to 4000px (with optional transparent background), scalable SVG vectors for designers, or ready-to-print A4 PDFs with zero watermarks.
               </p>
             </div>
 
@@ -840,6 +930,96 @@ export function QRGeneratorHome({
               </div>
             </div>
           </div>
+          {/* Original Home SEO Guide (400-500 words, matching index.html static fallback) */}
+          {!embedded && (
+            <article
+              aria-label="About QRBloom Free QR Code Generator"
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed"
+            >
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+                What Is QRBloom and Why Is It Free Without Login?
+              </h2>
+              <p>
+                QRBloom is a fast, privacy-first online QR code studio built to create permanent static matrix barcodes directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, QRBloom runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
+              </p>
+              <p>
+                Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the{' '}
+                <a
+                  href="https://en.wikipedia.org/wiki/QR_code"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-700 dark:text-blue-400 underline font-medium"
+                >
+                  Wikipedia QR code overview
+                </a>
+                . QRBloom stays 100% free with no watermarks or scan limits because lightweight browser execution removes expensive backend hosting overhead.
+              </p>
+
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+                3 Simple Steps to Create a Custom QR Code
+              </h2>
+              <p>
+                Step 1: Choose your data format above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Personalize your matrix with rounded or diamond dots, custom finder eyes, gradient presets, transparent backgrounds, uploaded center logos, call-to-action frames, or one-click saved styles. Step 3: Verify contrast with the built-in scannability checker, then export ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+              </p>
+
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+                Supported QR Types, Customization &amp; Formats
+              </h2>
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                Dedicated Generators and Templates
+              </h3>
+              <p>
+                Beyond standard links and plain text, QRBloom provides dedicated workspaces for sharing guest networks with the{' '}
+                <Link
+                  to="/wifi-qr-code-generator"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="text-blue-700 dark:text-blue-400 underline font-medium"
+                >
+                  WiFi QR Code Generator
+                </Link>
+                , starting customer chats via the{' '}
+                <Link
+                  to="/whatsapp-qr-code-generator"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="text-blue-700 dark:text-blue-400 underline font-medium"
+                >
+                  WhatsApp QR Code Generator
+                </Link>
+                , and collecting cashless payments using the{' '}
+                <Link
+                  to="/upi-qr-code-generator"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="text-blue-700 dark:text-blue-400 underline font-medium"
+                >
+                  UPI QR Code Generator
+                </Link>
+                . You can also explore ready-made{' '}
+                <Link
+                  to="/templates"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="text-blue-700 dark:text-blue-400 underline font-medium"
+                >
+                  QR code templates
+                </Link>{' '}
+                for weddings, flyers, and restaurant menus, or read practical print tutorials on the{' '}
+                <Link
+                  to="/blog"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="text-blue-700 dark:text-blue-400 underline font-medium"
+                >
+                  QRBloom blog
+                </Link>
+                .
+              </p>
+
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                PNG, SVG, and PDF Exports Up to 4000px
+              </h3>
+              <p>
+                Each download option serves a distinct publishing workflow. High-resolution PNG images scale up to 4000px with optional transparent backgrounds for websites, presentations, and packaging mockups. Clean SVG files preserve sharp mathematical paths for graphic editors and large storefront signage. Instant PDF exports center your QR code on an A4 page—and our bulk generator builds ZIP archives or printable A4 multi-code sheets directly from CSV uploads. You can also copy QR graphics straight to your clipboard, share links with one tap, tag campaigns using our UTM link builder, and verify optimal print dimensions before sending files to press.
+              </p>
+            </article>
+          )}
         </div>
       </section>
     </div>

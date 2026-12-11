@@ -9,6 +9,9 @@ import {
   Trash2,
   RotateCcw,
   Check,
+  Shuffle,
+  BookmarkPlus,
+  X,
 } from 'lucide-react';
 import {
   DotShape,
@@ -18,8 +21,14 @@ import {
   FrameStyle,
   GradientMode,
   QRStyleConfig,
+  SavedStylePreset,
 } from '../types/qr';
 import { DEFAULT_QR_STYLE } from '../utils/qrRenderer';
+import {
+  addSavedStylePreset,
+  deleteSavedStylePreset,
+  loadSavedStyles,
+} from '../utils/historyStorage';
 import { TranslationDict } from '../utils/i18n';
 
 interface QRCustomizationPanelProps {
@@ -82,6 +91,24 @@ const COLOR_PRESETS: {
     eyeCenter: '#16A34A',
     customEyes: true,
   },
+  {
+    name: 'Sunset Violet',
+    fg: '#7C3AED',
+    grad2: '#DB2777',
+    gradMode: 'linear',
+    eyeFrame: '#6D28D9',
+    eyeCenter: '#BE185D',
+    customEyes: true,
+  },
+  {
+    name: 'Teal Mint',
+    fg: '#0F766E',
+    grad2: '#10B981',
+    gradMode: 'linear',
+    eyeFrame: '#115E59',
+    eyeCenter: '#047857',
+    customEyes: true,
+  },
 ];
 
 const DOT_OPTIONS: { id: DotShape; label: string }[] = [
@@ -120,7 +147,20 @@ const ERROR_LEVELS: { id: ErrorCorrectionLevel; label: string; pct: string }[] =
   { id: 'H', label: 'H', pct: '30%' },
 ];
 
-const EXPORT_SIZES = [256, 512, 1024, 2048];
+const EXPORT_SIZES = [256, 512, 1024, 2048, 4000];
+
+const RANDOM_PALETTES = [
+  { fg: '#0F172A', grad2: '#1D4ED8', eyeFrame: '#1D4ED8', eyeCenter: '#16A34A' },
+  { fg: '#1E3A8A', grad2: '#0284C7', eyeFrame: '#1E40AF', eyeCenter: '#0EA5E9' },
+  { fg: '#064E3B', grad2: '#16A34A', eyeFrame: '#15803D', eyeCenter: '#0F766E' },
+  { fg: '#4C1D95', grad2: '#2563EB', eyeFrame: '#5B21B6', eyeCenter: '#1D4ED8' },
+  { fg: '#7F1D1D', grad2: '#EA580C', eyeFrame: '#991B1B', eyeCenter: '#C2410C' },
+  { fg: '#111827', grad2: '#0F766E', eyeFrame: '#1F2937', eyeCenter: '#0D9488' },
+];
+
+function pickRandom<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
 
 export function QRCustomizationPanel({
   style,
@@ -136,6 +176,9 @@ export function QRCustomizationPanel({
   });
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
+  const [savedStyles, setSavedStyles] = useState<SavedStylePreset[]>(() => loadSavedStyles());
+  const [styleNameInput, setStyleNameInput] = useState('');
+  const [styleSavedToast, setStyleSavedToast] = useState(false);
 
   const toggleSection = (key: string) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -173,10 +216,50 @@ export function QRCustomizationPanel({
     onChange({ ...style, ...patch });
   };
 
+  const handleRandomStyle = () => {
+    const palette = pickRandom(RANDOM_PALETTES);
+    const dotShape = pickRandom(DOT_OPTIONS).id;
+    const eyeFrameShape = pickRandom(EYE_FRAME_OPTIONS).id;
+    const eyeCenterShape = pickRandom(EYE_CENTER_OPTIONS).id;
+    const gradientMode = pickRandom(['none', 'linear', 'radial'] as const);
+    const frameStyle = pickRandom(['none', 'bottom', 'card', 'brackets'] as const);
+
+    onChange({
+      ...style,
+      dotShape,
+      eyeFrameShape,
+      eyeCenterShape,
+      fgColor: palette.fg,
+      bgColor: '#FFFFFF',
+      gradientMode,
+      gradientColor2: palette.grad2,
+      gradientAngle: pickRandom([45, 90, 135, 180]),
+      customEyeColors: true,
+      eyeFrameColor: palette.eyeFrame,
+      eyeCenterColor: palette.eyeCenter,
+      frameStyle,
+      frameColor: palette.eyeFrame,
+      frameTextColor: '#FFFFFF',
+    });
+  };
+
+  const handleSaveMyStyle = (e: React.FormEvent) => {
+    e.preventDefault();
+    const next = addSavedStylePreset(savedStyles, styleNameInput, style);
+    setSavedStyles(next);
+    setStyleNameInput('');
+    setStyleSavedToast(true);
+    setTimeout(() => setStyleSavedToast(false), 2000);
+  };
+
+  const handleDeleteSavedStyle = (id: string) => {
+    setSavedStyles((prev) => deleteSavedStylePreset(prev, id));
+  };
+
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
       {/* Panel Header */}
-      <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+      <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
             {t.customizeDesign}
@@ -185,18 +268,28 @@ export function QRCustomizationPanel({
             {t.customizeSubtitle}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => onChange(DEFAULT_QR_STYLE)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-lg transition-colors cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>{t.resetStyle}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleRandomStyle}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg transition-colors cursor-pointer"
+          >
+            <Shuffle className="w-3.5 h-3.5" />
+            <span>Random style</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange(DEFAULT_QR_STYLE)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-lg transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>{t.resetStyle}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Quick Style Presets */}
-      <div className="px-5 sm:px-6 py-3.5 bg-slate-50/70 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
+      {/* Quick Style & Gradient Presets */}
+      <div className="px-5 sm:px-6 py-3.5 bg-slate-50/70 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
             Presets:
@@ -239,6 +332,67 @@ export function QRCustomizationPanel({
               </button>
             );
           })}
+        </div>
+
+        {/* Save My Style Browser Presets */}
+        <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-700/60 space-y-2">
+          <form onSubmit={handleSaveMyStyle} className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              maxLength={32}
+              value={styleNameInput}
+              onChange={(e) => setStyleNameInput(e.target.value)}
+              placeholder="Name this style (e.g. Brand Card)"
+              aria-label="Custom style preset name"
+              className="flex-1 min-w-[170px] px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 border border-blue-200 dark:border-blue-800 rounded-lg transition-colors cursor-pointer"
+            >
+              <BookmarkPlus className="w-3.5 h-3.5" />
+              <span>{styleSavedToast ? 'Style saved!' : 'Save my style'}</span>
+            </button>
+          </form>
+
+          {savedStyles.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">
+                My saved styles:
+              </span>
+              {savedStyles.map((saved) => (
+                <div
+                  key={saved.id}
+                  className="inline-flex items-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onChange({ ...saved.style })}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-xs shrink-0"
+                      style={{
+                        background:
+                          saved.style.gradientMode === 'none'
+                            ? saved.style.fgColor
+                            : `linear-gradient(135deg, ${saved.style.fgColor}, ${saved.style.gradientColor2})`,
+                      }}
+                    />
+                    <span>{saved.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSavedStyle(saved.id)}
+                    aria-label={`Delete saved style ${saved.name}`}
+                    className="px-1.5 py-1 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 border-l border-slate-100 dark:border-slate-800 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -945,7 +1099,7 @@ export function QRCustomizationPanel({
                   id="export-size-slider"
                   type="range"
                   min={256}
-                  max={2048}
+                  max={4000}
                   step={64}
                   value={style.exportSize}
                   onChange={(e) => update({ exportSize: Number(e.target.value) })}

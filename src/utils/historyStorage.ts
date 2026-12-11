@@ -1,8 +1,10 @@
-import { QRHistoryItem, QRStyleConfig, QRType } from '../types/qr';
+import { QRHistoryItem, QRStyleConfig, QRType, SavedStylePreset } from '../types/qr';
 
 const HISTORY_STORAGE_KEY = 'qrbloom_history_v1';
 const MENU_STORAGE_KEY = 'qrbloom_menu_docs_v1';
+const SAVED_STYLES_KEY = 'qrbloom_saved_styles_v1';
 const MAX_HISTORY_ITEMS = 20;
+const MAX_SAVED_STYLES = 12;
 
 export function loadQRHistory(): QRHistoryItem[] {
   try {
@@ -69,6 +71,62 @@ export function addQRHistoryEntry(
 
   const next = [nextItem, ...current].slice(0, MAX_HISTORY_ITEMS);
   saveQRHistory(next);
+  return next;
+}
+
+export function loadSavedStyles(): SavedStylePreset[] {
+  try {
+    const raw = localStorage.getItem(SAVED_STYLES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_SAVED_STYLES) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomStylesList(styles: SavedStylePreset[]): void {
+  try {
+    localStorage.setItem(
+      SAVED_STYLES_KEY,
+      JSON.stringify(styles.slice(0, MAX_SAVED_STYLES))
+    );
+  } catch {
+    try {
+      const light = styles.slice(0, MAX_SAVED_STYLES).map((item) => ({
+        ...item,
+        style: { ...item.style, logoDataUrl: null },
+      }));
+      localStorage.setItem(SAVED_STYLES_KEY, JSON.stringify(light));
+    } catch {
+      // Ignore storage errors silently
+    }
+  }
+}
+
+export function addSavedStylePreset(
+  current: SavedStylePreset[],
+  name: string,
+  style: QRStyleConfig
+): SavedStylePreset[] {
+  const cleanName = name.trim().slice(0, 32) || `My Style ${current.length + 1}`;
+  const item: SavedStylePreset = {
+    id: `style_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name: cleanName,
+    createdAt: Date.now(),
+    style: { ...style },
+  };
+  const next = [item, ...current].slice(0, MAX_SAVED_STYLES);
+  saveCustomStylesList(next);
+  return next;
+}
+
+export function deleteSavedStylePreset(
+  current: SavedStylePreset[],
+  id: string
+): SavedStylePreset[] {
+  const next = current.filter((item) => item.id !== id);
+  saveCustomStylesList(next);
   return next;
 }
 

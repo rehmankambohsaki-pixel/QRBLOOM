@@ -2,6 +2,8 @@ export type RoutePath =
   | '/'
   | '/templates'
   | '/tools'
+  | '/utm-link-builder'
+  | '/qr-code-size-calculator'
   | '/blog'
   | `/blog/${string}`
   | '/about'
@@ -22,10 +24,16 @@ export type QRType =
   | 'wifi'
   | 'whatsapp'
   | 'telegram'
+  | 'sms'
   | 'email'
   | 'phone'
   | 'vcard'
   | 'upi'
+  | 'geo'
+  | 'googlemaps'
+  | 'meeting'
+  | 'paypal'
+  | 'crypto'
   | 'instagram'
   | 'youtube'
   | 'facebook'
@@ -72,6 +80,11 @@ export interface TelegramData {
   username: string;
 }
 
+export interface SmsData {
+  phone: string;
+  message: string;
+}
+
 export interface EmailData {
   to: string;
   subject: string;
@@ -80,6 +93,33 @@ export interface EmailData {
 
 export interface PhoneData {
   phone: string;
+}
+
+export interface GeoData {
+  latitude: string;
+  longitude: string;
+  label: string;
+}
+
+export interface GoogleMapsReviewData {
+  placeOrUrl: string;
+}
+
+export interface MeetingData {
+  platform: 'zoom' | 'meet' | 'teams' | 'other';
+  urlOrCode: string;
+}
+
+export interface PayPalData {
+  usernameOrUrl: string;
+  amount: string;
+  currency: string;
+}
+
+export interface CryptoData {
+  coin: 'bitcoin' | 'ethereum' | 'solana' | 'litecoin' | 'usdt';
+  address: string;
+  amount: string;
 }
 
 export interface VCardData {
@@ -135,10 +175,16 @@ export interface QRInputState {
   wifi: WifiData;
   whatsapp: WhatsAppData;
   telegram: TelegramData;
+  sms: SmsData;
   email: EmailData;
   phone: PhoneData;
   vcard: VCardData;
   upi: UpiData;
+  geo: GeoData;
+  googlemaps: GoogleMapsReviewData;
+  meeting: MeetingData;
+  paypal: PayPalData;
+  crypto: CryptoData;
   instagram: SocialData;
   youtube: SocialData;
   facebook: SocialData;
@@ -181,5 +227,12 @@ export interface QRHistoryItem {
   type: QRType;
   label: string;
   payload: string;
+  style: QRStyleConfig;
+}
+
+export interface SavedStylePreset {
+  id: string;
+  name: string;
+  createdAt: number;
   style: QRStyleConfig;
 }

@@ -10,11 +10,50 @@ export const FALLBACK_NAV_LINKS = [
   { href: '/url-qr-code-generator', label: 'URL QR Code Generator' },
   { href: '/templates', label: 'QR Code Templates' },
   { href: '/tools', label: 'QR Scanner, Bulk QR & Barcode Tools' },
+  { href: '/utm-link-builder', label: 'UTM Link Builder' },
+  { href: '/qr-code-size-calculator', label: 'QR Code Size Calculator' },
   { href: '/blog', label: 'QR Code Blog' },
   { href: '/about', label: 'About QRBloom' },
   { href: '/faq', label: 'FAQ' },
   { href: '/contact', label: 'Contact' },
 ];
+
+export const HOME_SEO_GUIDE_HTML = `
+        <section aria-label="About QRBloom Free QR Code Generator" class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-5 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+            What Is QRBloom and Why Is It Free Without Login?
+          </h2>
+          <p>
+            QRBloom is a fast, privacy-first online QR code studio built to create permanent static matrix barcodes directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, QRBloom runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
+          </p>
+          <p>
+            Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the <a href="https://en.wikipedia.org/wiki/QR_code" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 underline font-medium">Wikipedia QR code overview</a>. QRBloom stays 100% free with no watermarks or scan limits because lightweight browser execution removes expensive backend hosting overhead.
+          </p>
+
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+            3 Simple Steps to Create a Custom QR Code
+          </h2>
+          <p>
+            Step 1: Choose your data format above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Personalize your matrix with rounded or diamond dots, custom finder eyes, gradient presets, transparent backgrounds, uploaded center logos, call-to-action frames, or one-click saved styles. Step 3: Verify contrast with the built-in scannability checker, then export ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+          </p>
+
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+            Supported QR Types, Customization &amp; Formats
+          </h2>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+            Dedicated Generators and Templates
+          </h3>
+          <p>
+            Beyond standard links and plain text, QRBloom provides dedicated workspaces for sharing guest networks with the <a href="/wifi-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">WiFi QR Code Generator</a>, starting customer chats via the <a href="/whatsapp-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">WhatsApp QR Code Generator</a>, and collecting cashless payments using the <a href="/upi-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">UPI QR Code Generator</a>. You can also explore ready-made <a href="/templates" class="text-blue-700 dark:text-blue-400 underline font-medium">QR code templates</a> for weddings, flyers, and restaurant menus, or read practical print tutorials on the <a href="/blog" class="text-blue-700 dark:text-blue-400 underline font-medium">QRBloom blog</a>.
+          </p>
+
+          <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+            PNG, SVG, and PDF Exports Up to 4000px
+          </h3>
+          <p>
+            Each download option serves a distinct publishing workflow. High-resolution PNG images scale up to 4000px with optional transparent backgrounds for websites, presentations, and packaging mockups. Clean SVG files preserve sharp mathematical paths for graphic editors and large storefront signage. Instant PDF exports center your QR code on an A4 page—and our bulk generator builds ZIP archives or printable A4 multi-code sheets directly from CSV uploads. You can also copy QR graphics straight to your clipboard, share links with one tap, tag campaigns using our UTM link builder, and verify optimal print dimensions before sending files to press.
+          </p>
+        </section>`;
 
 export const FAQ_SEO_ITEMS = [
   {
@@ -221,7 +260,27 @@ export const CORE_SEO_PAGES = {
     ogType: 'website',
     h1: 'QR Scanner, Bulk QR & Barcode Tools',
     intro:
-      'Decode uploaded QR code images, batch-generate up to 200 custom QR codes into a single ZIP archive, or create Code128, EAN-13, UPC-A, and Code39 barcodes. Every scanning and batch export operation runs directly in your browser with zero server uploads.',
+      'Decode uploaded QR code images, batch-generate up to 200 custom QR codes into a single ZIP archive or printable A4 PDF sheet, or create Code128, EAN-13, UPC-A, and Code39 barcodes. Every scanning and batch export operation runs directly in your browser with zero server uploads.',
+  },
+  '/utm-link-builder': {
+    path: '/utm-link-builder',
+    title: 'Free UTM Link Builder & QR Code Generator | QRBloom',
+    description:
+      'Build campaign-tracked UTM URLs with source, medium, and campaign tags, then generate a downloadable QR code in seconds.',
+    ogType: 'website',
+    h1: 'Free UTM Link Builder & QR Generator',
+    intro:
+      'Create clean Google Analytics UTM campaign tracking links by combining your destination URL with utm_source, utm_medium, utm_campaign, utm_term, and utm_content parameters, then download a print-ready QR code instantly in your browser.',
+  },
+  '/qr-code-size-calculator': {
+    path: '/qr-code-size-calculator',
+    title: 'QR Code Size Calculator for Print & Distance | QRBloom',
+    description:
+      'Calculate the minimum printable QR code size in cm, inches, and pixels from scanning distance, data density, and print DPI.',
+    ogType: 'website',
+    h1: 'QR Code Size Calculator',
+    intro:
+      'Calculate the exact minimum physical print size and high-DPI PNG pixel dimensions your QR code needs for effortless camera scanning across business cards, flyers, posters, and storefront banners.',
   },
   '/blog': {
     path: '/blog',
@@ -322,6 +381,8 @@ export const PRERENDER_ROUTES = [
   '/url-qr-code-generator',
   '/templates',
   '/tools',
+  '/utm-link-builder',
+  '/qr-code-size-calculator',
   '/blog',
   '/about',
   '/faq',
@@ -439,7 +500,9 @@ export function buildJsonLdForSeoPath(pathname, page) {
     route === '/upi-qr-code-generator' ||
     route === '/vcard-qr-code-generator' ||
     route === '/url-qr-code-generator' ||
-    route === '/tools'
+    route === '/tools' ||
+    route === '/utm-link-builder' ||
+    route === '/qr-code-size-calculator'
   ) {
     return {
       '@context': 'https://schema.org',

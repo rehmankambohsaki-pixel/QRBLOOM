@@ -75,6 +75,16 @@ const LandingGeneratorPage = lazy(() =>
     default: m.LandingGeneratorPage,
   }))
 );
+const UtmBuilderPage = lazy(() =>
+  import('./components/UtmBuilderPage').then((m) => ({
+    default: m.UtmBuilderPage,
+  }))
+);
+const QrSizeCalculatorPage = lazy(() =>
+  import('./components/QrSizeCalculatorPage').then((m) => ({
+    default: m.QrSizeCalculatorPage,
+  }))
+);
 
 function RouteLoadingFallback() {
   return (
@@ -289,6 +299,19 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleUseUtmInGenerator = (utmUrl: string) => {
+    setActiveType('url');
+    setInputs((prev) => ({ ...prev, url: utmUrl }));
+    navigate('/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenGeneratorWithSize = (exportSize: number) => {
+    setStyle((prev) => ({ ...prev, exportSize }));
+    navigate('/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const t = TRANSLATIONS[language];
   const isMaintenanceBlocked = siteSettings.maintenanceMode && route !== '/admin';
 
@@ -425,6 +448,24 @@ export default function App() {
                     adsenseEnabled={siteSettings.adsenseEnabled}
                     maxBulkItems={siteSettings.maxBulkItems}
                     t={t.toolsPage}
+                  />
+                }
+              />
+              <Route
+                path="/utm-link-builder"
+                element={
+                  <UtmBuilderPage
+                    onUseInGenerator={handleUseUtmInGenerator}
+                    adsenseEnabled={siteSettings.adsenseEnabled}
+                  />
+                }
+              />
+              <Route
+                path="/qr-code-size-calculator"
+                element={
+                  <QrSizeCalculatorPage
+                    onOpenGeneratorWithSize={handleOpenGeneratorWithSize}
+                    adsenseEnabled={siteSettings.adsenseEnabled}
                   />
                 }
               />

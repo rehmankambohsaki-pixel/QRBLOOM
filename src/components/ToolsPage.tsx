@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import jsQR from 'jsqr';
 import JSZip from 'jszip';
 import {
@@ -17,6 +18,10 @@ import {
   Barcode as BarcodeIcon,
   Image as ImageIcon,
   FileCode2,
+  FileSpreadsheet,
+  Printer,
+  Link2,
+  Ruler,
 } from 'lucide-react';
 import { BarcodeFormat, DotShape, QRStyleConfig } from '../types/qr';
 import {
@@ -134,8 +139,9 @@ export function ToolsPage({
   const [copiedScan, setCopiedScan] = useState(false);
 
   // Bulk generator state
+  const csvInputRef = useRef<HTMLInputElement | null>(null);
   const [bulkText, setBulkText] = useState(
-    'Website, https://qrbloom.app\nTools, https://qrbloom.app/tools\nSupport, mailto:support@qrbloom.app'
+    'Website, https://qrbloom.online\nTools, https://qrbloom.online/tools\nSupport, mailto:support@qrbloom.app'
   );
   const [bulkFgColor, setBulkFgColor] = useState('#0F172A');
   const [bulkBgColor, setBulkBgColor] = useState('#FFFFFF');
@@ -144,6 +150,7 @@ export function ToolsPage({
   const [bulkSize, setBulkSize] = useState<number>(512);
   const [bulkThumbnails, setBulkThumbnails] = useState<Record<number, string>>({});
   const [isZipping, setIsZipping] = useState(false);
+  const [isPrintingPdf, setIsPrintingPdf] = useState(false);
   const [zipDoneMessage, setZipDoneMessage] = useState<string | null>(null);
 
   // Barcode state
@@ -155,6 +162,64 @@ export function ToolsPage({
   const [barHeight, setBarHeight] = useState(90);
   const [showBarText, setShowBarText] = useState(true);
   const barcodeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const parseCsvRow = (line: string): string[] => {
+    const cells: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i += 1;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === ',' && !inQuotes) {
+        cells.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    cells.push(current.trim());
+    return cells;
+  };
+
+  const handleBulkCsvUpload = async (file: File | undefined) => {
+    if (!file) return;
+    const text = await file.text();
+    const rawLines = text
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+    if (rawLines.length === 0) return;
+
+    const normalized: string[] = [];
+    rawLines.forEach((raw, idx) => {
+      const cols = parseCsvRow(raw).filter((c) => c.length > 0);
+      if (cols.length === 0) return;
+      if (
+        idx === 0 &&
+        cols.length >= 2 &&
+        /^(name|label|title)$/i.test(cols[0]) &&
+        /^(url|value|link|data|text)$/i.test(cols[1])
+      ) {
+        return;
+      }
+      if (cols.length >= 2) {
+        normalized.push(`${cols[0].replace(/,/g, ' ')}, ${cols[1]}`);
+      } else {
+        normalized.push(cols[0]);
+      }
+    });
+
+    if (normalized.length > 0) {
+      setBulkText(normalized.slice(0, maxBulkItems).join('\n'));
+      setZipDoneMessage(`Loaded ${Math.min(normalized.length, maxBulkItems)} rows from CSV`);
+    }
+  };
 
   const handleScanFile = async (file: File | Blob | undefined) => {
     if (!file) return;
@@ -301,6 +366,85 @@ export function ToolsPage({
       setZipDoneMessage(`Downloaded ZIP with ${bulkItems.length} QR codes`);
     } finally {
       setIsZipping(false);
+    }
+  };
+
+  const handleDownloadPrintableA4Sheet = async () => {
+    if (bulkItems.length === 0 || isPrintingPdf) return;
+    setIsPrintingPdf(true);
+    setZipDoneMessage(null);
+
+    try {
+      const { jsPDF } = await import('jspdf');
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+      });
+
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const marginX = 14;
+      const marginTop = 18;
+      const cols = 3;
+      const rows = 4;
+      const gapX = 8;
+      const gapY = 8;
+      const cellW = (pageW - marginX * 2 - gapX * (cols - 1)) / cols;
+      const cellH = (pageH - marginTop - 16 - gapY * (rows - 1)) / rows;
+      const qrSizeMm = Math.min(cellW - 8, cellH - 14);
+      const perPage = cols * rows;
+
+      for (let i = 0; i < bulkItems.length; i++) {
+        const posOnPage = i % perPage;
+        if (i > 0 && posOnPage === 0) {
+          doc.addPage();
+        }
+        if (posOnPage === 0) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(10);
+          doc.setTextColor(30, 41, 59);
+          doc.text('QRBloom Printable QR Sheet (A4)', marginX, 11);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(100, 116, 139);
+          doc.text(
+            `Page ${Math.floor(i / perPage) + 1} of ${Math.ceil(bulkItems.length / perPage)}`,
+            pageW - marginX,
+            11,
+            { align: 'right' }
+          );
+        }
+
+        const item = bulkItems[i];
+        const colIdx = posOnPage % cols;
+        const rowIdx = Math.floor(posOnPage / cols);
+        const tileX = marginX + colIdx * (cellW + gapX);
+        const tileY = marginTop + rowIdx * (cellH + gapY);
+
+        doc.setDrawColor(226, 232, 240);
+        doc.roundedRect(tileX, tileY, cellW, cellH, 2.5, 2.5);
+
+        const canvas = await renderQRToCanvas(item.value, bulkStyle, 512);
+        const dataUrl = canvas.toDataURL('image/png');
+        const qrX = tileX + (cellW - qrSizeMm) / 2;
+        const qrY = tileY + 3.5;
+        doc.addImage(dataUrl, 'PNG', qrX, qrY, qrSizeMm, qrSizeMm);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(15, 23, 42);
+        const safeLabel =
+          item.label.length > 26 ? `${item.label.slice(0, 24)}…` : item.label;
+        doc.text(safeLabel, tileX + cellW / 2, qrY + qrSizeMm + 5.5, {
+          align: 'center',
+        });
+      }
+
+      doc.save(`qrbloom-a4-sheet-${bulkItems.length}-codes.pdf`);
+      setZipDoneMessage(`Downloaded A4 PDF sheet with ${bulkItems.length} QR codes`);
+    } finally {
+      setIsPrintingPdf(false);
     }
   };
 
@@ -556,14 +700,30 @@ export function ToolsPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5 space-y-5">
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2">
+                <input
+                  ref={csvInputRef}
+                  type="file"
+                  accept=".csv,.txt,text/csv,text/plain"
+                  className="hidden"
+                  onChange={(e) => void handleBulkCsvUpload(e.target.files?.[0])}
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="bulk-lines-input"
                     className="text-sm font-bold text-slate-900 dark:text-slate-100"
                   >
-                    Paste Lines (1 QR Code per Line)
+                    Paste Lines or Upload CSV
                   </label>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => csvInputRef.current?.click()}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      <span>Upload CSV</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() =>
@@ -597,7 +757,7 @@ export function ToolsPage({
                 />
 
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  <span>Tip: Use &ldquo;Name, URL&rdquo; to set custom ZIP filenames</span>
+                  <span>Tip: CSV or &ldquo;Name, URL&rdquo; lines set labels &amp; ZIP filenames</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
                     {bulkItems.length} / {maxBulkItems} items
                   </span>
@@ -702,19 +862,35 @@ export function ToolsPage({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={bulkItems.length === 0 || isZipping}
-                  onClick={handleDownloadZip}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-xs transition-colors cursor-pointer"
-                >
-                  <Archive className="w-4 h-4" />
-                  <span>
-                    {isZipping
-                      ? 'Building ZIP archive...'
-                      : `Download All (${bulkItems.length}) as ZIP`}
-                  </span>
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={bulkItems.length === 0 || isZipping}
+                    onClick={handleDownloadZip}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Archive className="w-4 h-4 shrink-0" />
+                    <span>
+                      {isZipping
+                        ? 'Building ZIP...'
+                        : `Download ZIP (${bulkItems.length})`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={bulkItems.length === 0 || isPrintingPdf}
+                    onClick={handleDownloadPrintableA4Sheet}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 disabled:opacity-50 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <Printer className="w-4 h-4 shrink-0" />
+                    <span>
+                      {isPrintingPdf
+                        ? 'Generating A4 PDF...'
+                        : 'Printable A4 Sheet'}
+                    </span>
+                  </button>
+                </div>
 
                 {zipDoneMessage && (
                   <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
@@ -970,6 +1146,47 @@ export function ToolsPage({
             </div>
           </div>
         )}
+
+        {/* Quick links to new companion calculator & UTM tools */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+          <Link
+            to="/utm-link-builder"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="group p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-500 transition-colors flex items-start gap-4"
+          >
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <Link2 className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-400 inline-flex items-center gap-1.5">
+                <span>UTM Link Builder &amp; QR Generator</span>
+                <ArrowRight className="w-4 h-4" />
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Add campaign source, medium, and campaign tags to track offline print QR scans cleanly in Google Analytics.
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/qr-code-size-calculator"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="group p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-500 transition-colors flex items-start gap-4"
+          >
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Ruler className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 inline-flex items-center gap-1.5">
+                <span>QR Code Size Calculator</span>
+                <ArrowRight className="w-4 h-4" />
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Calculate exact minimum print dimensions in cm, inches, and PNG pixel resolution from camera scan distance.
+              </p>
+            </div>
+          </Link>
+        </div>
 
         <AdBanner slotId="tools-bottom" placement="between" enabled={adsenseEnabled} />
       </div>

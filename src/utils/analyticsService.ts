@@ -309,6 +309,8 @@ export async function submitContactMessage(params: {
 export async function verifyOrBootstrapAdmin(user: User): Promise<boolean> {
   if (!user.emailVerified) return false;
   const isOwnerEmail = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  if (!isOwnerEmail) return false;
+
   const adminRef = doc(db, 'admins', user.uid);
   const path = `admins/${user.uid}`;
 
@@ -317,7 +319,7 @@ export async function verifyOrBootstrapAdmin(user: User): Promise<boolean> {
     if (snap.exists()) {
       return snap.data()?.role === 'admin';
     }
-    if (isOwnerEmail && user.email) {
+    if (user.email) {
       await setDoc(adminRef, {
         uid: user.uid,
         email: user.email,
@@ -328,7 +330,6 @@ export async function verifyOrBootstrapAdmin(user: User): Promise<boolean> {
     }
     return false;
   } catch (error) {
-    if (!isOwnerEmail) return false;
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
@@ -344,14 +345,22 @@ export async function fetchAdminDashboardData(): Promise<AdminDashboardData> {
     const messagesCol = collection(db, 'contactMessages');
 
     const [countSnap, aggSnap, recentVisitorsSnap, messagesSnap] = await Promise.all([
-      getCountFromServer(visitorsCol),
-      getAggregateFromServer(visitorsCol, { totalQRs: sum('qrGeneratedCount') }),
+      getCountFromServer(visitorsCol).catch(() => null),
+      getAggregateFromServer(visitorsCol, { totalQRs: sum('qrGeneratedCount') }).catch(
+        () => null
+      ),
       getDocs(query(visitorsCol, orderBy('lastSeenAt', 'desc'), limit(100))),
       getDocs(query(messagesCol, orderBy('createdAt', 'desc'), limit(50))),
     ]);
 
-    const totalUsers = countSnap.data().count;
-    const totalQrGenerated = Number(aggSnap.data().totalQRs || 0);
+    const totalUsers = countSnap ? countSnap.data().count : recentVisitorsSnap.size;
+    const totalQrGenerated = aggSnap
+      ? Number(aggSnap.data().totalQRs || 0)
+      : recentVisitorsSnap.docs.reduce(
+          (acc, d) =>
+            acc + (typeof d.data().qrGeneratedCount === 'number' ? d.data().qrGeneratedCount : 0),
+          0
+        );
 
     const now = Date.now();
     const oneDayMs = 24 * 60 * 60 * 1000;
