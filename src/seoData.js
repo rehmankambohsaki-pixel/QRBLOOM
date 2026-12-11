@@ -1,3 +1,8 @@
+import {
+  EXTENDED_BLOG_ARTICLES,
+  OLDER_POST_RELATED_SLUGS,
+} from './blogArticlesExtended.js';
+
 export const SITE_URL = 'https://qrbloom.online';
 export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 
@@ -94,7 +99,7 @@ export const FAQ_SEO_ITEMS = [
   },
 ];
 
-export const BLOG_SEO_ENTRIES = [
+const LEGACY_BLOG_SEO_ENTRIES = [
   {
     slug: 'how-to-create-a-qr-code-for-free',
     title: 'How to Create a QR Code for Free (Step-by-Step Guide)',
@@ -185,6 +190,14 @@ export const BLOG_SEO_ENTRIES = [
     intro:
       'Blurry edges hurt scan reliability on flyers, stickers, and packaging. Compare high-resolution PNG images, infinitely scalable SVG vectors, and instant A4 PDF exports so your printed QR codes always stay razor sharp.',
   },
+];
+
+export const BLOG_SEO_ENTRIES = [
+  ...EXTENDED_BLOG_ARTICLES,
+  ...LEGACY_BLOG_SEO_ENTRIES.map((entry) => ({
+    ...entry,
+    relatedSlugs: OLDER_POST_RELATED_SLUGS[entry.slug] || [],
+  })),
 ];
 
 export const CORE_SEO_PAGES = {
@@ -441,8 +454,7 @@ export function buildJsonLdForSeoPath(pathname, page) {
     const slug = route.slice('/blog/'.length);
     const post = BLOG_SEO_ENTRIES.find((p) => p.slug === slug);
     if (post) {
-      return {
-        '@context': 'https://schema.org',
+      const articleNode = {
         '@type': 'Article',
         headline: post.title,
         description: post.metaDescription,
@@ -451,11 +463,11 @@ export function buildJsonLdForSeoPath(pathname, page) {
           '@type': 'WebPage',
           '@id': canonicalUrl,
         },
-        datePublished: '2026-12-01',
-        dateModified: '2026-12-09',
+        datePublished: post.isoPublished || '2026-12-01',
+        dateModified: post.isoUpdated || '2026-12-11',
         author: {
           '@type': 'Organization',
-          name: 'QRBloom Editorial Team',
+          name: post.author || 'QRBloom Editorial Team',
           url: `${SITE_URL}/`,
         },
         publisher: {
@@ -467,6 +479,31 @@ export function buildJsonLdForSeoPath(pathname, page) {
             url: `${SITE_URL}/apple-touch-icon.png`,
           },
         },
+      };
+
+      if (Array.isArray(post.faqs) && post.faqs.length > 0) {
+        return {
+          '@context': 'https://schema.org',
+          '@graph': [
+            articleNode,
+            {
+              '@type': 'FAQPage',
+              mainEntity: post.faqs.map((item) => ({
+                '@type': 'Question',
+                name: item.q,
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: item.a,
+                },
+              })),
+            },
+          ],
+        };
+      }
+
+      return {
+        '@context': 'https://schema.org',
+        ...articleNode,
       };
     }
   }

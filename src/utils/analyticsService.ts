@@ -6,6 +6,7 @@ import {
   getAggregateFromServer,
   getCountFromServer,
   getDoc,
+  getDocFromServer,
   getDocs,
   increment,
   limit,
@@ -124,6 +125,10 @@ export async function trackVisitorSession(params: {
   theme: ThemeMode;
   qrType: QRType;
 }): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
+
   try {
     if (sessionStorage.getItem(SESSION_TRACKED_KEY)) {
       return;
@@ -197,6 +202,10 @@ export async function trackVisitorQrExport(params: {
   theme: ThemeMode;
   qrType: string;
 }): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
+
   const visitorId = getOrCreateVisitorId();
   const deviceType = detectDeviceType();
   const docRef = doc(db, 'visitors', visitorId);
@@ -241,9 +250,13 @@ export async function trackVisitorQrExport(params: {
 }
 
 export async function fetchSiteSettings(): Promise<SiteSettings> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return DEFAULT_SITE_SETTINGS;
+  }
+
   const path = 'siteSettings/global';
   try {
-    const snap = await getDoc(doc(db, 'siteSettings', 'global'));
+    const snap = await getDocFromServer(doc(db, 'siteSettings', 'global'));
     if (!snap.exists()) {
       return DEFAULT_SITE_SETTINGS;
     }

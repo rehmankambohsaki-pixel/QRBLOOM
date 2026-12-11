@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  BLOG_SEO_ENTRIES,
   FALLBACK_NAV_LINKS,
   HOME_SEO_GUIDE_HTML,
   PRERENDER_ROUTES,
@@ -31,12 +32,229 @@ function replaceTag(html, pattern, replacement, label, route) {
   return html.replace(pattern, () => replacement);
 }
 
+function renderSegmentsHtml(segments) {
+  return segments
+    .map((seg) =>
+      typeof seg === 'string'
+        ? escapeHtml(seg)
+        : `<a href="${escapeHtml(seg.to)}" class="text-blue-700 underline font-medium">${escapeHtml(seg.label)}</a>`
+    )
+    .join('');
+}
+
+function renderBulletItemHtml(bullet) {
+  return Array.isArray(bullet) ? renderSegmentsHtml(bullet) : escapeHtml(bullet);
+}
+
+function renderBlogArticleFallbackHtml(slug) {
+  const post = BLOG_SEO_ENTRIES.find((p) => p.slug === slug);
+  if (!post) return '';
+
+  const parts = [];
+
+  parts.push(
+    `<p class="text-xs text-slate-600 dark:text-slate-400">By ${escapeHtml(
+      post.author || 'QRBloom Team'
+    )} · Published ${escapeHtml(post.publishedDate)} · Updated ${escapeHtml(
+      post.updatedDate || post.publishedDate
+    )} · ${escapeHtml(post.readTime)}</p>`
+  );
+
+  if (Array.isArray(post.keyTakeaways) && post.keyTakeaways.length > 0) {
+    const items = post.keyTakeaways.map((k) => `<li>${escapeHtml(k)}</li>`).join('\n');
+    parts.push(
+      `<aside aria-label="Key takeaways" class="p-4 border border-slate-200 rounded-xl space-y-2">
+        <h2 class="text-lg font-bold">Key takeaways</h2>
+        <ul class="list-disc pl-5 space-y-1">${items}</ul>
+      </aside>`
+    );
+  }
+
+  if (Array.isArray(post.sections) && post.sections.length > 0) {
+    const tocItems = post.sections
+      .filter((s) => Boolean(s.id))
+      .map((s) => ({ id: s.id, heading: s.heading }));
+    if (post.conclusion) {
+      tocItems.push({ id: 'conclusion', heading: post.conclusion.heading });
+    }
+    if (Array.isArray(post.faqs) && post.faqs.length > 0) {
+      tocItems.push({ id: 'faq', heading: 'Frequently asked questions' });
+    }
+
+    if (tocItems.length > 0) {
+      const tocList = tocItems
+        .map(
+          (item) =>
+            `<li><a href="#${escapeHtml(item.id)}" class="text-blue-700 underline">${escapeHtml(
+              item.heading
+            )}</a></li>`
+        )
+        .join('\n');
+      parts.push(
+        `<nav aria-label="Table of contents" class="p-4 border border-slate-200 rounded-xl space-y-2">
+          <h2 class="text-base font-bold">Table of contents</h2>
+          <ol class="list-decimal pl-5 space-y-1">${tocList}</ol>
+        </nav>`
+      );
+    }
+
+    for (const sec of post.sections) {
+      const secHtml = [];
+      secHtml.push(
+        `<h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">${escapeHtml(
+          sec.heading
+        )}</h2>`
+      );
+      if (Array.isArray(sec.paragraphs)) {
+        for (const p of sec.paragraphs) {
+          secHtml.push(`<p>${escapeHtml(p)}</p>`);
+        }
+      }
+      if (Array.isArray(sec.segments)) {
+        for (const segLine of sec.segments) {
+          secHtml.push(`<p>${renderSegmentsHtml(segLine)}</p>`);
+        }
+      }
+      if (Array.isArray(sec.steps) && sec.steps.length > 0) {
+        const stepLis = sec.steps.map((st) => `<li>${escapeHtml(st)}</li>`).join('\n');
+        secHtml.push(`<ol class="list-decimal pl-5 space-y-1">${stepLis}</ol>`);
+      }
+      if (Array.isArray(sec.segmentsAfterSteps)) {
+        for (const segLine of sec.segmentsAfterSteps) {
+          secHtml.push(`<p>${renderSegmentsHtml(segLine)}</p>`);
+        }
+      }
+      if (Array.isArray(sec.bullets) && sec.bullets.length > 0) {
+        const bulletLis = sec.bullets
+          .map((b) => `<li>${renderBulletItemHtml(b)}</li>`)
+          .join('\n');
+        secHtml.push(`<ul class="list-disc pl-5 space-y-1">${bulletLis}</ul>`);
+      }
+      if (Array.isArray(sec.segmentsAfterBullets)) {
+        for (const segLine of sec.segmentsAfterBullets) {
+          secHtml.push(`<p>${renderSegmentsHtml(segLine)}</p>`);
+        }
+      }
+      if (Array.isArray(sec.subsections)) {
+        for (const sub of sec.subsections) {
+          secHtml.push(`<h3 class="text-lg font-bold">${escapeHtml(sub.heading)}</h3>`);
+          if (Array.isArray(sub.segments)) {
+            for (const segLine of sub.segments) {
+              secHtml.push(`<p>${renderSegmentsHtml(segLine)}</p>`);
+            }
+          }
+          if (Array.isArray(sub.bullets) && sub.bullets.length > 0) {
+            const subLis = sub.bullets
+              .map((b) => `<li>${renderBulletItemHtml(b)}</li>`)
+              .join('\n');
+            secHtml.push(`<ul class="list-disc pl-5 space-y-1">${subLis}</ul>`);
+          }
+        }
+      }
+
+      const idAttr = sec.id ? ` id="${escapeHtml(sec.id)}"` : '';
+      parts.push(`<section${idAttr} class="space-y-3">${secHtml.join('\n')}</section>`);
+    }
+  }
+
+  if (post.conclusion) {
+    const concParas = post.conclusion.segments
+      .map((segLine) => `<p>${renderSegmentsHtml(segLine)}</p>`)
+      .join('\n');
+    parts.push(
+      `<section id="conclusion" class="space-y-2">
+        <h2 class="text-xl font-bold">${escapeHtml(post.conclusion.heading)}</h2>
+        ${concParas}
+      </section>`
+    );
+  }
+
+  if (post.cta) {
+    parts.push(
+      `<section class="p-4 border border-blue-200 rounded-xl space-y-2">
+        <h2 class="text-lg font-bold">${escapeHtml(post.cta.heading)}</h2>
+        <p>${escapeHtml(post.cta.description)}</p>
+        <a href="${escapeHtml(post.cta.to)}" class="text-blue-700 underline font-semibold">${escapeHtml(
+          post.cta.buttonLabel
+        )}</a>
+      </section>`
+    );
+  }
+
+  if (Array.isArray(post.faqs) && post.faqs.length > 0) {
+    const faqHtml = post.faqs
+      .map(
+        (f) => `<div class="space-y-1">
+          <h3 class="text-base font-bold">${escapeHtml(f.q)}</h3>
+          <p>${escapeHtml(f.a)}</p>
+        </div>`
+      )
+      .join('\n');
+    parts.push(
+      `<section id="faq" class="space-y-3">
+        <h2 class="text-xl font-bold">Frequently asked questions</h2>
+        ${faqHtml}
+      </section>`
+    );
+  }
+
+  if (Array.isArray(post.relatedSlugs) && post.relatedSlugs.length > 0) {
+    const relatedItems = post.relatedSlugs
+      .map((relSlug) => BLOG_SEO_ENTRIES.find((item) => item.slug === relSlug))
+      .filter(Boolean)
+      .map(
+        (rel) =>
+          `<li><a href="/blog/${escapeHtml(rel.slug)}" class="text-blue-700 underline font-medium">${escapeHtml(
+            rel.title
+          )}</a></li>`
+      )
+      .join('\n');
+    if (relatedItems) {
+      parts.push(
+        `<section aria-label="Related articles" class="space-y-2 pt-2">
+          <h2 class="text-lg font-bold">Related articles</h2>
+          <ul class="list-disc pl-5 space-y-1">${relatedItems}</ul>
+        </section>`
+      );
+    }
+  }
+
+  return `<article class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-5 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">\n${parts.join(
+    '\n'
+  )}\n</article>`;
+}
+
+function renderBlogIndexFallbackHtml() {
+  const listItems = BLOG_SEO_ENTRIES.map(
+    (post) => `<li class="space-y-1">
+      <h2 class="text-lg font-bold"><a href="/blog/${escapeHtml(
+        post.slug
+      )}" class="text-blue-700 underline">${escapeHtml(post.title)}</a></h2>
+      <p class="text-xs text-slate-500">${escapeHtml(post.category)} · ${escapeHtml(
+        post.publishedDate
+      )} · ${escapeHtml(post.readTime)}</p>
+      <p class="text-sm">${escapeHtml(post.excerpt)}</p>
+    </li>`
+  ).join('\n');
+  return `<section aria-label="All QRBloom guides" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+    <ul class="space-y-4">${listItems}</ul>
+  </section>`;
+}
+
 function renderFallbackHtml(page, canonicalUrl) {
   const navLinksHtml = FALLBACK_NAV_LINKS.map(
     (item) => `          <a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`
   ).join('\n');
 
-  const homeExtra = page.path === '/' ? HOME_SEO_GUIDE_HTML : '';
+  let extraSection = '';
+  if (page.path === '/') {
+    extraSection = HOME_SEO_GUIDE_HTML;
+  } else if (page.path === '/blog') {
+    extraSection = `\n${renderBlogIndexFallbackHtml()}`;
+  } else if (page.articleSlug) {
+    extraSection = `\n${renderBlogArticleFallbackHtml(page.articleSlug)}`;
+  }
+
   const shareUrlEncoded = encodeURIComponent(canonicalUrl);
   const shareTitleEncoded = encodeURIComponent(page.title);
 
@@ -50,7 +268,7 @@ function renderFallbackHtml(page, canonicalUrl) {
         </p>
         <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
 ${navLinksHtml}
-        </nav>${homeExtra}
+        </nav>${extraSection}
         <footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
           <div class="flex flex-wrap items-center gap-3">
             <span>Share QRBloom:</span>

@@ -1,4 +1,16 @@
-import { BLOG_SEO_ENTRIES } from '../seoData.js';
+import {
+  BLOG_SEO_ENTRIES,
+  BlogCtaData,
+  BlogConclusionData,
+  BlogIllustrationData,
+  BlogSectionData,
+  BlogTextSegment,
+  FaqSeoItem,
+} from '../seoData.js';
+import { QRType } from '../types/qr';
+
+export type TextSegment = BlogTextSegment;
+export type BlogSection = BlogSectionData;
 
 export interface BlogPost {
   slug: string;
@@ -8,19 +20,24 @@ export interface BlogPost {
   category: 'Guides' | 'Tutorials' | 'Comparisons' | 'Print & Design';
   readTime: string;
   readLabel: string;
+  author: string;
   publishedDate: string;
+  updatedDate: string;
   excerpt: string;
-  sections: {
-    heading: string;
-    paragraphs: string[];
-    bullets?: string[];
-  }[];
-  recommendedQrType: 'url' | 'whatsapp' | 'wifi' | 'vcard';
+  intro: string;
+  keyTakeaways?: string[];
+  illustration?: BlogIllustrationData;
+  sections: BlogSectionData[];
+  conclusion?: BlogConclusionData;
+  cta?: BlogCtaData;
+  faqs?: FaqSeoItem[];
+  relatedSlugs: string[];
+  recommendedQrType: QRType;
 }
 
-const BLOG_CONTENT_BY_SLUG: Record<
+const LEGACY_CONTENT_BY_SLUG: Record<
   string,
-  Pick<BlogPost, 'sections' | 'recommendedQrType'>
+  { sections: BlogSectionData[]; recommendedQrType: QRType }
 > = {
   'how-to-create-a-qr-code-for-free': {
     recommendedQrType: 'url',
@@ -155,10 +172,7 @@ const BLOG_CONTENT_BY_SLUG: Record<
 };
 
 export const BLOG_POSTS: BlogPost[] = BLOG_SEO_ENTRIES.map((entry) => {
-  const content = BLOG_CONTENT_BY_SLUG[entry.slug] || {
-    recommendedQrType: 'url' as const,
-    sections: [],
-  };
+  const legacy = LEGACY_CONTENT_BY_SLUG[entry.slug];
   return {
     slug: entry.slug,
     title: entry.title,
@@ -167,9 +181,18 @@ export const BLOG_POSTS: BlogPost[] = BLOG_SEO_ENTRIES.map((entry) => {
     category: entry.category,
     readTime: entry.readTime,
     readLabel: entry.readLabel,
+    author: entry.author || 'QRBloom Team',
     publishedDate: entry.publishedDate,
+    updatedDate: entry.updatedDate || entry.publishedDate,
     excerpt: entry.excerpt,
-    sections: content.sections,
-    recommendedQrType: content.recommendedQrType,
+    intro: entry.intro || entry.excerpt,
+    keyTakeaways: entry.keyTakeaways,
+    illustration: entry.illustration,
+    sections: entry.sections ?? legacy?.sections ?? [],
+    conclusion: entry.conclusion,
+    cta: entry.cta,
+    faqs: entry.faqs,
+    relatedSlugs: entry.relatedSlugs ?? [],
+    recommendedQrType: entry.recommendedQrType ?? legacy?.recommendedQrType ?? 'url',
   };
 });

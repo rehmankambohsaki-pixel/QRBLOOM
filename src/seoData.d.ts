@@ -8,6 +8,43 @@ export interface FaqSeoItem {
   a: string;
 }
 
+export type BlogTextSegment = string | { label: string; to: string };
+
+export interface BlogSubsectionData {
+  heading: string;
+  segments?: BlogTextSegment[][];
+  bullets?: (string | BlogTextSegment[])[];
+}
+
+export interface BlogSectionData {
+  id?: string;
+  heading: string;
+  paragraphs?: string[];
+  segments?: BlogTextSegment[][];
+  steps?: string[];
+  segmentsAfterSteps?: BlogTextSegment[][];
+  bullets?: (string | BlogTextSegment[])[];
+  segmentsAfterBullets?: BlogTextSegment[][];
+  subsections?: BlogSubsectionData[];
+}
+
+export interface BlogIllustrationData {
+  type: 'upi' | 'vcard' | 'sizing' | 'static-dynamic' | 'social';
+  alt: string;
+}
+
+export interface BlogCtaData {
+  heading: string;
+  description: string;
+  buttonLabel: string;
+  to: string;
+}
+
+export interface BlogConclusionData {
+  heading: string;
+  segments: BlogTextSegment[][];
+}
+
 export interface BlogSeoEntry {
   slug: string;
   title: string;
@@ -16,9 +53,21 @@ export interface BlogSeoEntry {
   category: 'Guides' | 'Tutorials' | 'Comparisons' | 'Print & Design';
   readTime: string;
   readLabel: string;
+  author?: string;
   publishedDate: string;
+  updatedDate?: string;
+  isoPublished?: string;
+  isoUpdated?: string;
+  recommendedQrType?: 'url' | 'whatsapp' | 'wifi' | 'vcard' | 'upi' | 'instagram';
+  illustration?: BlogIllustrationData;
   excerpt: string;
   intro: string;
+  keyTakeaways?: string[];
+  sections?: BlogSectionData[];
+  conclusion?: BlogConclusionData;
+  cta?: BlogCtaData;
+  faqs?: FaqSeoItem[];
+  relatedSlugs?: string[];
 }
 
 export interface SeoPageEntry {
