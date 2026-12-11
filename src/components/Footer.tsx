@@ -44,10 +44,13 @@ export function Footer({
               onClick={scrollToTop}
               className="inline-flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-slate-50"
             >
-              <span className="w-6 h-6 rounded-md bg-blue-600 inline-flex items-center justify-center text-white text-xs font-extrabold">
+              <span
+                aria-hidden="true"
+                className="w-6 h-6 rounded-md bg-blue-600 inline-flex items-center justify-center text-white text-xs font-extrabold"
+              >
                 Q
               </span>
-              <span className="font-display">QRBloom</span>
+              <span className="font-display">QRBloom Studio</span>
             </Link>
             <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md leading-relaxed">
               Free online QR code &amp; barcode studio with custom dot shapes, eye styles, gradients, templates, center logos, and frames. Built for speed, print quality, and complete privacy.
@@ -131,27 +134,27 @@ export function Footer({
             <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
               <li>
                 <Link to="/wifi-qr-code-generator" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  WiFi QR Code Generator
+                  Create a WiFi QR Code
                 </Link>
               </li>
               <li>
                 <Link to="/whatsapp-qr-code-generator" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  WhatsApp QR Code Generator
+                  Create a WhatsApp QR Code
                 </Link>
               </li>
               <li>
                 <Link to="/upi-qr-code-generator" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  UPI QR Code Generator
+                  Create a UPI Payment QR
                 </Link>
               </li>
               <li>
                 <Link to="/vcard-qr-code-generator" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  vCard QR Code Generator
+                  Create a vCard Contact QR
                 </Link>
               </li>
               <li>
                 <Link to="/url-qr-code-generator" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  URL QR Code Generator
+                  Create a Website URL QR
                 </Link>
               </li>
             </ul>
@@ -164,13 +167,13 @@ export function Footer({
             <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
               <li>
                 <Link to="/" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  {t.nav.home}
+                  {t.footer.links.home}
                 </Link>
               </li>
               {enableTemplates && (
                 <li>
                   <Link to="/templates" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                    {t.nav.templates}
+                    {t.footer.links.templates}
                   </Link>
                 </li>
               )}
@@ -178,17 +181,17 @@ export function Footer({
                 <>
                   <li>
                     <Link to="/tools" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                      {t.nav.tools}
+                      {t.footer.links.tools}
                     </Link>
                   </li>
                   <li>
                     <Link to="/utm-link-builder" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                      UTM Link Builder
+                      Campaign UTM Link Builder
                     </Link>
                   </li>
                   <li>
                     <Link to="/qr-code-size-calculator" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                      QR Size Calculator
+                      Print QR Size Calculator
                     </Link>
                   </li>
                 </>
@@ -196,23 +199,23 @@ export function Footer({
               {enableBlog && (
                 <li>
                   <Link to="/blog" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                    {t.nav.blog}
+                    {t.footer.links.blog}
                   </Link>
                 </li>
               )}
               <li>
                 <Link to="/about" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  {t.nav.about}
+                  {t.footer.links.about}
                 </Link>
               </li>
               <li>
                 <Link to="/faq" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  {t.nav.faq}
+                  {t.footer.links.faq}
                 </Link>
               </li>
               <li>
                 <Link to="/contact" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  {t.nav.contact}
+                  {t.footer.links.contact}
                 </Link>
               </li>
             </ul>
@@ -235,7 +238,7 @@ export function Footer({
               </li>
               <li>
                 <a href={`mailto:${supportEmail}`} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  {supportEmail}
+                  Email: {supportEmail}
                 </a>
               </li>
               <li className="pt-1">

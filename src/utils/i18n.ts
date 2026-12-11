@@ -66,6 +66,15 @@ export interface TranslationDict {
     legalSupport: string;
     copyright: string;
     staticNote: string;
+    links: {
+      home: string;
+      templates: string;
+      tools: string;
+      blog: string;
+      about: string;
+      faq: string;
+      contact: string;
+    };
   };
 }
 
@@ -129,6 +138,15 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       legalSupport: 'Legal & Support',
       copyright: 'All rights reserved.',
       staticNote: 'Static QR codes never expire and work permanently offline.',
+      links: {
+        home: 'Online QR Code Maker',
+        templates: 'QR Code Templates Gallery',
+        tools: 'QR Scanner & Bulk Tools',
+        blog: 'QR Code Guides & Blog',
+        about: 'About QRBloom',
+        faq: 'QR Code FAQ & Help',
+        contact: 'Contact Support',
+      },
     },
   },
   hi: {
@@ -190,6 +208,15 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       legalSupport: 'नियम और सहायता',
       copyright: 'सर्वाधिकार सुरक्षित।',
       staticNote: 'स्टैटिक QR कोड कभी एक्सपायर नहीं होते।',
+      links: {
+        home: 'ऑनलाइन QR कोड मेकर',
+        templates: 'QR डिज़ाइन टेम्पलेट गैलरी',
+        tools: 'QR स्कैनर और बल्क टूल्स',
+        blog: 'QR कोड गाइड और ब्लॉग',
+        about: 'QRBloom के बारे में',
+        faq: 'अक्सर पूछे जाने वाले सवाल',
+        contact: 'सपोर्ट से संपर्क करें',
+      },
     },
   },
   ur: {
@@ -251,6 +278,15 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       legalSupport: 'قانونی و معاونت',
       copyright: 'جملہ حقوق محفوظ ہیں۔',
       staticNote: 'اسٹیٹک QR کوڈ کبھی ختم نہیں ہوتے۔',
+      links: {
+        home: 'آن لائن QR کوڈ میکر',
+        templates: 'QR ڈیزائن ٹیمپلیٹ گیلری',
+        tools: 'QR اسکینر اور بلک ٹولز',
+        blog: 'QR کوڈ گائیڈز اور بلاگ',
+        about: 'QRBloom کا تعارف',
+        faq: 'اکثر پوچھے گئے سوالات',
+        contact: 'سپورٹ سے رابطہ کریں',
+      },
     },
   },
   ar: {
@@ -312,6 +348,15 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       legalSupport: 'الخصوصية والدعم',
       copyright: 'جميع الحقوق محفوظة.',
       staticNote: 'رموز QR الثابتة لا تنتهي صلاحيتها أبداً.',
+      links: {
+        home: 'صانع رموز QR عبر الإنترنت',
+        templates: 'معرض قوالب QR الجاهزة',
+        tools: 'ماسح QR والأدوات الجماعية',
+        blog: 'مدونة وأدلة رموز QR',
+        about: 'نبذة عن QRBloom',
+        faq: 'الأسئلة المتكررة',
+        contact: 'تواصل مع الدعم',
+      },
     },
   },
 };

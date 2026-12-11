@@ -868,7 +868,7 @@ export function QRGeneratorHome({
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline pt-0.5"
                 >
-                  <span>WiFi QR Generator</span>
+                  <span>WiFi QR Maker</span>
                   <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
@@ -885,14 +885,14 @@ export function QRGeneratorHome({
                     onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                   >
-                    <span>WhatsApp QR</span>
+                    <span>WhatsApp Chat QR</span>
                   </Link>
                   <Link
                     to="/vcard-qr-code-generator"
                     onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                   >
-                    <span>vCard QR</span>
+                    <span>vCard Contact QR</span>
                   </Link>
                 </div>
               </div>
@@ -908,7 +908,7 @@ export function QRGeneratorHome({
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline pt-0.5"
                 >
-                  <span>URL QR Generator</span>
+                  <span>Website URL QR</span>
                   <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
@@ -924,7 +924,7 @@ export function QRGeneratorHome({
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline pt-0.5"
                 >
-                  <span>UPI QR Generator</span>
+                  <span>UPI Payment QR</span>
                   <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
@@ -975,7 +975,7 @@ export function QRGeneratorHome({
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="text-blue-700 dark:text-blue-400 underline font-medium"
                 >
-                  WiFi QR Code Generator
+                  WiFi network QR studio
                 </Link>
                 , starting customer chats via the{' '}
                 <Link
@@ -983,7 +983,7 @@ export function QRGeneratorHome({
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="text-blue-700 dark:text-blue-400 underline font-medium"
                 >
-                  WhatsApp QR Code Generator
+                  WhatsApp chat QR builder
                 </Link>
                 , and collecting cashless payments using the{' '}
                 <Link
@@ -991,7 +991,7 @@ export function QRGeneratorHome({
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="text-blue-700 dark:text-blue-400 underline font-medium"
                 >
-                  UPI QR Code Generator
+                  UPI payment QR tool
                 </Link>
                 . You can also explore ready-made{' '}
                 <Link
@@ -999,15 +999,15 @@ export function QRGeneratorHome({
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="text-blue-700 dark:text-blue-400 underline font-medium"
                 >
-                  QR code templates
+                  custom QR designs
                 </Link>{' '}
-                for weddings, flyers, and restaurant menus, or read practical print tutorials on the{' '}
+                for weddings, flyers, and restaurant menus, or read{' '}
                 <Link
                   to="/blog"
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="text-blue-700 dark:text-blue-400 underline font-medium"
                 >
-                  QRBloom blog
+                  QR printing and usage tutorials
                 </Link>
                 .
               </p>

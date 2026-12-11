@@ -158,7 +158,7 @@ export function TermsPage({ supportEmail = 'support@qrbloom.app' }: { supportEma
                 href={`mailto:${supportEmail}`}
                 className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
               >
-                {supportEmail}
+                QRBloom Support ({supportEmail})
               </a>
               .
             </p>
