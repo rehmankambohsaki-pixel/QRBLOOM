@@ -294,12 +294,15 @@ function generateRouteHtml(templateHtml, route) {
   const ogType = page.ogType || 'website';
   const jsonLdString = JSON.stringify(buildJsonLdForSeoPath(route, page));
 
+  const robots =
+    page.robots || 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
+
   let html = templateHtml;
 
   html = replaceTag(
     html,
-    /<title>[\s\S]*?<\/title>/,
-    `<title>${escapedTitle}</title>`,
+    /<title[^>]*>[\s\S]*?<\/title>/,
+    `<title data-rh="true">${escapedTitle}</title>`,
     '<title>',
     route
   );
@@ -309,6 +312,14 @@ function generateRouteHtml(templateHtml, route) {
     /<meta[^>]*name=["']description["'][^>]*>/,
     `<meta data-rh="true" name="description" content="${escapedDesc}" />`,
     'meta[name="description"]',
+    route
+  );
+
+  html = replaceTag(
+    html,
+    /<meta[^>]*name=["']robots["'][^>]*>/,
+    `<meta data-rh="true" name="robots" content="${escapeHtml(robots)}" />`,
+    'meta[name="robots"]',
     route
   );
 
