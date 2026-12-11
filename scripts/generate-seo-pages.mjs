@@ -31,12 +31,14 @@ function replaceTag(html, pattern, replacement, label, route) {
   return html.replace(pattern, () => replacement);
 }
 
-function renderFallbackHtml(page) {
+function renderFallbackHtml(page, canonicalUrl) {
   const navLinksHtml = FALLBACK_NAV_LINKS.map(
     (item) => `          <a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`
   ).join('\n');
 
   const homeExtra = page.path === '/' ? HOME_SEO_GUIDE_HTML : '';
+  const shareUrlEncoded = encodeURIComponent(canonicalUrl);
+  const shareTitleEncoded = encodeURIComponent(page.title);
 
   return `<!--SEO_FALLBACK_START-->
       <main class="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
@@ -49,6 +51,19 @@ function renderFallbackHtml(page) {
         <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
 ${navLinksHtml}
         </nav>${homeExtra}
+        <footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
+          <div class="flex flex-wrap items-center gap-3">
+            <span>Share QRBloom:</span>
+            <a href="https://wa.me/?text=${shareTitleEncoded}%3A%20${shareUrlEncoded}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a href="https://t.me/share/url?url=${shareUrlEncoded}&amp;text=${shareTitleEncoded}" target="_blank" rel="noopener noreferrer">Telegram</a>
+            <a href="https://twitter.com/intent/tweet?url=${shareUrlEncoded}&amp;text=${shareTitleEncoded}" target="_blank" rel="noopener noreferrer">X</a>
+            <a href="https://www.facebook.com/sharer/sharer.php?u=${shareUrlEncoded}" target="_blank" rel="noopener noreferrer">Facebook</a>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <a href="/privacy-policy">Privacy Policy</a>
+            <a href="/terms">Terms and Conditions</a>
+          </div>
+        </footer>
       </main>
       <!--SEO_FALLBACK_END-->`;
 }
@@ -151,7 +166,7 @@ function generateRouteHtml(templateHtml, route) {
     route
   );
 
-  const fallbackMarkup = renderFallbackHtml(page);
+  const fallbackMarkup = renderFallbackHtml(page, canonicalUrl);
   if (/<!--SEO_FALLBACK_START-->[\s\S]*?<!--SEO_FALLBACK_END-->/.test(html)) {
     html = html.replace(
       /<!--SEO_FALLBACK_START-->[\s\S]*?<!--SEO_FALLBACK_END-->/,

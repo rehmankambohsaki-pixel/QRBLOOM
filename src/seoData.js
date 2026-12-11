@@ -21,10 +21,10 @@ export const FALLBACK_NAV_LINKS = [
 export const HOME_SEO_GUIDE_HTML = `
         <section aria-label="About QRBloom Free QR Code Generator" class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-5 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-            What Is QRBloom and Why Is It Free Without Login?
+            What Is QRBloom and Why Is Our Free QR Code Generator Open Without Login?
           </h2>
           <p>
-            QRBloom is a fast, privacy-first online QR code studio built to create permanent static matrix barcodes directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, QRBloom runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
+            QRBloom is a fast, privacy-first Free QR Code Generator and online customizer built to create permanent static matrix barcodes directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, the QRBloom customizer runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
           </p>
           <p>
             Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the <a href="https://en.wikipedia.org/wiki/QR_code" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 underline font-medium">Wikipedia QR code overview</a>. QRBloom stays 100% free with no watermarks or scan limits because lightweight browser execution removes expensive backend hosting overhead.
@@ -34,7 +34,7 @@ export const HOME_SEO_GUIDE_HTML = `
             3 Simple Steps to Create a Custom QR Code
           </h2>
           <p>
-            Step 1: Choose your data format above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Personalize your matrix with rounded or diamond dots, custom finder eyes, gradient presets, transparent backgrounds, uploaded center logos, call-to-action frames, or one-click saved styles. Step 3: Verify contrast with the built-in scannability checker, then export ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+            Step 1: Choose your data format in our Free QR Code Generator above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Open the visual customizer panel to personalize your matrix with rounded or diamond dots, finder eyes, gradient presets, transparent backgrounds, uploaded center logos, call-to-action frames, or one-click saved styles. Step 3: Verify contrast with the built-in scannability checker, then export ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
           </p>
 
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
@@ -103,6 +103,7 @@ export const BLOG_SEO_ENTRIES = [
       'Learn how to create a free, permanent custom QR code in seconds using QRBloom. Customize colors, add a logo, and download PNG, SVG, or PDF.',
     category: 'Guides',
     readTime: '4 min read',
+    readLabel: 'Read Free QR Guide',
     publishedDate: 'December 2026',
     excerpt:
       'Discover how to generate static QR codes that never expire, customize their appearance for your brand, and export print-ready files for free.',
@@ -117,6 +118,7 @@ export const BLOG_SEO_ENTRIES = [
       'Step-by-step guide to creating a WhatsApp QR code with your phone number and a pre-filled welcome message so customers can chat in one scan.',
     category: 'Tutorials',
     readTime: '3 min read',
+    readLabel: 'Read WhatsApp QR Tutorial',
     publishedDate: 'December 2026',
     excerpt:
       'Turn storefront signs, packaging inserts, and flyers into instant WhatsApp customer conversations with a pre-filled greeting message.',
@@ -131,6 +133,7 @@ export const BLOG_SEO_ENTRIES = [
       'Compare 2D QR codes and 1D barcodes (Code128, EAN-13, UPC, Code39). Learn data limits, scanning angles, error correction, and when to use each.',
     category: 'Comparisons',
     readTime: '5 min read',
+    readLabel: 'Read QR vs Barcode Guide',
     publishedDate: 'December 2026',
     excerpt:
       'Both encode machine-readable data, yet 1D barcodes and 2D QR matrices solve very different workflows. Here is how to pick the right format.',
@@ -145,6 +148,7 @@ export const BLOG_SEO_ENTRIES = [
       'Learn the ideal logo size, error correction level (Q or H), and white safety margin needed to place a brand icon inside your QR code cleanly.',
     category: 'Print & Design',
     readTime: '4 min read',
+    readLabel: 'Read Logo QR Guide',
     publishedDate: 'December 2026',
     excerpt:
       'Placing your brand mark inside a QR code looks polished—if you follow three geometric rules around error correction and center clearance.',
@@ -159,6 +163,7 @@ export const BLOG_SEO_ENTRIES = [
       'Create a scannable WiFi QR code for WPA/WPA2/WPA3 networks so visitors join without typing complex passwords. 100% private in your browser.',
     category: 'Tutorials',
     readTime: '3 min read',
+    readLabel: 'Read WiFi QR Guide',
     publishedDate: 'December 2026',
     excerpt:
       'Eliminate spelling mistakes and repeated password requests at your café, office, or Airbnb with a framed WiFi QR sign.',
@@ -173,6 +178,7 @@ export const BLOG_SEO_ENTRIES = [
       'Compare PNG, SVG, and PDF QR code exports. Find out which file type delivers razor-sharp edges on flyers, packaging, and banners.',
     category: 'Print & Design',
     readTime: '4 min read',
+    readLabel: 'Read Print Format Guide',
     publishedDate: 'December 2026',
     excerpt:
       'Blurry edges hurt scan reliability. Here is how to pick between raster PNGs, infinitely scalable SVGs, and print-ready PDFs.',

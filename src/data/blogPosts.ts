@@ -7,6 +7,7 @@ export interface BlogPost {
   metaDescription: string;
   category: 'Guides' | 'Tutorials' | 'Comparisons' | 'Print & Design';
   readTime: string;
+  readLabel: string;
   publishedDate: string;
   excerpt: string;
   sections: {
@@ -165,6 +166,7 @@ export const BLOG_POSTS: BlogPost[] = BLOG_SEO_ENTRIES.map((entry) => {
     metaDescription: entry.metaDescription,
     category: entry.category,
     readTime: entry.readTime,
+    readLabel: entry.readLabel,
     publishedDate: entry.publishedDate,
     excerpt: entry.excerpt,
     sections: content.sections,

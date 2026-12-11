@@ -81,7 +81,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       contact: 'Contact',
     },
     hero: {
-      title: 'Custom QR codes, built instantly in your browser',
+      title: 'Free QR Code Generator and Customizer – QRBloom',
       subtitle:
         'Paste any link, WiFi network, social profile, contact card, or menu. Customize dot shapes, corner eyes, gradients, logos, and frames—then export crisp PNG, SVG, or PDF free without signing up.',
     },

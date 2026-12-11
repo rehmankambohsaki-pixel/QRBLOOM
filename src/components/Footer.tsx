@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { Check, Copy, MessageCircle, Send, Share2, ShieldCheck } from 'lucide-react';
 import { TranslationDict } from '../utils/i18n';
 
 interface FooterProps {
@@ -17,7 +18,21 @@ export function Footer({
   enableBlog = true,
   t,
 }: FooterProps) {
+  const [copiedSiteLink, setCopiedSiteLink] = useState(false);
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const siteUrl = 'https://qrbloom.online/';
+  const shareText = 'QRBloom – Free QR Code Generator & Customizer';
+
+  const handleCopySiteLink = async () => {
+    try {
+      await navigator.clipboard.writeText(siteUrl);
+      setCopiedSiteLink(true);
+      setTimeout(() => setCopiedSiteLink(false), 1800);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
 
   return (
     <footer className="bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 mt-16">
@@ -40,6 +55,72 @@ export function Footer({
             <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400 pt-1">
               <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <span>{t.footer.privacyBadge}</span>
+            </div>
+
+            <div className="pt-2 space-y-1.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                Share QRBloom
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`${shareText}: ${siteUrl}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Share QRBloom on WhatsApp"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 rounded-lg transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>WhatsApp</span>
+                </a>
+                <a
+                  href={`https://t.me/share/url?url=${encodeURIComponent(siteUrl)}&text=${encodeURIComponent(shareText)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Share QRBloom on Telegram"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 rounded-lg transition-colors"
+                >
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Telegram</span>
+                </a>
+                <a
+                  href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(siteUrl)}&text=${encodeURIComponent(shareText)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Share QRBloom on X"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-400 rounded-lg transition-colors"
+                >
+                  <Share2 className="w-3 h-3" aria-hidden="true" />
+                  <span>X</span>
+                </a>
+                <a
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(siteUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Share QRBloom on Facebook"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 rounded-lg transition-colors"
+                >
+                  <Share2 className="w-3 h-3" aria-hidden="true" />
+                  <span>Facebook</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopySiteLink}
+                  aria-label="Copy QRBloom website link"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 rounded-lg transition-colors cursor-pointer"
+                >
+                  {copiedSiteLink ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                      <span className="text-emerald-700 dark:text-emerald-400">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" aria-hidden="true" />
+                      <span>Copy link</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 

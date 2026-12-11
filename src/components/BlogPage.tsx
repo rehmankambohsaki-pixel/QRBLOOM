@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, MessageCircle, Send, Share2 } from 'lucide-react';
 import { BLOG_POSTS, BlogPost } from '../data/blogPosts';
 import { QRType, RoutePath } from '../types/qr';
 import { TranslationDict } from '../utils/i18n';
@@ -30,12 +30,23 @@ export function BlogPage({
   t,
 }: BlogPageProps) {
   const [category, setCategory] = useState<string>('All');
+  const [copiedArticle, setCopiedArticle] = useState(false);
 
   const activePost: BlogPost | undefined = slug
     ? BLOG_POSTS.find((p) => p.slug === slug)
     : undefined;
 
   if (activePost) {
+    const articleUrl = `https://qrbloom.online/blog/${activePost.slug}`;
+    const handleCopyArticleUrl = async () => {
+      try {
+        await navigator.clipboard.writeText(articleUrl);
+        setCopiedArticle(true);
+        setTimeout(() => setCopiedArticle(false), 1800);
+      } catch {
+        // Ignore clipboard failures
+      }
+    };
     return (
       <article className="py-10 sm:py-14">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -95,6 +106,68 @@ export function BlogPage({
           </div>
 
           <AdBanner slotId="blog-article-mid" placement="between" enabled={adsenseEnabled} />
+
+          {/* Social Share Bar at End of Article */}
+          <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              Share this guide
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${activePost.title} – ${articleUrl}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 rounded-lg transition-colors"
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Share via WhatsApp</span>
+              </a>
+              <a
+                href={`https://t.me/share/url?url=${encodeURIComponent(articleUrl)}&text=${encodeURIComponent(activePost.title)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 rounded-lg transition-colors"
+              >
+                <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Share via Telegram</span>
+              </a>
+              <a
+                href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(articleUrl)}&text=${encodeURIComponent(activePost.title)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-400 rounded-lg transition-colors"
+              >
+                <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Post on X</span>
+              </a>
+              <a
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(articleUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 rounded-lg transition-colors"
+              >
+                <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Share on Facebook</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyArticleUrl}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 rounded-lg transition-colors cursor-pointer"
+              >
+                {copiedArticle ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                    <span className="text-emerald-700 dark:text-emerald-400">Link Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Copy Article Link</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
 
           <div className="p-6 sm:p-8 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
@@ -191,7 +264,7 @@ export function BlogPage({
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors"
                 >
-                  <span>{t.readArticle}</span>
+                  <span>{post.readLabel}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>

@@ -15,6 +15,7 @@ export interface BlogSeoEntry {
   metaDescription: string;
   category: 'Guides' | 'Tutorials' | 'Comparisons' | 'Print & Design';
   readTime: string;
+  readLabel: string;
   publishedDate: string;
   excerpt: string;
   intro: string;

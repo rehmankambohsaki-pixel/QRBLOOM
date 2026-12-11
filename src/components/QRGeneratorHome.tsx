@@ -726,7 +726,7 @@ export function QRGeneratorHome({
                           className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 transition-colors"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
-                          <span>WhatsApp</span>
+                          <span>Send QR via WhatsApp</span>
                         </a>
                         <a
                           href={`https://t.me/share/url?url=${encodeURIComponent(
@@ -737,7 +737,7 @@ export function QRGeneratorHome({
                           className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-100 transition-colors"
                         >
                           <Send className="w-3.5 h-3.5" />
-                          <span>Telegram</span>
+                          <span>Send QR via Telegram</span>
                         </a>
                         <a
                           href={`mailto:?subject=${encodeURIComponent(
@@ -937,10 +937,10 @@ export function QRGeneratorHome({
               className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed"
             >
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-                What Is QRBloom and Why Is It Free Without Login?
+                What Is QRBloom and Why Is Our Free QR Code Generator Open Without Login?
               </h2>
               <p>
-                QRBloom is a fast, privacy-first online QR code studio built to create permanent static matrix barcodes directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, QRBloom runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
+                QRBloom is a fast, privacy-first Free QR Code Generator and online customizer built to create permanent static matrix barcodes directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, the QRBloom customizer runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
               </p>
               <p>
                 Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the{' '}
@@ -959,7 +959,7 @@ export function QRGeneratorHome({
                 3 Simple Steps to Create a Custom QR Code
               </h2>
               <p>
-                Step 1: Choose your data format above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Personalize your matrix with rounded or diamond dots, custom finder eyes, gradient presets, transparent backgrounds, uploaded center logos, call-to-action frames, or one-click saved styles. Step 3: Verify contrast with the built-in scannability checker, then export ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+                Step 1: Choose your data format in our Free QR Code Generator above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Open the visual customizer panel to personalize your matrix with rounded or diamond dots, finder eyes, gradient presets, transparent backgrounds, uploaded center logos, call-to-action frames, or one-click saved styles. Step 3: Verify contrast with the built-in scannability checker, then export ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
               </p>
 
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
