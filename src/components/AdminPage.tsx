@@ -348,8 +348,11 @@ export function AdminPage({
     );
   }
 
-  // Non-admin user is signed in -> strictly show Access denied + Logout
+  // Non-admin user OR transient verification failure for admin email
   if (user && !isVerifiedAdmin) {
+    const isAdminEmailPendingRetry =
+      user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() && Boolean(authError);
+
     return (
       <div className="py-14 sm:py-20 px-4">
         <div className="max-w-md mx-auto">
@@ -359,14 +362,31 @@ export function AdminPage({
             </div>
             <div className="space-y-2">
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
-                Access denied
+                {isAdminEmailPendingRetry ? 'Connection Error' : 'Access denied'}
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Signed in as <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{user.email}</span>. Only the authorized administrator account (<span className="font-mono">{ADMIN_EMAIL}</span>) can open the QRBloom admin panel.
+                {isAdminEmailPendingRetry ? (
+                  authError
+                ) : (
+                  <>
+                    Signed in as <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{user.email}</span>. Only the authorized administrator account (<span className="font-mono">{ADMIN_EMAIL}</span>) can open the QRBloom admin panel.
+                  </>
+                )}
               </p>
             </div>
 
             <div className="space-y-3">
+              {isAdminEmailPendingRetry && (
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-colors cursor-pointer"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>Retry Connection</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => void handleSignOut()}

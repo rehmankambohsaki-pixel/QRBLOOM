@@ -6,33 +6,48 @@ import {
   setPersistence,
 } from 'firebase/auth';
 import {
-  Firestore,
+  doc,
+  DocumentData,
+  DocumentSnapshot,
+  getDocFromServer,
   getFirestore,
-  initializeFirestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
-function createFirestoreInstance(): Firestore {
-  try {
-    return initializeFirestore(
-      app,
-      {
-        experimentalForceLongPolling: true,
-      },
-      firebaseConfig.firestoreDatabaseId
-    );
-  } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
-  }
-}
-
-export const db = createFirestoreInstance();
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 void setPersistence(auth, browserLocalPersistence).catch(() => {
   // Fallback safely if browser storage persistence is restricted
 });
+
+let startupConnectionCheck: Promise<DocumentSnapshot<DocumentData> | null> | null = null;
+
+export function testConnection(): Promise<DocumentSnapshot<DocumentData> | null> {
+  if (startupConnectionCheck) {
+    return startupConnectionCheck;
+  }
+
+  startupConnectionCheck = (async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return null;
+    }
+    try {
+      return await getDocFromServer(doc(db, 'siteSettings', 'global'));
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.includes('the client is offline')
+      ) {
+        console.error('Please check your Firebase configuration.');
+      }
+      return null;
+    }
+  })();
+
+  return startupConnectionCheck;
+}
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({

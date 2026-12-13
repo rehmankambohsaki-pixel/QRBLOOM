@@ -29,8 +29,8 @@ import {
   saveQRHistory,
 } from './utils/historyStorage';
 import {
-  DEFAULT_SITE_SETTINGS,
   fetchSiteSettings,
+  getCachedSiteSettings,
   SiteSettings,
   trackVisitorQrExport,
   trackVisitorSession,
@@ -162,7 +162,9 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadSavedTheme());
   const [language, setLanguage] = useState<LanguageCode>(() => loadSavedLanguage());
 
-  const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() =>
+    getCachedSiteSettings()
+  );
   const [activeType, setActiveType] = useState<QRType>('url');
   const [inputs, setInputs] = useState<QRInputState>(INITIAL_QR_INPUTS);
   const [style, setStyle] = useState<QRStyleConfig>(DEFAULT_QR_STYLE);
@@ -178,9 +180,12 @@ export default function App() {
     return menuId ? getLocalMenuDoc(menuId) : null;
   });
 
-  // Load global site settings & record anonymous visitor session once
+  // Load global site settings & record anonymous visitor session once after initial paint
   useEffect(() => {
+    let active = true;
+
     void fetchSiteSettings().then((loaded) => {
+      if (!active) return;
       setSiteSettings(loaded);
       setStyle((prev) => ({
         ...prev,
@@ -189,11 +194,19 @@ export default function App() {
       }));
     });
 
-    void trackVisitorSession({
-      language,
-      theme,
-      qrType: activeType,
-    });
+    const telemetryTimer = window.setTimeout(() => {
+      if (!active) return;
+      void trackVisitorSession({
+        language,
+        theme,
+        qrType: activeType,
+      });
+    }, 1500);
+
+    return () => {
+      active = false;
+      window.clearTimeout(telemetryTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
