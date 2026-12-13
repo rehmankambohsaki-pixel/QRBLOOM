@@ -12,23 +12,31 @@ import {
   Shuffle,
   BookmarkPlus,
   X,
+  Layers,
+  AlertTriangle,
 } from 'lucide-react';
 import {
+  BgMode,
+  BgPattern,
   DotShape,
   ErrorCorrectionLevel,
   EyeCenterShape,
   EyeFrameShape,
+  FrameFontSize,
   FrameStyle,
   GradientMode,
+  LogoShape,
   QRStyleConfig,
   SavedStylePreset,
+  StickerIconId,
 } from '../types/qr';
-import { DEFAULT_QR_STYLE } from '../utils/qrRenderer';
+import { DEFAULT_QR_STYLE, normalizeQRStyle } from '../utils/qrRenderer';
 import {
   addSavedStylePreset,
   deleteSavedStylePreset,
   loadSavedStyles,
 } from '../utils/historyStorage';
+import { BUILTIN_STICKERS, getStickerIconDataUrl } from '../utils/platformIcons';
 import { TranslationDict } from '../utils/i18n';
 
 interface QRCustomizationPanelProps {
@@ -37,7 +45,7 @@ interface QRCustomizationPanelProps {
   t: TranslationDict['generator'];
 }
 
-const COLOR_PRESETS: {
+interface ColorPresetItem {
   name: string;
   fg: string;
   grad2: string;
@@ -45,7 +53,12 @@ const COLOR_PRESETS: {
   eyeFrame: string;
   eyeCenter: string;
   customEyes: boolean;
-}[] = [
+  bgColor?: string;
+  bgMode?: BgMode;
+  bgGradientColor2?: string;
+}
+
+const COLOR_PRESETS: ColorPresetItem[] = [
   {
     name: 'QRBloom',
     fg: '#0F172A',
@@ -54,24 +67,96 @@ const COLOR_PRESETS: {
     eyeFrame: '#1D4ED8',
     eyeCenter: '#16A34A',
     customEyes: true,
+    bgColor: '#FFFFFF',
+    bgMode: 'solid',
   },
   {
-    name: 'Ocean Blue',
+    name: 'Sunset',
+    fg: '#EA580C',
+    grad2: '#BE123C',
+    gradMode: 'linear',
+    eyeFrame: '#9A3412',
+    eyeCenter: '#E11D48',
+    customEyes: true,
+    bgColor: '#FFFFFF',
+    bgMode: 'solid',
+  },
+  {
+    name: 'Ocean',
     fg: '#1E3A8A',
-    grad2: '#0EA5E9',
+    grad2: '#0284C7',
     gradMode: 'linear',
     eyeFrame: '#1D4ED8',
-    eyeCenter: '#0284C7',
+    eyeCenter: '#0EA5E9',
     customEyes: true,
+    bgColor: '#FFFFFF',
+    bgMode: 'solid',
   },
   {
-    name: 'Emerald',
+    name: 'Forest',
     fg: '#064E3B',
     grad2: '#16A34A',
     gradMode: 'linear',
-    eyeFrame: '#15803D',
+    eyeFrame: '#14532D',
+    eyeCenter: '#15803D',
+    customEyes: true,
+    bgColor: '#FFFFFF',
+    bgMode: 'solid',
+  },
+  {
+    name: 'Neon',
+    fg: '#4F46E5',
+    grad2: '#06B6D4',
+    gradMode: 'linear',
+    eyeFrame: '#4338CA',
+    eyeCenter: '#0D9488',
+    customEyes: true,
+    bgColor: '#FFFFFF',
+    bgMode: 'solid',
+  },
+  {
+    name: 'Royal',
+    fg: '#4C1D95',
+    grad2: '#7C3AED',
+    gradMode: 'radial',
+    eyeFrame: '#3B0764',
+    eyeCenter: '#6D28D9',
+    customEyes: true,
+    bgColor: '#FFFFFF',
+    bgMode: 'solid',
+  },
+  {
+    name: 'Candy',
+    fg: '#DB2777',
+    grad2: '#7C3AED',
+    gradMode: 'linear',
+    eyeFrame: '#9D174D',
+    eyeCenter: '#6D28D9',
+    customEyes: true,
+    bgColor: '#FFFFFF',
+    bgMode: 'solid',
+  },
+  {
+    name: 'Midnight',
+    fg: '#0F172A',
+    grad2: '#334155',
+    gradMode: 'linear',
+    eyeFrame: '#020617',
     eyeCenter: '#1D4ED8',
     customEyes: true,
+    bgColor: '#FFFFFF',
+    bgMode: 'solid',
+  },
+  {
+    name: 'Gold',
+    fg: '#78350F',
+    grad2: '#B45309',
+    gradMode: 'linear',
+    eyeFrame: '#451A03',
+    eyeCenter: '#92400E',
+    customEyes: true,
+    bgColor: '#FFFFFF',
+    bgMode: 'solid',
   },
   {
     name: 'Classic Ink',
@@ -81,33 +166,8 @@ const COLOR_PRESETS: {
     eyeFrame: '#000000',
     eyeCenter: '#000000',
     customEyes: false,
-  },
-  {
-    name: 'Cobalt Radial',
-    fg: '#2563EB',
-    grad2: '#0F172A',
-    gradMode: 'radial',
-    eyeFrame: '#1E40AF',
-    eyeCenter: '#16A34A',
-    customEyes: true,
-  },
-  {
-    name: 'Sunset Violet',
-    fg: '#7C3AED',
-    grad2: '#DB2777',
-    gradMode: 'linear',
-    eyeFrame: '#6D28D9',
-    eyeCenter: '#BE185D',
-    customEyes: true,
-  },
-  {
-    name: 'Teal Mint',
-    fg: '#0F766E',
-    grad2: '#10B981',
-    gradMode: 'linear',
-    eyeFrame: '#115E59',
-    eyeCenter: '#047857',
-    customEyes: true,
+    bgColor: '#FFFFFF',
+    bgMode: 'solid',
   },
 ];
 
@@ -116,6 +176,18 @@ const DOT_OPTIONS: { id: DotShape; label: string }[] = [
   { id: 'round', label: 'Round' },
   { id: 'rounded', label: 'Rounded' },
   { id: 'diamond', label: 'Diamond' },
+  { id: 'classy', label: 'Classy' },
+  { id: 'extra-rounded', label: 'Extra Round' },
+  { id: 'dots', label: 'Small Dots' },
+  { id: 'star', label: 'Star' },
+  { id: 'heart', label: 'Heart' },
+  { id: 'plus', label: 'Plus' },
+  { id: 'hexagon', label: 'Hexagon' },
+  { id: 'vertical-bars', label: 'Vertical Bars' },
+  { id: 'horizontal-bars', label: 'Horizontal Bars' },
+  { id: 'leaf', label: 'Leaf' },
+  { id: 'triangle', label: 'Triangle' },
+  { id: 'mosaic', label: 'Mosaic' },
 ];
 
 const EYE_FRAME_OPTIONS: { id: EyeFrameShape; label: string }[] = [
@@ -123,6 +195,15 @@ const EYE_FRAME_OPTIONS: { id: EyeFrameShape; label: string }[] = [
   { id: 'rounded', label: 'Rounded' },
   { id: 'circle', label: 'Circle' },
   { id: 'leaf', label: 'Leaf' },
+  { id: 'extra-rounded', label: 'Extra Round' },
+  { id: 'double-border', label: 'Double' },
+  { id: 'dotted-ring', label: 'Dotted Ring' },
+  { id: 'octagon', label: 'Octagon' },
+  { id: 'notched', label: 'Notched' },
+  { id: 'diamond', label: 'Diamond' },
+  { id: 'cut-corner', label: 'Cut Corner' },
+  { id: 'flower', label: 'Flower' },
+  { id: 'shield', label: 'Shield' },
 ];
 
 const EYE_CENTER_OPTIONS: { id: EyeCenterShape; label: string }[] = [
@@ -130,6 +211,12 @@ const EYE_CENTER_OPTIONS: { id: EyeCenterShape; label: string }[] = [
   { id: 'circle', label: 'Circle' },
   { id: 'rounded', label: 'Rounded' },
   { id: 'diamond', label: 'Diamond' },
+  { id: 'star', label: 'Star' },
+  { id: 'heart', label: 'Heart' },
+  { id: 'plus', label: 'Plus' },
+  { id: 'hexagon', label: 'Hexagon' },
+  { id: 'leaf', label: 'Leaf' },
+  { id: 'ring', label: 'Ring' },
 ];
 
 const FRAME_OPTIONS: { id: FrameStyle; label: string }[] = [
@@ -138,6 +225,30 @@ const FRAME_OPTIONS: { id: FrameStyle; label: string }[] = [
   { id: 'banner', label: 'Banner' },
   { id: 'card', label: 'Card' },
   { id: 'brackets', label: 'Brackets' },
+  { id: 'speech-bubble', label: 'Bubble' },
+  { id: 'ticket', label: 'Ticket' },
+  { id: 'phone-frame', label: 'Phone' },
+  { id: 'badge', label: 'Badge' },
+  { id: 'ribbon-banner', label: 'Ribbon' },
+  { id: 'rounded-card', label: 'Soft Card' },
+  { id: 'dashed-border', label: 'Dashed' },
+  { id: 'shadow-card', label: 'Shadow' },
+];
+
+const QUICK_FRAME_LABELS = ['Scan me', 'Scan & Win', 'Follow us', 'Pay here', 'Menu'];
+
+const BG_PATTERNS: { id: BgPattern; label: string }[] = [
+  { id: 'none', label: 'Plain' },
+  { id: 'dots', label: 'Subtle Dots' },
+  { id: 'grid', label: 'Fine Grid' },
+  { id: 'waves', label: 'Soft Waves' },
+];
+
+const LOGO_SHAPES: { id: LogoShape; label: string }[] = [
+  { id: 'circle', label: 'Circle' },
+  { id: 'rounded', label: 'Rounded' },
+  { id: 'square', label: 'Square' },
+  { id: 'none', label: 'None' },
 ];
 
 const ERROR_LEVELS: { id: ErrorCorrectionLevel; label: string; pct: string }[] = [
@@ -149,27 +260,346 @@ const ERROR_LEVELS: { id: ErrorCorrectionLevel; label: string; pct: string }[] =
 
 const EXPORT_SIZES = [256, 512, 1024, 2048, 4000];
 
-const RANDOM_PALETTES = [
-  { fg: '#0F172A', grad2: '#1D4ED8', eyeFrame: '#1D4ED8', eyeCenter: '#16A34A' },
-  { fg: '#1E3A8A', grad2: '#0284C7', eyeFrame: '#1E40AF', eyeCenter: '#0EA5E9' },
-  { fg: '#064E3B', grad2: '#16A34A', eyeFrame: '#15803D', eyeCenter: '#0F766E' },
-  { fg: '#4C1D95', grad2: '#2563EB', eyeFrame: '#5B21B6', eyeCenter: '#1D4ED8' },
-  { fg: '#7F1D1D', grad2: '#EA580C', eyeFrame: '#991B1B', eyeCenter: '#C2410C' },
-  { fg: '#111827', grad2: '#0F766E', eyeFrame: '#1F2937', eyeCenter: '#0D9488' },
+const SAFE_RANDOM_DOTS: DotShape[] = [
+  'square',
+  'round',
+  'rounded',
+  'diamond',
+  'classy',
+  'extra-rounded',
+  'hexagon',
+  'vertical-bars',
+  'horizontal-bars',
+  'leaf',
+  'mosaic',
 ];
 
 function pickRandom<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)];
 }
 
+function renderDotPreviewSvg(shape: DotShape) {
+  switch (shape) {
+    case 'round':
+      return (
+        <>
+          <circle cx="6.5" cy="6.5" r="4" fill="currentColor" />
+          <circle cx="17.5" cy="6.5" r="4" fill="currentColor" />
+          <circle cx="6.5" cy="17.5" r="4" fill="currentColor" />
+          <circle cx="17.5" cy="17.5" r="4" fill="currentColor" />
+        </>
+      );
+    case 'dots':
+      return (
+        <>
+          <circle cx="6.5" cy="6.5" r="2.7" fill="currentColor" />
+          <circle cx="17.5" cy="6.5" r="2.7" fill="currentColor" />
+          <circle cx="6.5" cy="17.5" r="2.7" fill="currentColor" />
+          <circle cx="17.5" cy="17.5" r="2.7" fill="currentColor" />
+        </>
+      );
+    case 'rounded':
+      return (
+        <>
+          <rect x="2.5" y="2.5" width="8" height="8" rx="2.5" fill="currentColor" />
+          <rect x="13.5" y="2.5" width="8" height="8" rx="2.5" fill="currentColor" />
+          <rect x="2.5" y="13.5" width="8" height="8" rx="2.5" fill="currentColor" />
+          <rect x="13.5" y="13.5" width="8" height="8" rx="2.5" fill="currentColor" />
+        </>
+      );
+    case 'extra-rounded':
+      return (
+        <>
+          <rect x="2.5" y="2.5" width="8.5" height="8.5" rx="3.8" fill="currentColor" />
+          <rect x="13" y="2.5" width="8.5" height="8.5" rx="3.8" fill="currentColor" />
+          <rect x="2.5" y="13" width="8.5" height="8.5" rx="3.8" fill="currentColor" />
+          <rect x="13" y="13" width="8.5" height="8.5" rx="3.8" fill="currentColor" />
+        </>
+      );
+    case 'classy':
+      return (
+        <>
+          <path d="M6,2 H11 V7 A4,4 0 0 1 7,11 H2 V6 A4,4 0 0 1 6,2 Z" fill="currentColor" />
+          <path d="M17,2 H22 V7 A4,4 0 0 1 18,11 H13 V6 A4,4 0 0 1 17,2 Z" fill="currentColor" />
+          <path d="M6,13 H11 V18 A4,4 0 0 1 7,22 H2 V17 A4,4 0 0 1 6,13 Z" fill="currentColor" />
+          <path d="M17,13 H22 V18 A4,4 0 0 1 18,22 H13 V17 A4,4 0 0 1 17,13 Z" fill="currentColor" />
+        </>
+      );
+    case 'diamond':
+      return (
+        <>
+          <polygon points="6.5,2 11,6.5 6.5,11 2,6.5" fill="currentColor" />
+          <polygon points="17.5,2 22,6.5 17.5,11 13,6.5" fill="currentColor" />
+          <polygon points="6.5,13 11,17.5 6.5,22 2,17.5" fill="currentColor" />
+          <polygon points="17.5,13 22,17.5 17.5,22 13,17.5" fill="currentColor" />
+        </>
+      );
+    case 'star':
+      return (
+        <polygon
+          points="12,2 14.9,8.3 21.8,9.2 16.7,14 18,20.9 12,17.5 6,20.9 7.3,14 2.2,9.2 9.1,8.3"
+          fill="currentColor"
+        />
+      );
+    case 'heart':
+      return (
+        <path
+          d="M12 20.5S4 15.2 4 9.2C4 6.3 6.2 4.2 8.8 4.2c1.4 0 2.6.7 3.2 1.8.6-1.1 1.8-1.8 3.2-1.8 2.6 0 4.8 2.1 4.8 5 0 6-8 11.3-8 11.3z"
+          fill="currentColor"
+        />
+      );
+    case 'plus':
+      return (
+        <>
+          <rect x="9.5" y="3" width="5" height="18" rx="1.5" fill="currentColor" />
+          <rect x="3" y="9.5" width="18" height="5" rx="1.5" fill="currentColor" />
+        </>
+      );
+    case 'hexagon':
+      return (
+        <>
+          <polygon points="6.5,2 10.5,4.3 10.5,8.7 6.5,11 2.5,8.7 2.5,4.3" fill="currentColor" />
+          <polygon points="17.5,2 21.5,4.3 21.5,8.7 17.5,11 13.5,8.7 13.5,4.3" fill="currentColor" />
+          <polygon points="6.5,13 10.5,15.3 10.5,19.7 6.5,22 2.5,19.7 2.5,15.3" fill="currentColor" />
+          <polygon points="17.5,13 21.5,15.3 21.5,19.7 17.5,22 13.5,19.7 13.5,15.3" fill="currentColor" />
+        </>
+      );
+    case 'vertical-bars':
+      return (
+        <>
+          <rect x="3.5" y="2.5" width="4.5" height="19" rx="2.2" fill="currentColor" />
+          <rect x="10" y="2.5" width="4.5" height="12" rx="2.2" fill="currentColor" />
+          <rect x="16.5" y="6" width="4.5" height="15.5" rx="2.2" fill="currentColor" />
+        </>
+      );
+    case 'horizontal-bars':
+      return (
+        <>
+          <rect x="2.5" y="3.5" width="19" height="4.5" rx="2.2" fill="currentColor" />
+          <rect x="2.5" y="10" width="12" height="4.5" rx="2.2" fill="currentColor" />
+          <rect x="6" y="16.5" width="15.5" height="4.5" rx="2.2" fill="currentColor" />
+        </>
+      );
+    case 'leaf':
+      return (
+        <>
+          <path d="M3,11 Q3,3 11,3 Q11,11 3,11 Z" fill="currentColor" />
+          <path d="M13,11 Q13,3 21,3 Q21,11 13,11 Z" fill="currentColor" />
+          <path d="M3,21 Q3,13 11,13 Q11,21 3,21 Z" fill="currentColor" />
+          <path d="M13,21 Q13,13 21,13 Q21,21 13,21 Z" fill="currentColor" />
+        </>
+      );
+    case 'triangle':
+      return (
+        <>
+          <polygon points="6.5,2.5 11,10.5 2,10.5" fill="currentColor" />
+          <polygon points="17.5,2.5 22,10.5 13,10.5" fill="currentColor" />
+          <polygon points="6.5,13.5 11,21.5 2,21.5" fill="currentColor" />
+          <polygon points="17.5,13.5 22,21.5 13,21.5" fill="currentColor" />
+        </>
+      );
+    case 'mosaic':
+      return (
+        <>
+          <rect x="2.5" y="2.5" width="8.5" height="8.5" fill="currentColor" />
+          <rect x="14" y="4" width="6" height="6" rx="1" fill="currentColor" />
+          <rect x="3.5" y="14" width="6.5" height="6.5" rx="1" fill="currentColor" />
+          <rect x="13" y="13" width="8.5" height="8.5" fill="currentColor" />
+        </>
+      );
+    case 'square':
+    default:
+      return (
+        <>
+          <rect x="2.5" y="2.5" width="8" height="8" fill="currentColor" />
+          <rect x="13.5" y="2.5" width="8" height="8" fill="currentColor" />
+          <rect x="2.5" y="13.5" width="8" height="8" fill="currentColor" />
+          <rect x="13.5" y="13.5" width="8" height="8" fill="currentColor" />
+        </>
+      );
+  }
+}
+
+function renderEyeFramePreviewSvg(shape: EyeFrameShape) {
+  switch (shape) {
+    case 'rounded':
+      return <rect x="2.5" y="2.5" width="15" height="15" rx="4" fill="none" stroke="currentColor" strokeWidth="2.8" />;
+    case 'extra-rounded':
+      return <rect x="2.5" y="2.5" width="15" height="15" rx="6" fill="none" stroke="currentColor" strokeWidth="2.8" />;
+    case 'circle':
+      return <circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" strokeWidth="2.8" />;
+    case 'leaf':
+      return <path d="M6.5,2.5 H17.5 V13.5 A4,4 0 0 1 13.5,17.5 H2.5 V6.5 A4,4 0 0 1 6.5,2.5 Z" fill="none" stroke="currentColor" strokeWidth="2.8" />;
+    case 'double-border':
+      return (
+        <>
+          <rect x="2" y="2" width="16" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="5" y="5" width="10" height="10" rx="1.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        </>
+      );
+    case 'dotted-ring':
+      return <circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" strokeWidth="2.6" strokeDasharray="2.2 2.1" strokeLinecap="round" />;
+    case 'octagon':
+      return <polygon points="6.5,2.5 13.5,2.5 17.5,6.5 17.5,13.5 13.5,17.5 6.5,17.5 2.5,13.5 2.5,6.5" fill="none" stroke="currentColor" strokeWidth="2.6" />;
+    case 'notched':
+      return <path d="M5,2.5 H15 V5 H17.5 V15 H15 V17.5 H5 V15 H2.5 V5 H5 Z" fill="none" stroke="currentColor" strokeWidth="2.5" />;
+    case 'diamond':
+      return <polygon points="8,2.5 12,2.5 17.5,8 17.5,12 12,17.5 8,17.5 2.5,12 2.5,8" fill="none" stroke="currentColor" strokeWidth="2.6" />;
+    case 'cut-corner':
+      return <polygon points="7,2.5 17.5,2.5 17.5,13 13,17.5 2.5,17.5 2.5,7" fill="none" stroke="currentColor" strokeWidth="2.6" />;
+    case 'flower':
+      return <path d="M10,2.5 C14,1.8 18.2,6 17.5,10 C18.2,14 14,18.2 10,17.5 C6,18.2 1.8,14 2.5,10 C1.8,6 6,1.8 10,2.5 Z" fill="none" stroke="currentColor" strokeWidth="2.6" />;
+    case 'shield':
+      return <path d="M4,2.5 H16 Q17.5,2.5 17.5,4 V10.5 Q17.5,15.5 10,17.8 Q2.5,15.5 2.5,10.5 V4 Q2.5,2.5 4,2.5 Z" fill="none" stroke="currentColor" strokeWidth="2.6" />;
+    case 'square':
+    default:
+      return <rect x="2.5" y="2.5" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.8" />;
+  }
+}
+
+function renderEyeCenterPreviewSvg(shape: EyeCenterShape) {
+  switch (shape) {
+    case 'circle':
+      return <circle cx="10" cy="10" r="6" fill="currentColor" />;
+    case 'rounded':
+      return <rect x="4" y="4" width="12" height="12" rx="3.5" fill="currentColor" />;
+    case 'diamond':
+      return <polygon points="10,3 17,10 10,17 3,10" fill="currentColor" />;
+    case 'star':
+      return <polygon points="10,3 12,7.5 17,8.2 13.4,11.6 14.3,16.5 10,14.1 5.7,16.5 6.6,11.6 3,8.2 8,7.5" fill="currentColor" />;
+    case 'heart':
+      return <path d="M10 16.5S4 12.6 4 8.2C4 6 5.7 4.4 7.7 4.4c1 0 1.9.5 2.3 1.3.4-.8 1.3-1.3 2.3-1.3 2 0 3.7 1.6 3.7 3.8 0 4.4-6 8.3-6 8.3z" fill="currentColor" />;
+    case 'plus':
+      return (
+        <>
+          <rect x="7.8" y="3.5" width="4.4" height="13" rx="1.2" fill="currentColor" />
+          <rect x="3.5" y="7.8" width="13" height="4.4" rx="1.2" fill="currentColor" />
+        </>
+      );
+    case 'hexagon':
+      return <polygon points="10,3.5 15.8,6.7 15.8,13.3 10,16.5 4.2,13.3 4.2,6.7" fill="currentColor" />;
+    case 'leaf':
+      return <path d="M8.5,4 H16 V11.5 A4.5,4.5 0 0 1 11.5,16 H4 V8.5 A4.5,4.5 0 0 1 8.5,4 Z" fill="currentColor" />;
+    case 'ring':
+      return <circle cx="10" cy="10" r="5" fill="none" stroke="currentColor" strokeWidth="3.2" />;
+    case 'square':
+    default:
+      return <rect x="4" y="4" width="12" height="12" fill="currentColor" />;
+  }
+}
+
+function renderFramePreviewSvg(frame: FrameStyle) {
+  switch (frame) {
+    case 'none':
+      return <rect x="4" y="5" width="20" height="20" rx="3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="3 2" />;
+    case 'bottom':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="4" fill="currentColor" opacity="0.18" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="6" y="5" width="16" height="15" rx="2" fill="#FFFFFF" stroke="currentColor" strokeWidth="1" />
+          <rect x="3" y="23" width="22" height="7" rx="2" fill="currentColor" />
+        </>
+      );
+    case 'banner':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="4" fill="currentColor" />
+          <rect x="6" y="7" width="16" height="14" rx="2" fill="#FFFFFF" />
+        </>
+      );
+    case 'card':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="4" fill="#FFFFFF" stroke="currentColor" strokeWidth="2.2" />
+          <rect x="6.5" y="5.5" width="15" height="15" rx="1.5" fill="currentColor" opacity="0.22" />
+          <line x1="8" y1="25" x2="20" y2="25" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        </>
+      );
+    case 'brackets':
+      return (
+        <>
+          <path d="M5,10 V5 H10 M18,5 H23 V10 M5,18 V23 H10 M18,23 H23 V18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <line x1="8" y1="27.5" x2="20" y2="27.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </>
+      );
+    case 'speech-bubble':
+      return (
+        <>
+          <path d="M5,2 H23 Q25,2 25,4 V23 Q25,25 23,25 H17 L14,30 L11,25 H5 Q3,25 3,23 V4 Q3,2 5,2 Z" fill="currentColor" />
+          <rect x="6" y="5" width="16" height="14" rx="2" fill="#FFFFFF" />
+        </>
+      );
+    case 'ticket':
+      return (
+        <>
+          <path d="M5,2 H23 V19 A2.2,2.2 0 0 0 23,23 V30 H5 V23 A2.2,2.2 0 0 0 5,19 Z" fill="currentColor" />
+          <rect x="7" y="4.5" width="14" height="13" rx="1.5" fill="#FFFFFF" />
+          <line x1="7" y1="21" x2="21" y2="21" stroke="#FFFFFF" strokeWidth="1.2" strokeDasharray="2 1.5" />
+        </>
+      );
+    case 'phone-frame':
+      return (
+        <>
+          <rect x="4" y="1.5" width="20" height="29" rx="5" fill="currentColor" />
+          <line x1="11" y1="4" x2="17" y2="4" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
+          <rect x="6.5" y="6.5" width="15" height="16" rx="1.5" fill="#FFFFFF" />
+          <rect x="8.5" y="25" width="11" height="3" rx="1.5" fill="#FFFFFF" opacity="0.55" />
+        </>
+      );
+    case 'badge':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="4" fill="#FFFFFF" stroke="currentColor" strokeWidth="2" />
+          <rect x="8" y="4" width="12" height="3.5" rx="1.7" fill="currentColor" />
+          <rect x="6.5" y="9" width="15" height="13" rx="1.5" fill="currentColor" opacity="0.2" />
+          <rect x="3" y="24" width="22" height="6" rx="2" fill="currentColor" />
+        </>
+      );
+    case 'ribbon-banner':
+      return (
+        <>
+          <rect x="4" y="2" width="20" height="24" rx="3" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.8" />
+          <rect x="7" y="5" width="14" height="14" rx="1.5" fill="currentColor" opacity="0.2" />
+          <polygon points="1,22 27,22 24.5,25.5 27,29 1,29 3.5,25.5" fill="currentColor" />
+        </>
+      );
+    case 'rounded-card':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="6" fill="currentColor" opacity="0.18" />
+          <rect x="6" y="5" width="16" height="16" rx="3.5" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="6" y="23.5" width="16" height="4.5" rx="2.2" fill="currentColor" />
+        </>
+      );
+    case 'dashed-border':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="4" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.8" strokeDasharray="3 2" />
+          <rect x="6.5" y="5.5" width="15" height="15" rx="1.5" fill="currentColor" opacity="0.2" />
+          <rect x="7" y="23" width="14" height="4.5" rx="1.5" fill="currentColor" />
+        </>
+      );
+    case 'shadow-card':
+      return (
+        <>
+          <rect x="5" y="4" width="21" height="26" rx="3.5" fill="currentColor" />
+          <rect x="2.5" y="2" width="21" height="26" rx="3.5" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.8" />
+          <rect x="5.5" y="5" width="15" height="14" rx="1.5" fill="currentColor" opacity="0.22" />
+        </>
+      );
+  }
+}
+
 export function QRCustomizationPanel({
-  style,
+  style: rawStyle,
   onChange,
   t,
 }: QRCustomizationPanelProps) {
+  const style = normalizeQRStyle(rawStyle);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     shapes: true,
     colors: true,
+    background: false,
     logo: false,
     frame: true,
     quality: false,
@@ -182,6 +612,10 @@ export function QRCustomizationPanel({
 
   const toggleSection = (key: string) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const update = (patch: Partial<QRStyleConfig>) => {
+    onChange(normalizeQRStyle({ ...style, ...patch }));
   };
 
   const handleLogoUpload = (file: File | undefined) => {
@@ -198,47 +632,68 @@ export function QRCustomizationPanel({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        const nextEC: ErrorCorrectionLevel =
-          style.errorCorrection === 'L' || style.errorCorrection === 'M'
-            ? 'Q'
-            : style.errorCorrection;
-        onChange({
-          ...style,
+        update({
           logoDataUrl: reader.result,
-          errorCorrection: nextEC,
+          stickerId: null,
+          errorCorrection: 'H',
         });
       }
     };
     reader.readAsDataURL(file);
   };
 
-  const update = (patch: Partial<QRStyleConfig>) => {
-    onChange({ ...style, ...patch });
+  const handleSelectSticker = (stickerId: StickerIconId) => {
+    const isAlready = style.stickerId === stickerId;
+    if (isAlready) {
+      update({
+        stickerId: null,
+        logoDataUrl: null,
+      });
+      return;
+    }
+    update({
+      stickerId,
+      logoDataUrl: getStickerIconDataUrl(stickerId),
+      errorCorrection: 'H',
+    });
   };
 
   const handleRandomStyle = () => {
-    const palette = pickRandom(RANDOM_PALETTES);
-    const dotShape = pickRandom(DOT_OPTIONS).id;
-    const eyeFrameShape = pickRandom(EYE_FRAME_OPTIONS).id;
+    const preset = pickRandom(COLOR_PRESETS.filter((p) => p.name !== 'Classic Ink'));
+    const dotShape = pickRandom(SAFE_RANDOM_DOTS);
+    const eyeFrameShape = pickRandom(EYE_FRAME_OPTIONS.filter((e) => e.id !== 'dotted-ring')).id;
     const eyeCenterShape = pickRandom(EYE_CENTER_OPTIONS).id;
     const gradientMode = pickRandom(['none', 'linear', 'radial'] as const);
-    const frameStyle = pickRandom(['none', 'bottom', 'card', 'brackets'] as const);
+    const frameStyle = pickRandom([
+      'none',
+      'bottom',
+      'card',
+      'brackets',
+      'speech-bubble',
+      'rounded-card',
+      'shadow-card',
+      'ribbon-banner',
+    ] as const);
+    const bgPattern = pickRandom(['none', 'none', 'dots', 'grid', 'waves'] as const);
 
-    onChange({
-      ...style,
+    update({
       dotShape,
       eyeFrameShape,
       eyeCenterShape,
-      fgColor: palette.fg,
+      fgColor: preset.fg,
       bgColor: '#FFFFFF',
+      bgMode: 'solid',
+      transparentBg: false,
+      bgPattern,
+      bgCardRounded: bgPattern !== 'none',
       gradientMode,
-      gradientColor2: palette.grad2,
+      gradientColor2: preset.grad2,
       gradientAngle: pickRandom([45, 90, 135, 180]),
       customEyeColors: true,
-      eyeFrameColor: palette.eyeFrame,
-      eyeCenterColor: palette.eyeCenter,
+      eyeFrameColor: preset.eyeFrame,
+      eyeCenterColor: preset.eyeCenter,
       frameStyle,
-      frameColor: palette.eyeFrame,
+      frameColor: preset.eyeFrame,
       frameTextColor: '#FFFFFF',
     });
   };
@@ -255,6 +710,8 @@ export function QRCustomizationPanel({
   const handleDeleteSavedStyle = (id: string) => {
     setSavedStyles((prev) => deleteSavedStylePreset(prev, id));
   };
+
+  const hasActiveLogo = Boolean(style.logoDataUrl || style.stickerId);
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
@@ -290,7 +747,7 @@ export function QRCustomizationPanel({
 
       {/* Quick Style & Gradient Presets */}
       <div className="px-5 sm:px-6 py-3.5 bg-slate-50/70 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
             Presets:
           </span>
@@ -311,6 +768,9 @@ export function QRCustomizationPanel({
                     eyeFrameColor: preset.eyeFrame,
                     eyeCenterColor: preset.eyeCenter,
                     customEyeColors: preset.customEyes,
+                    bgColor: preset.bgColor || '#FFFFFF',
+                    bgMode: preset.bgMode || 'solid',
+                    transparentBg: false,
                   })
                 }
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer ${
@@ -367,7 +827,7 @@ export function QRCustomizationPanel({
                 >
                   <button
                     type="button"
-                    onClick={() => onChange({ ...saved.style })}
+                    onClick={() => onChange(normalizeQRStyle(saved.style))}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
                   >
                     <span
@@ -408,7 +868,7 @@ export function QRCustomizationPanel({
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Shapes className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>Dot &amp; Corner Shapes</span>
+              <span>Dot &amp; Corner Shapes (16 Dots · 13 Outer Eyes · 10 Centers)</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
@@ -419,11 +879,17 @@ export function QRCustomizationPanel({
 
           {openSections.shapes && (
             <div className="px-5 sm:px-6 pb-5 space-y-5">
+              {/* 16 Dot Shapes */}
               <div>
-                <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                  Dot Shape
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    Dot Shape ({DOT_OPTIONS.length})
+                  </span>
+                  <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
+                    {DOT_OPTIONS.find((d) => d.id === style.dotShape)?.label}
+                  </span>
+                </div>
+                <div className="flex sm:grid sm:grid-cols-4 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
                   {DOT_OPTIONS.map((opt) => {
                     const active = style.dotShape === opt.id;
                     return (
@@ -431,59 +897,34 @@ export function QRCustomizationPanel({
                         key={opt.id}
                         type="button"
                         onClick={() => update({ dotShape: opt.id })}
-                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                        className={`shrink-0 snap-start w-[92px] sm:w-auto flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 px-2.5 py-2 rounded-xl border text-[11px] sm:text-xs font-medium transition-all cursor-pointer ${
                           active
                             ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
                             : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                         }`}
                       >
-                        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                          {opt.id === 'square' && (
-                            <>
-                              <rect x="2" y="2" width="8" height="8" fill="currentColor" />
-                              <rect x="14" y="2" width="8" height="8" fill="currentColor" />
-                              <rect x="2" y="14" width="8" height="8" fill="currentColor" />
-                              <rect x="14" y="14" width="8" height="8" fill="currentColor" />
-                            </>
-                          )}
-                          {opt.id === 'round' && (
-                            <>
-                              <circle cx="6" cy="6" r="4" fill="currentColor" />
-                              <circle cx="18" cy="6" r="4" fill="currentColor" />
-                              <circle cx="6" cy="18" r="4" fill="currentColor" />
-                              <circle cx="18" cy="18" r="4" fill="currentColor" />
-                            </>
-                          )}
-                          {opt.id === 'rounded' && (
-                            <>
-                              <rect x="2" y="2" width="8" height="8" rx="2.5" fill="currentColor" />
-                              <rect x="14" y="2" width="8" height="8" rx="2.5" fill="currentColor" />
-                              <rect x="2" y="14" width="8" height="8" rx="2.5" fill="currentColor" />
-                              <rect x="14" y="14" width="8" height="8" rx="2.5" fill="currentColor" />
-                            </>
-                          )}
-                          {opt.id === 'diamond' && (
-                            <>
-                              <polygon points="6,1.5 10.5,6 6,10.5 1.5,6" fill="currentColor" />
-                              <polygon points="18,1.5 22.5,6 18,10.5 13.5,6" fill="currentColor" />
-                              <polygon points="6,13.5 10.5,18 6,22.5 1.5,18" fill="currentColor" />
-                              <polygon points="18,13.5 22.5,18 18,22.5 13.5,18" fill="currentColor" />
-                            </>
-                          )}
+                        <svg width="20" height="20" viewBox="0 0 24 24" className="shrink-0" aria-hidden="true">
+                          {renderDotPreviewSvg(opt.id)}
                         </svg>
-                        <span>{opt.label}</span>
+                        <span className="truncate max-w-full">{opt.label}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* 13 Corner Frames & 10 Corner Centers */}
+              <div className="space-y-4">
                 <div>
-                  <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                    Corner Frame (Outer Eye)
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Corner Frame / Outer Eye ({EYE_FRAME_OPTIONS.length})
+                    </span>
+                    <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
+                      {EYE_FRAME_OPTIONS.find((e) => e.id === style.eyeFrameShape)?.label}
+                    </span>
+                  </div>
+                  <div className="flex sm:grid sm:grid-cols-4 lg:grid-cols-5 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
                     {EYE_FRAME_OPTIONS.map((opt) => {
                       const active = style.eyeFrameShape === opt.id;
                       return (
@@ -491,27 +932,16 @@ export function QRCustomizationPanel({
                           key={opt.id}
                           type="button"
                           onClick={() => update({ eyeFrameShape: opt.id })}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
+                          className={`shrink-0 snap-start w-[88px] sm:w-auto flex flex-col items-center gap-1 px-2 py-2 rounded-xl border text-[11px] font-medium transition-all cursor-pointer ${
                             active
                               ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
                               : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                           }`}
                         >
-                          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
-                            {opt.id === 'square' && (
-                              <rect x="2" y="2" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" />
-                            )}
-                            {opt.id === 'rounded' && (
-                              <rect x="2" y="2" width="16" height="16" rx="4" fill="none" stroke="currentColor" strokeWidth="3" />
-                            )}
-                            {opt.id === 'circle' && (
-                              <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="3" />
-                            )}
-                            {opt.id === 'leaf' && (
-                              <path d="M6,2 H18 V14 A4,4 0 0 1 14,18 H2 V6 A4,4 0 0 1 6,2 Z" fill="none" stroke="currentColor" strokeWidth="3" />
-                            )}
+                          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+                            {renderEyeFramePreviewSvg(opt.id)}
                           </svg>
-                          <span>{opt.label}</span>
+                          <span className="truncate max-w-full">{opt.label}</span>
                         </button>
                       );
                     })}
@@ -519,10 +949,15 @@ export function QRCustomizationPanel({
                 </div>
 
                 <div>
-                  <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                    Corner Center (Inner Dot)
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Corner Center / Inner Eye ({EYE_CENTER_OPTIONS.length})
+                    </span>
+                    <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
+                      {EYE_CENTER_OPTIONS.find((e) => e.id === style.eyeCenterShape)?.label}
+                    </span>
+                  </div>
+                  <div className="flex sm:grid sm:grid-cols-5 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
                     {EYE_CENTER_OPTIONS.map((opt) => {
                       const active = style.eyeCenterShape === opt.id;
                       return (
@@ -530,19 +965,16 @@ export function QRCustomizationPanel({
                           key={opt.id}
                           type="button"
                           onClick={() => update({ eyeCenterShape: opt.id })}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
+                          className={`shrink-0 snap-start w-[80px] sm:w-auto flex flex-col items-center gap-1 px-2 py-2 rounded-xl border text-[11px] font-medium transition-all cursor-pointer ${
                             active
                               ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
                               : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                           }`}
                         >
-                          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
-                            {opt.id === 'square' && <rect x="4" y="4" width="12" height="12" fill="currentColor" />}
-                            {opt.id === 'circle' && <circle cx="10" cy="10" r="6" fill="currentColor" />}
-                            {opt.id === 'rounded' && <rect x="4" y="4" width="12" height="12" rx="3.5" fill="currentColor" />}
-                            {opt.id === 'diamond' && <polygon points="10,3 17,10 10,17 3,10" fill="currentColor" />}
+                          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+                            {renderEyeCenterPreviewSvg(opt.id)}
                           </svg>
-                          <span>{opt.label}</span>
+                          <span className="truncate max-w-full">{opt.label}</span>
                         </button>
                       );
                     })}
@@ -553,7 +985,7 @@ export function QRCustomizationPanel({
           )}
         </div>
 
-        {/* 2. Colors & Gradients */}
+        {/* 2. Colors, Gradients & Eye Colors */}
         <div>
           <button
             type="button"
@@ -563,7 +995,7 @@ export function QRCustomizationPanel({
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Palette className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>Colors &amp; Gradients</span>
+              <span>Dot Colors, Gradients &amp; Separate Eye Colors</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
@@ -605,7 +1037,7 @@ export function QRCustomizationPanel({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="fg-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                    {style.gradientMode === 'none' ? 'Foreground Color' : 'Gradient Start Color'}
+                    {style.gradientMode === 'none' ? 'Dot Color' : 'Gradient Start Color'}
                   </label>
                   <div className="flex items-center gap-2">
                     <input
@@ -625,7 +1057,7 @@ export function QRCustomizationPanel({
                   </div>
                 </div>
 
-                {style.gradientMode !== 'none' ? (
+                {style.gradientMode !== 'none' && (
                   <div>
                     <label htmlFor="grad2-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
                       Gradient End Color
@@ -647,150 +1079,275 @@ export function QRCustomizationPanel({
                       />
                     </div>
                   </div>
-                ) : (
-                  <div>
-                    <label htmlFor="bg-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                      Background Color
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="bg-color"
-                        type="color"
-                        disabled={style.transparentBg}
-                        value={style.bgColor}
-                        onChange={(e) => update({ bgColor: e.target.value })}
-                        className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer disabled:opacity-40"
-                      />
-                      <input
-                        type="text"
-                        disabled={style.transparentBg}
-                        value={style.transparentBg ? 'TRANSPARENT' : style.bgColor}
-                        onChange={(e) => update({ bgColor: e.target.value })}
-                        aria-label="Background hex color"
-                        className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600 disabled:opacity-50"
-                      />
-                    </div>
-                  </div>
                 )}
               </div>
 
-              {style.gradientMode !== 'none' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                  <div>
-                    <label htmlFor="bg-color-grad" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                      Background Color
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="bg-color-grad"
-                        type="color"
-                        disabled={style.transparentBg}
-                        value={style.bgColor}
-                        onChange={(e) => update({ bgColor: e.target.value })}
-                        className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer disabled:opacity-40"
-                      />
-                      <input
-                        type="text"
-                        disabled={style.transparentBg}
-                        value={style.transparentBg ? 'TRANSPARENT' : style.bgColor}
-                        onChange={(e) => update({ bgColor: e.target.value })}
-                        className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600 disabled:opacity-50"
-                      />
-                    </div>
+              {style.gradientMode === 'linear' && (
+                <div>
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                    <label htmlFor="grad-angle">Gradient Angle</label>
+                    <span className="font-mono tabular-nums">{style.gradientAngle}&deg;</span>
                   </div>
-
-                  {style.gradientMode === 'linear' && (
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        <label htmlFor="grad-angle">Gradient Angle</label>
-                        <span className="font-mono tabular-nums">{style.gradientAngle}&deg;</span>
-                      </div>
-                      <input
-                        id="grad-angle"
-                        type="range"
-                        min={0}
-                        max={360}
-                        step={15}
-                        value={style.gradientAngle}
-                        onChange={(e) => update({ gradientAngle: Number(e.target.value) })}
-                        className="w-full accent-blue-600 cursor-pointer"
-                      />
-                    </div>
-                  )}
+                  <input
+                    id="grad-angle"
+                    type="range"
+                    min={0}
+                    max={360}
+                    step={15}
+                    value={style.gradientAngle}
+                    onChange={(e) => update({ gradientAngle: Number(e.target.value) })}
+                    className="w-full accent-blue-600 cursor-pointer"
+                  />
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={style.transparentBg}
-                    onChange={(e) => update({ transparentBg: e.target.checked })}
-                    className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                  />
-                  <span>Transparent background (PNG &amp; SVG)</span>
-                </label>
-
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+              {/* Separate Corner Eye Colors */}
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={style.customEyeColors}
                     onChange={(e) => update({ customEyeColors: e.target.checked })}
                     className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                   />
-                  <span>Custom corner eye colors</span>
+                  <span>Separate color for Corner Frame &amp; Corner Center</span>
                 </label>
+
+                {style.customEyeColors && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="eye-frame-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        Corner Frame Color
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="eye-frame-color"
+                          type="color"
+                          value={style.eyeFrameColor}
+                          onChange={(e) => update({ eyeFrameColor: e.target.value })}
+                          className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                        />
+                        <input
+                          type="text"
+                          value={style.eyeFrameColor}
+                          onChange={(e) => update({ eyeFrameColor: e.target.value })}
+                          aria-label="Corner frame hex color"
+                          className="flex-1 px-3 py-1.5 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="eye-center-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        Corner Center Color
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="eye-center-color"
+                          type="color"
+                          value={style.eyeCenterColor}
+                          onChange={(e) => update({ eyeCenterColor: e.target.value })}
+                          className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                        />
+                        <input
+                          type="text"
+                          value={style.eyeCenterColor}
+                          onChange={(e) => update({ eyeCenterColor: e.target.value })}
+                          aria-label="Corner center hex color"
+                          className="flex-1 px-3 py-1.5 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 3. Background Options */}
+        <div>
+          <button
+            type="button"
+            onClick={() => toggleSection('background')}
+            aria-expanded={openSections.background}
+            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <Layers className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span>Background Color, Gradient, Texture &amp; Card</span>
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
+                openSections.background ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {openSections.background && (
+            <div className="px-5 sm:px-6 pb-5 space-y-4">
+              <div>
+                <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+                  Background Mode
+                </span>
+                <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                  {(
+                    [
+                      { id: 'solid', label: 'Solid' },
+                      { id: 'gradient', label: 'Gradient' },
+                      { id: 'transparent', label: 'Transparent' },
+                    ] as { id: BgMode; label: string }[]
+                  ).map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() =>
+                        update({
+                          bgMode: mode.id,
+                          transparentBg: mode.id === 'transparent',
+                        })
+                      }
+                      className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                        style.bgMode === mode.id
+                          ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {style.customEyeColors && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <div>
-                    <label htmlFor="eye-frame-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                      Corner Frame Color
-                    </label>
-                    <div className="flex items-center gap-2">
+              {style.bgMode !== 'transparent' && (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="bg-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        {style.bgMode === 'gradient' ? 'Background Start Color' : 'Background Color'}
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="bg-color"
+                          type="color"
+                          value={style.bgColor}
+                          onChange={(e) => update({ bgColor: e.target.value })}
+                          className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                        />
+                        <input
+                          type="text"
+                          value={style.bgColor}
+                          onChange={(e) => update({ bgColor: e.target.value })}
+                          aria-label="Background hex color"
+                          className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                        />
+                      </div>
+                    </div>
+
+                    {style.bgMode === 'gradient' && (
+                      <div>
+                        <label htmlFor="bg-grad2-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                          Background End Color
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            id="bg-grad2-color"
+                            type="color"
+                            value={style.bgGradientColor2}
+                            onChange={(e) => update({ bgGradientColor2: e.target.value })}
+                            className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                          />
+                          <input
+                            type="text"
+                            value={style.bgGradientColor2}
+                            onChange={(e) => update({ bgGradientColor2: e.target.value })}
+                            aria-label="Background gradient end hex color"
+                            className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {style.bgMode === 'gradient' && (
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        <label htmlFor="bg-grad-angle">Background Gradient Angle</label>
+                        <span className="font-mono tabular-nums">{style.bgGradientAngle}&deg;</span>
+                      </div>
                       <input
-                        id="eye-frame-color"
-                        type="color"
-                        value={style.eyeFrameColor}
-                        onChange={(e) => update({ eyeFrameColor: e.target.value })}
-                        className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                        id="bg-grad-angle"
+                        type="range"
+                        min={0}
+                        max={360}
+                        step={15}
+                        value={style.bgGradientAngle}
+                        onChange={(e) => update({ bgGradientAngle: Number(e.target.value) })}
+                        className="w-full accent-blue-600 cursor-pointer"
                       />
+                    </div>
+                  )}
+
+                  {/* Subtle Patterns */}
+                  <div>
+                    <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+                      Subtle Background Pattern
+                    </span>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {BG_PATTERNS.map((pat) => {
+                        const active = style.bgPattern === pat.id;
+                        return (
+                          <button
+                            key={pat.id}
+                            type="button"
+                            onClick={() => update({ bgPattern: pat.id })}
+                            className={`px-3 py-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
+                              active
+                                ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                            }`}
+                          >
+                            {pat.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Card Corners & Quiet Margin */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-1">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
                       <input
-                        type="text"
-                        value={style.eyeFrameColor}
-                        onChange={(e) => update({ eyeFrameColor: e.target.value })}
-                        className="flex-1 px-3 py-1.5 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                        type="checkbox"
+                        checked={style.bgCardRounded}
+                        onChange={(e) => update({ bgCardRounded: e.target.checked })}
+                        className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                      />
+                      <span>Rounded card background</span>
+                    </label>
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                        <label htmlFor="bg-card-pad">Card Quiet Padding</label>
+                        <span className="font-mono tabular-nums">{style.bgCardPadding}px</span>
+                      </div>
+                      <input
+                        id="bg-card-pad"
+                        type="range"
+                        min={0}
+                        max={24}
+                        step={2}
+                        value={style.bgCardPadding}
+                        onChange={(e) => update({ bgCardPadding: Number(e.target.value) })}
+                        className="w-full accent-blue-600 cursor-pointer"
                       />
                     </div>
                   </div>
-                  <div>
-                    <label htmlFor="eye-center-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                      Corner Center Color
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="eye-center-color"
-                        type="color"
-                        value={style.eyeCenterColor}
-                        onChange={(e) => update({ eyeCenterColor: e.target.value })}
-                        className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
-                      />
-                      <input
-                        type="text"
-                        value={style.eyeCenterColor}
-                        onChange={(e) => update({ eyeCenterColor: e.target.value })}
-                        className="flex-1 px-3 py-1.5 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
-                      />
-                    </div>
-                  </div>
-                </div>
+                </>
               )}
             </div>
           )}
         </div>
 
-        {/* 3. Center Logo */}
+        {/* 4. Center Logo & Built-in Stickers */}
         <div>
           <button
             type="button"
@@ -800,11 +1357,11 @@ export function QRCustomizationPanel({
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <ImagePlus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>Center Logo</span>
-              {style.logoDataUrl && (
+              <span>Center Logo &amp; Built-In Stickers</span>
+              {hasActiveLogo && (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                   <Check className="w-3.5 h-3.5" />
-                  Added
+                  Active (EC: {style.errorCorrection})
                 </span>
               )}
             </span>
@@ -817,6 +1374,49 @@ export function QRCustomizationPanel({
 
           {openSections.logo && (
             <div className="px-5 sm:px-6 pb-5 space-y-4">
+              {/* Built-in Icon Stickers */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    Built-In Vector Stickers
+                  </span>
+                  {style.stickerId && (
+                    <button
+                      type="button"
+                      onClick={() => update({ stickerId: null, logoDataUrl: null })}
+                      className="text-[11px] font-medium text-slate-500 hover:text-red-600 cursor-pointer"
+                    >
+                      Clear sticker
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                  {BUILTIN_STICKERS.map((stk) => {
+                    const active = style.stickerId === stk.id;
+                    return (
+                      <button
+                        key={stk.id}
+                        type="button"
+                        onClick={() => handleSelectSticker(stk.id)}
+                        className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-[11px] font-medium transition-all cursor-pointer ${
+                          active
+                            ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                        }`}
+                      >
+                        <img
+                          src={getStickerIconDataUrl(stk.id)}
+                          alt={stk.label}
+                          className="w-7 h-7 rounded-lg"
+                        />
+                        <span className="truncate max-w-full">{stk.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Upload Custom Logo */}
               <input
                 ref={fileInputRef}
                 type="file"
@@ -825,48 +1425,56 @@ export function QRCustomizationPanel({
                 onChange={(e) => handleLogoUpload(e.target.files?.[0])}
               />
 
-              {!style.logoDataUrl ? (
+              {!hasActiveLogo ? (
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full py-6 px-4 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 rounded-xl flex flex-col items-center justify-center gap-2 text-center transition-colors cursor-pointer"
+                  className="w-full py-5 px-4 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 rounded-xl flex flex-col items-center justify-center gap-1.5 text-center transition-colors cursor-pointer"
                 >
-                  <ImagePlus className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                  <ImagePlus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                   <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    Upload Logo Image
+                    Or Upload Custom Logo Image
                   </span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
-                    PNG, JPG, SVG, or WebP · Stays 100% in your browser
+                    PNG, JPG, SVG, or WebP · Error correction upgrades to H automatically
                   </span>
                 </button>
               ) : (
                 <div className="flex items-center justify-between gap-4 p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <img
-                      src={style.logoDataUrl}
-                      alt="Uploaded QR center logo"
-                      className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700 bg-white"
+                      src={style.logoDataUrl || (style.stickerId ? getStickerIconDataUrl(style.stickerId) : '')}
+                      alt="Active QR center logo"
+                      className={`w-11 h-11 object-cover border border-slate-200 dark:border-slate-700 bg-white shrink-0 ${
+                        style.logoShape === 'circle'
+                          ? 'rounded-full'
+                          : style.logoShape === 'rounded'
+                            ? 'rounded-lg'
+                            : 'rounded-none'
+                      }`}
                     />
-                    <div>
-                      <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
-                        Center logo active
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
+                        {style.stickerId
+                          ? `${BUILTIN_STICKERS.find((s) => s.id === style.stickerId)?.label} sticker active`
+                          : 'Custom center logo active'}
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Error correction set to {style.errorCorrection} for reliable scanning
+                        Clean {style.logoShape} cutout · Error correction {style.errorCorrection}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       className="px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer"
                     >
-                      Replace
+                      Upload own
                     </button>
                     <button
                       type="button"
-                      onClick={() => update({ logoDataUrl: null })}
+                      onClick={() => update({ logoDataUrl: null, stickerId: null })}
                       aria-label="Remove logo"
                       className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors cursor-pointer"
                     >
@@ -880,34 +1488,92 @@ export function QRCustomizationPanel({
                 <p className="text-xs font-medium text-red-600">{logoError}</p>
               )}
 
-              {style.logoDataUrl && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-1">
+              {/* Clean Cutout Controls */}
+              {hasActiveLogo && (
+                <div className="space-y-4 pt-1 border-t border-slate-100 dark:border-slate-800">
                   <div>
-                    <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                      <label htmlFor="logo-size">Logo Size</label>
-                      <span className="font-mono tabular-nums">{style.logoSizePercent}%</span>
+                    <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+                      Cleared Logo Shape (No half-cut dots)
+                    </span>
+                    <div className="grid grid-cols-4 gap-2">
+                      {LOGO_SHAPES.map((opt) => {
+                        const active = style.logoShape === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => update({ logoShape: opt.id })}
+                            className={`px-2.5 py-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
+                              active
+                                ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
                     </div>
-                    <input
-                      id="logo-size"
-                      type="range"
-                      min={14}
-                      max={30}
-                      step={1}
-                      value={style.logoSizePercent}
-                      onChange={(e) =>
-                        update({ logoSizePercent: Number(e.target.value) })
-                      }
-                      className="w-full accent-blue-600 cursor-pointer"
-                    />
                   </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        <label htmlFor="logo-size">Logo Size</label>
+                        <span className="font-mono tabular-nums">{style.logoSizePercent}%</span>
+                      </div>
+                      <input
+                        id="logo-size"
+                        type="range"
+                        min={12}
+                        max={34}
+                        step={1}
+                        value={style.logoSizePercent}
+                        onChange={(e) => update({ logoSizePercent: Number(e.target.value) })}
+                        className="w-full accent-blue-600 cursor-pointer"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        <label htmlFor="logo-padding">Logo Padding</label>
+                        <span className="font-mono tabular-nums">{style.logoPaddingPercent}%</span>
+                      </div>
+                      <input
+                        id="logo-padding"
+                        type="range"
+                        min={0}
+                        max={28}
+                        step={2}
+                        value={style.logoPaddingPercent}
+                        onChange={(e) => update({ logoPaddingPercent: Number(e.target.value) })}
+                        className="w-full accent-blue-600 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  {style.logoSizePercent > 25 && (
+                    <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        Logo sizes above 25% cover more data modules. Keep below 25% or verify the live scan badge below before printing.
+                      </span>
+                    </div>
+                  )}
+
                   <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={style.logoPadding}
-                      onChange={(e) => update({ logoPadding: e.target.checked })}
+                      checked={style.logoBgEnabled}
+                      onChange={(e) =>
+                        update({
+                          logoBgEnabled: e.target.checked,
+                          logoPadding: e.target.checked,
+                        })
+                      }
                       className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                     />
-                    <span>White safety margin behind logo</span>
+                    <span>White background behind logo</span>
                   </label>
                 </div>
               )}
@@ -915,7 +1581,7 @@ export function QRCustomizationPanel({
           )}
         </div>
 
-        {/* 4. Frame Styles & Custom Text */}
+        {/* 5. Frame Styles & Custom Text */}
         <div>
           <button
             type="button"
@@ -925,7 +1591,7 @@ export function QRCustomizationPanel({
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Frame className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>Frame Styles &amp; Call-to-Action Text</span>
+              <span>Frame Styles &amp; Call-to-Action Labels ({FRAME_OPTIONS.length})</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
@@ -936,7 +1602,7 @@ export function QRCustomizationPanel({
 
           {openSections.frame && (
             <div className="px-5 sm:px-6 pb-5 space-y-4">
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              <div className="flex sm:grid sm:grid-cols-5 lg:grid-cols-7 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
                 {FRAME_OPTIONS.map((opt) => {
                   const active = style.frameStyle === opt.id;
                   return (
@@ -944,55 +1610,45 @@ export function QRCustomizationPanel({
                       key={opt.id}
                       type="button"
                       onClick={() => update({ frameStyle: opt.id })}
-                      className={`flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                      className={`shrink-0 snap-start w-[78px] sm:w-auto flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border text-[11px] font-medium transition-all cursor-pointer ${
                         active
                           ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
                           : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                       }`}
                     >
-                      <svg width="28" height="32" viewBox="0 0 28 32" aria-hidden="true">
-                        {opt.id === 'none' && (
-                          <rect x="3" y="4" width="22" height="22" rx="3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="3 2" />
-                        )}
-                        {opt.id === 'bottom' && (
-                          <>
-                            <rect x="2" y="2" width="24" height="28" rx="4" fill="currentColor" opacity="0.16" stroke="currentColor" strokeWidth="1.5" />
-                            <rect x="5" y="5" width="18" height="16" rx="2" fill="#FFFFFF" stroke="currentColor" strokeWidth="1" />
-                            <rect x="2" y="23" width="24" height="7" rx="2" fill="currentColor" />
-                          </>
-                        )}
-                        {opt.id === 'banner' && (
-                          <>
-                            <rect x="2" y="2" width="24" height="28" rx="4" fill="currentColor" />
-                            <rect x="5" y="7" width="18" height="15" rx="2" fill="#FFFFFF" />
-                          </>
-                        )}
-                        {opt.id === 'card' && (
-                          <>
-                            <rect x="2" y="2" width="24" height="28" rx="4" fill="#FFFFFF" stroke="currentColor" strokeWidth="2.2" />
-                            <rect x="6" y="6" width="16" height="15" rx="1.5" fill="currentColor" opacity="0.2" />
-                            <line x1="8" y1="25.5" x2="20" y2="25.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                          </>
-                        )}
-                        {opt.id === 'brackets' && (
-                          <>
-                            <path d="M4,9 V4 H9 M19,4 H24 V9 M4,18 V23 H9 M19,23 H24 V18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                            <line x1="8" y1="28" x2="20" y2="28" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                          </>
-                        )}
+                      <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true">
+                        {renderFramePreviewSvg(opt.id)}
                       </svg>
-                      <span>{opt.label}</span>
+                      <span className="truncate max-w-full">{opt.label}</span>
                     </button>
                   );
                 })}
               </div>
 
               {style.frameStyle !== 'none' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
-                  <div className="sm:col-span-1">
-                    <label htmlFor="frame-text" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                      Frame Label
-                    </label>
+                <div className="space-y-3.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <label htmlFor="frame-text" className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                        Frame Label Text
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {QUICK_FRAME_LABELS.map((lbl) => (
+                          <button
+                            key={lbl}
+                            type="button"
+                            onClick={() => update({ frameText: lbl })}
+                            className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
+                              style.frameText === lbl
+                                ? 'bg-blue-600 text-white border-blue-600'
+                                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                     <input
                       id="frame-text"
                       type="text"
@@ -1003,30 +1659,33 @@ export function QRCustomizationPanel({
                       className="w-full px-3 py-2 text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600"
                     />
                   </div>
-                  <div>
-                    <label htmlFor="frame-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                      Frame Color
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="frame-color"
-                        type="color"
-                        value={style.frameColor}
-                        onChange={(e) => update({ frameColor: e.target.value })}
-                        className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
-                      />
-                      <input
-                        type="text"
-                        value={style.frameColor}
-                        onChange={(e) => update({ frameColor: e.target.value })}
-                        className="w-full px-2.5 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
-                      />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                      <label htmlFor="frame-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        Frame Color
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="frame-color"
+                          type="color"
+                          value={style.frameColor}
+                          onChange={(e) => update({ frameColor: e.target.value })}
+                          className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                        />
+                        <input
+                          type="text"
+                          value={style.frameColor}
+                          onChange={(e) => update({ frameColor: e.target.value })}
+                          aria-label="Frame hex color"
+                          className="w-full px-2.5 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                        />
+                      </div>
                     </div>
-                  </div>
-                  {(style.frameStyle === 'bottom' || style.frameStyle === 'banner') && (
+
                     <div>
                       <label htmlFor="frame-text-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        Text Color
+                        Font Color
                       </label>
                       <div className="flex items-center gap-2">
                         <input
@@ -1040,18 +1699,47 @@ export function QRCustomizationPanel({
                           type="text"
                           value={style.frameTextColor}
                           onChange={(e) => update({ frameTextColor: e.target.value })}
+                          aria-label="Frame font hex color"
                           className="w-full px-2.5 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
                         />
                       </div>
                     </div>
-                  )}
+
+                    <div>
+                      <span className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        Font Size
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(
+                          [
+                            { id: 'sm', label: 'Small' },
+                            { id: 'md', label: 'Medium' },
+                            { id: 'lg', label: 'Large' },
+                          ] as { id: FrameFontSize; label: string }[]
+                        ).map((sz) => (
+                          <button
+                            key={sz.id}
+                            type="button"
+                            onClick={() => update({ frameFontSize: sz.id })}
+                            className={`py-2 px-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                              style.frameFontSize === sz.id
+                                ? 'bg-blue-600 text-white border-blue-600'
+                                : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                            }`}
+                          >
+                            {sz.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
           )}
         </div>
 
-        {/* 5. Size & Error Correction */}
+        {/* 6. Size & Error Correction */}
         <div>
           <button
             type="button"

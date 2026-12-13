@@ -1,0 +1,167 @@
+import { Link } from 'react-router-dom';
+import { BLOG_POSTS } from '../data/blogPosts';
+
+const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+export function HtmlSitemapPage() {
+  const englishPosts = BLOG_POSTS.filter((p) => p.language !== 'ur-Latn');
+  const romanUrduPosts = BLOG_POSTS.filter((p) => p.language === 'ur-Latn');
+
+  return (
+    <div className="py-12 sm:py-16">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-3">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+            QRBloom HTML Sitemap
+          </h1>
+          <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+            Browse every QR code generator studio, ready-made template category, browser utility, trust disclosure page, and editorial tutorial published on QRBloom.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <section className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              QR Generators &amp; Tools
+            </h2>
+            <ul className="space-y-2.5 text-sm text-blue-700 dark:text-blue-400 font-medium">
+              <li>
+                <Link to="/" onClick={scrollTop} className="hover:underline">
+                  Main Browser QR Code Studio &amp; Customizer
+                </Link>
+              </li>
+              <li>
+                <Link to="/wifi-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  WiFi Network QR Code Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/whatsapp-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  WhatsApp Chat &amp; Message QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/upi-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  UPI Payment Standee QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/vcard-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  vCard Digital Business Card Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/url-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Website Link &amp; URL QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/templates" onClick={scrollTop} className="hover:underline">
+                  Pre-Designed QR Style Templates
+                </Link>
+              </li>
+              <li>
+                <Link to="/tools" onClick={scrollTop} className="hover:underline">
+                  QR Image Scanner, CSV Bulk &amp; Barcode Suite
+                </Link>
+              </li>
+              <li>
+                <Link to="/utm-link-builder" onClick={scrollTop} className="hover:underline">
+                  Analytics UTM Campaign Link Builder
+                </Link>
+              </li>
+              <li>
+                <Link to="/qr-code-size-calculator" onClick={scrollTop} className="hover:underline">
+                  Print Distance &amp; Minimum QR Size Calculator
+                </Link>
+              </li>
+            </ul>
+          </section>
+
+          <section className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              Company, Help &amp; Trust Pages
+            </h2>
+            <ul className="space-y-2.5 text-sm text-blue-700 dark:text-blue-400 font-medium">
+              <li>
+                <Link to="/about" onClick={scrollTop} className="hover:underline">
+                  Our Mission &amp; Browser-First Architecture
+                </Link>
+              </li>
+              <li>
+                <Link to="/faq" onClick={scrollTop} className="hover:underline">
+                  Answers to Common QR &amp; Printing Questions
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" onClick={scrollTop} className="hover:underline">
+                  Feedback, Bug Reports &amp; Support Desk
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy-policy" onClick={scrollTop} className="hover:underline">
+                  Browser-Local Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/cookie-policy" onClick={scrollTop} className="hover:underline">
+                  Analytics &amp; AdSense Cookie Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/disclaimer" onClick={scrollTop} className="hover:underline">
+                  Static QR &amp; Print Verification Disclaimer
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms" onClick={scrollTop} className="hover:underline">
+                  Commercial License &amp; Terms of Use
+                </Link>
+              </li>
+              <li>
+                <Link to="/blog" onClick={scrollTop} className="hover:underline">
+                  Complete QRBloom Guides &amp; Tutorials Archive
+                </Link>
+              </li>
+              <li>
+                <Link to="/blog?lang=roman-urdu" onClick={scrollTop} className="hover:underline">
+                  Roman Urdu QR Tutorials Collection
+                </Link>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <section className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+            Roman Urdu Guides ({romanUrduPosts.length})
+          </h2>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-blue-700 dark:text-blue-400 font-medium">
+            {romanUrduPosts.map((post) => (
+              <li key={post.slug}>
+                <Link to={`/blog/${post.slug}`} onClick={scrollTop} className="hover:underline">
+                  {post.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+            English Guides &amp; Tutorials ({englishPosts.length})
+          </h2>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-blue-700 dark:text-blue-400 font-medium">
+            {englishPosts.map((post) => (
+              <li key={post.slug}>
+                <Link to={`/blog/${post.slug}`} onClick={scrollTop} className="hover:underline">
+                  {post.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}

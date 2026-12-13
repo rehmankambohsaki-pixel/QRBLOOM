@@ -10,7 +10,10 @@ export type RoutePath =
   | '/faq'
   | '/contact'
   | '/privacy-policy'
+  | '/cookie-policy'
+  | '/disclaimer'
   | '/terms'
+  | '/site-map'
   | '/admin'
   | '/wifi-qr-code-generator'
   | '/whatsapp-qr-code-generator'
@@ -54,11 +57,84 @@ export type SocialPlatformType =
   | 'linkedin'
   | 'snapchat';
 
-export type DotShape = 'square' | 'round' | 'rounded' | 'diamond';
-export type EyeFrameShape = 'square' | 'rounded' | 'circle' | 'leaf';
-export type EyeCenterShape = 'square' | 'circle' | 'rounded' | 'diamond';
+export type DotShape =
+  | 'square'
+  | 'round'
+  | 'rounded'
+  | 'diamond'
+  | 'classy'
+  | 'extra-rounded'
+  | 'dots'
+  | 'star'
+  | 'heart'
+  | 'plus'
+  | 'hexagon'
+  | 'vertical-bars'
+  | 'horizontal-bars'
+  | 'leaf'
+  | 'triangle'
+  | 'mosaic';
+
+export type EyeFrameShape =
+  | 'square'
+  | 'rounded'
+  | 'circle'
+  | 'leaf'
+  | 'extra-rounded'
+  | 'double-border'
+  | 'dotted-ring'
+  | 'octagon'
+  | 'notched'
+  | 'diamond'
+  | 'cut-corner'
+  | 'flower'
+  | 'shield';
+
+export type EyeCenterShape =
+  | 'square'
+  | 'circle'
+  | 'rounded'
+  | 'diamond'
+  | 'star'
+  | 'heart'
+  | 'plus'
+  | 'hexagon'
+  | 'leaf'
+  | 'ring';
+
 export type GradientMode = 'none' | 'linear' | 'radial';
-export type FrameStyle = 'none' | 'bottom' | 'banner' | 'card' | 'brackets';
+
+export type FrameStyle =
+  | 'none'
+  | 'bottom'
+  | 'banner'
+  | 'card'
+  | 'brackets'
+  | 'speech-bubble'
+  | 'ticket'
+  | 'phone-frame'
+  | 'badge'
+  | 'ribbon-banner'
+  | 'rounded-card'
+  | 'dashed-border'
+  | 'shadow-card';
+
+export type LogoShape = 'circle' | 'rounded' | 'square' | 'none';
+export type StickerIconId =
+  | 'whatsapp'
+  | 'instagram'
+  | 'youtube'
+  | 'facebook'
+  | 'phone'
+  | 'wifi'
+  | 'mail'
+  | 'location'
+  | 'upi'
+  | 'star'
+  | 'heart';
+export type BgMode = 'solid' | 'gradient' | 'transparent';
+export type BgPattern = 'none' | 'dots' | 'grid' | 'waves';
+export type FrameFontSize = 'sm' | 'md' | 'lg';
 export type ErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H';
 export type LanguageCode = 'en' | 'hi' | 'ur' | 'ar';
 export type ThemeMode = 'light' | 'dark';
@@ -204,6 +280,12 @@ export interface QRStyleConfig {
   fgColor: string;
   bgColor: string;
   transparentBg: boolean;
+  bgMode: BgMode;
+  bgGradientColor2: string;
+  bgGradientAngle: number;
+  bgPattern: BgPattern;
+  bgCardRounded: boolean;
+  bgCardPadding: number;
   gradientMode: GradientMode;
   gradientColor2: string;
   gradientAngle: number;
@@ -211,12 +293,17 @@ export interface QRStyleConfig {
   eyeFrameColor: string;
   eyeCenterColor: string;
   logoDataUrl: string | null;
+  stickerId: StickerIconId | null;
+  logoShape: LogoShape;
   logoSizePercent: number;
   logoPadding: boolean;
+  logoPaddingPercent: number;
+  logoBgEnabled: boolean;
   frameStyle: FrameStyle;
   frameText: string;
   frameColor: string;
   frameTextColor: string;
+  frameFontSize: FrameFontSize;
   exportSize: number;
   errorCorrection: ErrorCorrectionLevel;
 }

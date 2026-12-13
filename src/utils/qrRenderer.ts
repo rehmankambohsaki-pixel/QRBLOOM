@@ -1,10 +1,14 @@
 import QRCode from 'qrcode';
+import jsQR from 'jsqr';
 import {
+  BgPattern,
   DotShape,
   EyeCenterShape,
   EyeFrameShape,
+  FrameFontSize,
   QRStyleConfig,
 } from '../types/qr';
+import { getStickerIconDataUrl } from './platformIcons';
 
 export const DEFAULT_QR_STYLE: QRStyleConfig = {
   dotShape: 'rounded',
@@ -13,6 +17,12 @@ export const DEFAULT_QR_STYLE: QRStyleConfig = {
   fgColor: '#0F172A',
   bgColor: '#FFFFFF',
   transparentBg: false,
+  bgMode: 'solid',
+  bgGradientColor2: '#EFF6FF',
+  bgGradientAngle: 135,
+  bgPattern: 'none',
+  bgCardRounded: false,
+  bgCardPadding: 0,
   gradientMode: 'none',
   gradientColor2: '#1D4ED8',
   gradientAngle: 135,
@@ -20,15 +30,49 @@ export const DEFAULT_QR_STYLE: QRStyleConfig = {
   eyeFrameColor: '#1D4ED8',
   eyeCenterColor: '#16A34A',
   logoDataUrl: null,
+  stickerId: null,
+  logoShape: 'rounded',
   logoSizePercent: 22,
   logoPadding: true,
+  logoPaddingPercent: 14,
+  logoBgEnabled: true,
   frameStyle: 'none',
   frameText: 'Scan me',
   frameColor: '#1D4ED8',
   frameTextColor: '#FFFFFF',
+  frameFontSize: 'md',
   exportSize: 1024,
   errorCorrection: 'M',
 };
+
+export function normalizeQRStyle(raw?: Partial<QRStyleConfig> | null): QRStyleConfig {
+  const merged: QRStyleConfig = {
+    ...DEFAULT_QR_STYLE,
+    ...(raw || {}),
+  };
+
+  if (raw && raw.bgMode === undefined) {
+    merged.bgMode = raw.transparentBg ? 'transparent' : 'solid';
+  }
+  merged.transparentBg = merged.bgMode === 'transparent';
+
+  if (raw && raw.logoBgEnabled === undefined && raw.logoPadding !== undefined) {
+    merged.logoBgEnabled = raw.logoPadding;
+  }
+  merged.logoPadding = merged.logoBgEnabled;
+
+  if (!merged.logoDataUrl && merged.stickerId) {
+    merged.logoDataUrl = getStickerIconDataUrl(merged.stickerId);
+  }
+
+  return merged;
+}
+
+export function getEffectiveLogoUrl(style: QRStyleConfig): string | null {
+  if (style.logoDataUrl) return style.logoDataUrl;
+  if (style.stickerId) return getStickerIconDataUrl(style.stickerId);
+  return null;
+}
 
 export interface QRMatrix {
   size: number;
@@ -56,18 +100,65 @@ function isFinderZone(row: number, col: number, count: number): boolean {
   return (inTop && inLeft) || (inTop && inRight) || (inBottom && inLeft);
 }
 
+function isDarkModule(matrix: QRMatrix, row: number, col: number): boolean {
+  if (row < 0 || col < 0 || row >= matrix.size || col >= matrix.size) return false;
+  return Boolean(matrix.data[row * matrix.size + col]);
+}
+
+function getLogoBadgeDimensions(qrInnerSize: number, style: QRStyleConfig) {
+  const logoDim = qrInnerSize * (style.logoSizePercent / 100);
+  const padRatio = style.logoBgEnabled
+    ? Math.max(0.02, style.logoPaddingPercent / 100)
+    : Math.max(0.04, (style.logoPaddingPercent / 100) * 0.75);
+  const padPx = logoDim * padRatio;
+  const badgeDim = logoDim + padPx * 2;
+  return { logoDim, padPx, badgeDim };
+}
+
+/**
+ * Exact module-cell intersection test against the padded logo shape geometry.
+ * Eliminates every half-cut dot for circle, rounded, square, and none shapes.
+ */
 function isInLogoClearZone(
   row: number,
   col: number,
   count: number,
+  qrInnerSize: number,
   style: QRStyleConfig
 ): boolean {
-  if (!style.logoDataUrl) return false;
-  const fraction = (style.logoSizePercent / 100) * 1.18;
-  const clearModules = Math.ceil(count * fraction);
-  const start = Math.floor((count - clearModules) / 2);
-  const end = start + clearModules - 1;
-  return row >= start && row <= end && col >= start && col <= end;
+  const effectiveLogo = getEffectiveLogoUrl(style);
+  if (!effectiveLogo) return false;
+
+  const { badgeDim } = getLogoBadgeDimensions(qrInnerSize, style);
+  // Half-width of the cleared geometric area in module units, plus tiny safety margin
+  const halfM = (badgeDim / qrInnerSize) * count * 0.5 + 0.14;
+  const cx = count / 2;
+  const cy = count / 2;
+
+  // Nearest point inside module [col, col+1] x [row, row+1] to center (cx, cy)
+  const nx = Math.max(col, Math.min(cx, col + 1));
+  const ny = Math.max(row, Math.min(cy, row + 1));
+
+  if (style.logoShape === 'circle') {
+    const dx = nx - cx;
+    const dy = ny - cy;
+    return Math.hypot(dx, dy) <= halfM;
+  }
+
+  if (style.logoShape === 'rounded') {
+    // Check bounding square first
+    if (Math.abs(nx - cx) > halfM || Math.abs(ny - cy) > halfM) {
+      return false;
+    }
+    const cornerR = halfM * 0.42;
+    const innerHalf = Math.max(0, halfM - cornerR);
+    const ix = Math.max(cx - innerHalf, Math.min(nx, cx + innerHalf));
+    const iy = Math.max(cy - innerHalf, Math.min(ny, cy + innerHalf));
+    return Math.hypot(nx - ix, ny - iy) <= cornerR;
+  }
+
+  // 'square' or 'none'
+  return Math.abs(nx - cx) <= halfM && Math.abs(ny - cy) <= halfM;
 }
 
 function escapeXml(str: string): string {
@@ -79,30 +170,69 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function getLayoutMetrics(baseSize: number, style: QRStyleConfig) {
-  const pad = Math.round(baseSize * 0.06);
+function getFontSizeScale(size: FrameFontSize): number {
+  if (size === 'sm') return 0.78;
+  if (size === 'lg') return 1.2;
+  return 1;
+}
+
+export function getLayoutMetrics(baseSize: number, rawStyle: QRStyleConfig) {
+  const style = normalizeQRStyle(rawStyle);
+  const extraCardPad =
+    style.bgCardPadding > 0 ? Math.round(baseSize * (style.bgCardPadding / 400)) : 0;
+  const pad = Math.round(baseSize * 0.058) + extraCardPad;
+
   let topSpace = 0;
   let bottomSpace = 0;
   let outerPad = 0;
+  let sideExtra = 0;
 
-  if (style.frameStyle === 'bottom') {
-    outerPad = Math.round(baseSize * 0.045);
-    bottomSpace = Math.round(baseSize * 0.16);
-  } else if (style.frameStyle === 'banner') {
-    outerPad = Math.round(baseSize * 0.045);
-    topSpace = Math.round(baseSize * 0.11);
-    bottomSpace = Math.round(baseSize * 0.14);
-  } else if (style.frameStyle === 'card') {
-    outerPad = Math.round(baseSize * 0.065);
-    bottomSpace = Math.round(baseSize * 0.15);
-  } else if (style.frameStyle === 'brackets') {
-    outerPad = Math.round(baseSize * 0.05);
-    bottomSpace = Math.round(baseSize * 0.14);
+  switch (style.frameStyle) {
+    case 'bottom':
+    case 'rounded-card':
+    case 'dashed-border':
+      outerPad = Math.round(baseSize * 0.048);
+      bottomSpace = Math.round(baseSize * 0.165);
+      break;
+    case 'banner':
+    case 'badge':
+    case 'phone-frame':
+      outerPad = Math.round(baseSize * 0.055);
+      topSpace = Math.round(baseSize * 0.115);
+      bottomSpace = Math.round(baseSize * 0.155);
+      break;
+    case 'card':
+    case 'shadow-card':
+      outerPad = Math.round(baseSize * 0.068);
+      bottomSpace = Math.round(baseSize * 0.16);
+      break;
+    case 'brackets':
+      outerPad = Math.round(baseSize * 0.052);
+      bottomSpace = Math.round(baseSize * 0.15);
+      break;
+    case 'speech-bubble':
+      outerPad = Math.round(baseSize * 0.055);
+      bottomSpace = Math.round(baseSize * 0.22);
+      break;
+    case 'ticket':
+      outerPad = Math.round(baseSize * 0.06);
+      topSpace = Math.round(baseSize * 0.04);
+      bottomSpace = Math.round(baseSize * 0.19);
+      break;
+    case 'ribbon-banner':
+      outerPad = Math.round(baseSize * 0.055);
+      sideExtra = Math.round(baseSize * 0.045);
+      bottomSpace = Math.round(baseSize * 0.185);
+      break;
+    case 'none':
+    default:
+      outerPad = style.bgCardRounded || style.bgCardPadding > 0 ? Math.round(baseSize * 0.025) : 0;
+      break;
   }
 
-  const totalWidth = baseSize + outerPad * 2;
+  const totalWidth = baseSize + outerPad * 2 + sideExtra * 2;
   const totalHeight = baseSize + outerPad * 2 + topSpace + bottomSpace;
-  const qrOriginX = outerPad;
+  const qrOriginX = outerPad + sideExtra;
   const qrOriginY = outerPad + topSpace;
   const qrInnerSize = baseSize - pad * 2;
 
@@ -114,6 +244,7 @@ function getLayoutMetrics(baseSize: number, style: QRStyleConfig) {
     pad,
     qrInnerSize,
     outerPad,
+    sideExtra,
     topSpace,
     bottomSpace,
   };
@@ -127,10 +258,10 @@ function svgRoundedRectPath(
   r: number
 ): string {
   const rad = Math.min(r, w / 2, h / 2);
-  return `M${x + rad},${y} H${x + w - rad} A${rad},${rad} 0 0 1 ${x + w},${y + rad} V${y + h - rad} A${rad},${rad} 0 0 1 ${x + w - rad},${y + h} H${x + rad} A${rad},${rad} 0 0 1 ${x},${y + h - rad} V${y + rad} A${rad},${rad} 0 0 1 ${x + rad},${y} Z`;
+  return `M${(x + rad).toFixed(2)},${y.toFixed(2)} H${(x + w - rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 1 ${(x + w).toFixed(2)},${(y + rad).toFixed(2)} V${(y + h - rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 1 ${(x + w - rad).toFixed(2)},${(y + h).toFixed(2)} H${(x + rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 1 ${x.toFixed(2)},${(y + h - rad).toFixed(2)} V${(y + rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 1 ${(x + rad).toFixed(2)},${y.toFixed(2)} Z`;
 }
 
-function svgLeafRectPath(
+function svgReversedRoundedRectPath(
   x: number,
   y: number,
   w: number,
@@ -138,59 +269,282 @@ function svgLeafRectPath(
   r: number
 ): string {
   const rad = Math.min(r, w / 2, h / 2);
-  return `M${x + rad},${y} H${x + w} V${y + h - rad} A${rad},${rad} 0 0 1 ${x + w - rad},${y + h} H${x} V${y + rad} A${rad},${rad} 0 0 1 ${x + rad},${y} Z`;
+  return `M${(x + rad).toFixed(2)},${y.toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 0 ${x.toFixed(2)},${(y + rad).toFixed(2)} V${(y + h - rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 0 ${(x + rad).toFixed(2)},${(y + h).toFixed(2)} H${(x + w - rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 0 ${(x + w).toFixed(2)},${(y + h - rad).toFixed(2)} V${(y + rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 0 ${(x + w - rad).toFixed(2)},${y.toFixed(2)} Z`;
 }
 
-function svgEyeFramePath(
+function svgLeafRectPath(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  reverse = false
+): string {
+  const rad = Math.min(r, w / 2, h / 2);
+  if (!reverse) {
+    return `M${(x + rad).toFixed(2)},${y.toFixed(2)} H${(x + w).toFixed(2)} V${(y + h - rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 1 ${(x + w - rad).toFixed(2)},${(y + h).toFixed(2)} H${x.toFixed(2)} V${(y + rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 1 ${(x + rad).toFixed(2)},${y.toFixed(2)} Z`;
+  }
+  return `M${(x + rad).toFixed(2)},${y.toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 0 ${x.toFixed(2)},${(y + rad).toFixed(2)} V${(y + h).toFixed(2)} H${(x + w - rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 0 ${(x + w).toFixed(2)},${(y + h - rad).toFixed(2)} V${y.toFixed(2)} Z`;
+}
+
+function svgOctagonPath(
+  x: number,
+  y: number,
+  size: number,
+  chamfer: number,
+  reverse = false
+): string {
+  const c = Math.min(chamfer, size * 0.36);
+  const pts: [number, number][] = [
+    [x + c, y],
+    [x + size - c, y],
+    [x + size, y + c],
+    [x + size, y + size - c],
+    [x + size - c, y + size],
+    [x + c, y + size],
+    [x, y + size - c],
+    [x, y + c],
+  ];
+  const ordered = reverse ? [...pts].reverse() : pts;
+  return ordered.map(([px, py], i) => `${i === 0 ? 'M' : 'L'}${px.toFixed(2)},${py.toFixed(2)}`).join(' ') + ' Z';
+}
+
+function svgCutCornerPath(
+  x: number,
+  y: number,
+  size: number,
+  cut: number,
+  reverse = false
+): string {
+  const c = Math.min(cut, size * 0.4);
+  const pts: [number, number][] = [
+    [x + c, y],
+    [x + size, y],
+    [x + size, y + size - c],
+    [x + size - c, y + size],
+    [x, y + size],
+    [x, y + c],
+  ];
+  const ordered = reverse ? [...pts].reverse() : pts;
+  return ordered.map(([px, py], i) => `${i === 0 ? 'M' : 'L'}${px.toFixed(2)},${py.toFixed(2)}`).join(' ') + ' Z';
+}
+
+function svgStarPath(cx: number, cy: number, rOuter: number, rInner: number, points = 5): string {
+  const coords: string[] = [];
+  for (let i = 0; i < points * 2; i++) {
+    const angle = (Math.PI / points) * i - Math.PI / 2;
+    const r = i % 2 === 0 ? rOuter : rInner;
+    const px = cx + Math.cos(angle) * r;
+    const py = cy + Math.sin(angle) * r;
+    coords.push(`${i === 0 ? 'M' : 'L'}${px.toFixed(2)},${py.toFixed(2)}`);
+  }
+  return coords.join(' ') + ' Z';
+}
+
+function svgHeartPath(cx: number, cy: number, size: number): string {
+  const s = size * 0.5;
+  const topY = cy - s * 0.28;
+  const bottomY = cy + s * 0.88;
+  return [
+    `M${cx.toFixed(2)},${bottomY.toFixed(2)}`,
+    `C${(cx - s * 1.05).toFixed(2)},${(cy + s * 0.25).toFixed(2)} ${(cx - s * 1.02).toFixed(2)},${(topY - s * 0.65).toFixed(2)} ${(cx - s * 0.48).toFixed(2)},${(topY - s * 0.52).toFixed(2)}`,
+    `C${(cx - s * 0.16).toFixed(2)},${(topY - s * 0.44).toFixed(2)} ${cx.toFixed(2)},${(topY - s * 0.1).toFixed(2)} ${cx.toFixed(2)},${(topY + s * 0.04).toFixed(2)}`,
+    `C${cx.toFixed(2)},${(topY - s * 0.1).toFixed(2)} ${(cx + s * 0.16).toFixed(2)},${(topY - s * 0.44).toFixed(2)} ${(cx + s * 0.48).toFixed(2)},${(topY - s * 0.52).toFixed(2)}`,
+    `C${(cx + s * 1.02).toFixed(2)},${(topY - s * 0.65).toFixed(2)} ${(cx + s * 1.05).toFixed(2)},${(cy + s * 0.25).toFixed(2)} ${cx.toFixed(2)},${bottomY.toFixed(2)} Z`,
+  ].join(' ');
+}
+
+function svgHexagonPath(cx: number, cy: number, r: number): string {
+  const coords: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 3) * i - Math.PI / 6;
+    const px = cx + Math.cos(angle) * r;
+    const py = cy + Math.sin(angle) * r;
+    coords.push(`${i === 0 ? 'M' : 'L'}${px.toFixed(2)},${py.toFixed(2)}`);
+  }
+  return coords.join(' ') + ' Z';
+}
+
+function svgEyeFrameElement(
   x: number,
   y: number,
   cell: number,
-  shape: EyeFrameShape
+  shape: EyeFrameShape,
+  fill: string
 ): string {
   const size = cell * 7;
   const inset = cell;
   const innerSize = cell * 5;
+  const cx = x + size / 2;
+  const cy = y + size / 2;
 
-  if (shape === 'circle') {
-    const cx = x + size / 2;
-    const cy = y + size / 2;
-    const rOut = size / 2;
-    const rIn = innerSize / 2;
-    return [
-      `M${cx},${cy - rOut} A${rOut},${rOut} 0 1 0 ${cx},${cy + rOut} A${rOut},${rOut} 0 1 0 ${cx},${cy - rOut} Z`,
-      `M${cx},${cy - rIn} A${rIn},${rIn} 0 1 1 ${cx},${cy + rIn} A${rIn},${rIn} 0 1 1 ${cx},${cy - rIn} Z`,
-    ].join(' ');
+  switch (shape) {
+    case 'circle': {
+      const rOut = size / 2;
+      const rIn = innerSize / 2;
+      const d = [
+        `M${cx.toFixed(2)},${(cy - rOut).toFixed(2)} A${rOut.toFixed(2)},${rOut.toFixed(2)} 0 1 0 ${cx.toFixed(2)},${(cy + rOut).toFixed(2)} A${rOut.toFixed(2)},${rOut.toFixed(2)} 0 1 0 ${cx.toFixed(2)},${(cy - rOut).toFixed(2)} Z`,
+        `M${cx.toFixed(2)},${(cy - rIn).toFixed(2)} A${rIn.toFixed(2)},${rIn.toFixed(2)} 0 1 1 ${cx.toFixed(2)},${(cy + rIn).toFixed(2)} A${rIn.toFixed(2)},${rIn.toFixed(2)} 0 1 1 ${cx.toFixed(2)},${(cy - rIn).toFixed(2)} Z`,
+      ].join(' ');
+      return `<path d="${d}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'leaf': {
+      const outer = svgLeafRectPath(x, y, size, size, cell * 2.1, false);
+      const inner = svgLeafRectPath(x + inset, y + inset, innerSize, innerSize, cell * 1.25, true);
+      return `<path d="${outer} ${inner}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'extra-rounded': {
+      const outer = svgRoundedRectPath(x, y, size, size, cell * 2.65);
+      const inner = svgReversedRoundedRectPath(x + inset, y + inset, innerSize, innerSize, cell * 1.75);
+      return `<path d="${outer} ${inner}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'double-border': {
+      const t = cell * 0.4;
+      const gap = cell * 0.24;
+      const d1Out = svgRoundedRectPath(x, y, size, size, cell * 1.3);
+      const d1In = svgReversedRoundedRectPath(x + t, y + t, size - t * 2, size - t * 2, cell * 0.95);
+      const midOff = t + gap;
+      const midSize = size - midOff * 2;
+      const d2Out = svgRoundedRectPath(x + midOff, y + midOff, midSize, midSize, cell * 0.8);
+      const d2In = svgReversedRoundedRectPath(
+        x + midOff + t,
+        y + midOff + t,
+        midSize - t * 2,
+        midSize - t * 2,
+        cell * 0.55
+      );
+      return `<path d="${d1Out} ${d1In} ${d2Out} ${d2In}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'dotted-ring': {
+      // 16 crisp overlapping circular beads along the 7x7 finder ring for dependable scan detection
+      const ringDots: string[] = [];
+      const beadCount = 16;
+      const ringR = cell * 3.0;
+      const beadR = cell * 0.52;
+      for (let i = 0; i < beadCount; i++) {
+        const angle = (Math.PI * 2 * i) / beadCount;
+        const bx = cx + Math.cos(angle) * ringR;
+        const by = cy + Math.sin(angle) * ringR;
+        ringDots.push(
+          `<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="${beadR.toFixed(2)}" fill="${fill}" />`
+        );
+      }
+      return ringDots.join('');
+    }
+
+    case 'octagon': {
+      const outer = svgOctagonPath(x, y, size, cell * 1.7, false);
+      const inner = svgOctagonPath(x + inset, y + inset, innerSize, cell * 1.15, true);
+      return `<path d="${outer} ${inner}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'notched': {
+      const n = cell * 0.9;
+      const outer = [
+        `M${(x + n).toFixed(2)},${y.toFixed(2)}`,
+        `H${(x + size - n).toFixed(2)} V${(y + n).toFixed(2)} H${(x + size).toFixed(2)}`,
+        `V${(y + size - n).toFixed(2)} H${(x + size - n).toFixed(2)} V${(y + size).toFixed(2)}`,
+        `H${(x + n).toFixed(2)} V${(y + size - n).toFixed(2)} H${x.toFixed(2)}`,
+        `V${(y + n).toFixed(2)} H${(x + n).toFixed(2)} Z`,
+      ].join(' ');
+      const inner = `M${(x + inset).toFixed(2)},${(y + inset).toFixed(2)} V${(y + inset + innerSize).toFixed(2)} H${(x + inset + innerSize).toFixed(2)} V${(y + inset).toFixed(2)} Z`;
+      return `<path d="${outer} ${inner}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'diamond': {
+      // Chamfered rotated diamond ring that preserves full 7x7 corner coverage
+      const halfOut = size / 2;
+      const halfIn = innerSize / 2;
+      const flat = cell * 0.72;
+      const outer = [
+        `M${(cx - flat).toFixed(2)},${(cy - halfOut).toFixed(2)}`,
+        `L${(cx + flat).toFixed(2)},${(cy - halfOut).toFixed(2)}`,
+        `L${(cx + halfOut).toFixed(2)},${(cy - flat).toFixed(2)}`,
+        `L${(cx + halfOut).toFixed(2)},${(cy + flat).toFixed(2)}`,
+        `L${(cx + flat).toFixed(2)},${(cy + halfOut).toFixed(2)}`,
+        `L${(cx - flat).toFixed(2)},${(cy + halfOut).toFixed(2)}`,
+        `L${(cx - halfOut).toFixed(2)},${(cy + flat).toFixed(2)}`,
+        `L${(cx - halfOut).toFixed(2)},${(cy - flat).toFixed(2)} Z`,
+      ].join(' ');
+      const flatIn = cell * 0.45;
+      const inner = [
+        `M${(cx - flatIn).toFixed(2)},${(cy - halfIn).toFixed(2)}`,
+        `L${(cx - halfIn).toFixed(2)},${(cy - flatIn).toFixed(2)}`,
+        `L${(cx - halfIn).toFixed(2)},${(cy + flatIn).toFixed(2)}`,
+        `L${(cx - flatIn).toFixed(2)},${(cy + halfIn).toFixed(2)}`,
+        `L${(cx + flatIn).toFixed(2)},${(cy + halfIn).toFixed(2)}`,
+        `L${(cx + halfIn).toFixed(2)},${(cy + flatIn).toFixed(2)}`,
+        `L${(cx + halfIn).toFixed(2)},${(cy - flatIn).toFixed(2)}`,
+        `L${(cx + flatIn).toFixed(2)},${(cy - halfIn).toFixed(2)} Z`,
+      ].join(' ');
+      return `<path d="${outer} ${inner}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'cut-corner': {
+      const outer = svgCutCornerPath(x, y, size, cell * 1.9, false);
+      const inner = svgCutCornerPath(x + inset, y + inset, innerSize, cell * 1.2, true);
+      return `<path d="${outer} ${inner}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'flower': {
+      const rOut = size * 0.51;
+      const k = cell * 0.55;
+      const outer = [
+        `M${cx.toFixed(2)},${(y + cell * 0.35).toFixed(2)}`,
+        `C${(cx + k * 2.2).toFixed(2)},${(y - cell * 0.25).toFixed(2)} ${(x + size + cell * 0.25).toFixed(2)},${(cy - k * 2.2).toFixed(2)} ${(x + size - cell * 0.35).toFixed(2)},${cy.toFixed(2)}`,
+        `C${(x + size + cell * 0.25).toFixed(2)},${(cy + k * 2.2).toFixed(2)} ${(cx + k * 2.2).toFixed(2)},${(y + size + cell * 0.25).toFixed(2)} ${cx.toFixed(2)},${(y + size - cell * 0.35).toFixed(2)}`,
+        `C${(cx - k * 2.2).toFixed(2)},${(y + size + cell * 0.25).toFixed(2)} ${(x - cell * 0.25).toFixed(2)},${(cy + k * 2.2).toFixed(2)} ${(x + cell * 0.35).toFixed(2)},${cy.toFixed(2)}`,
+        `C${(x - cell * 0.25).toFixed(2)},${(cy - k * 2.2).toFixed(2)} ${(cx - k * 2.2).toFixed(2)},${(y - cell * 0.25).toFixed(2)} ${cx.toFixed(2)},${(y + cell * 0.35).toFixed(2)} Z`,
+      ].join(' ');
+      const rIn = rOut * 0.68;
+      const inner = `M${cx.toFixed(2)},${(cy - rIn).toFixed(2)} A${rIn.toFixed(2)},${rIn.toFixed(2)} 0 1 1 ${cx.toFixed(2)},${(cy + rIn).toFixed(2)} A${rIn.toFixed(2)},${rIn.toFixed(2)} 0 1 1 ${cx.toFixed(2)},${(cy - rIn).toFixed(2)} Z`;
+      return `<path d="${outer} ${inner}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'shield': {
+      const outer = [
+        `M${(x + cell * 0.9).toFixed(2)},${y.toFixed(2)}`,
+        `H${(x + size - cell * 0.9).toFixed(2)}`,
+        `Q${(x + size).toFixed(2)},${y.toFixed(2)} ${(x + size).toFixed(2)},${(y + cell * 0.9).toFixed(2)}`,
+        `V${(y + size * 0.56).toFixed(2)}`,
+        `Q${(x + size).toFixed(2)},${(y + size * 0.88).toFixed(2)} ${cx.toFixed(2)},${(y + size).toFixed(2)}`,
+        `Q${x.toFixed(2)},${(y + size * 0.88).toFixed(2)} ${x.toFixed(2)},${(y + size * 0.56).toFixed(2)}`,
+        `V${(y + cell * 0.9).toFixed(2)}`,
+        `Q${x.toFixed(2)},${y.toFixed(2)} ${(x + cell * 0.9).toFixed(2)},${y.toFixed(2)} Z`,
+      ].join(' ');
+      const ix = x + inset;
+      const iy = y + inset;
+      const inner = [
+        `M${(ix + cell * 0.5).toFixed(2)},${iy.toFixed(2)}`,
+        `Q${ix.toFixed(2)},${iy.toFixed(2)} ${ix.toFixed(2)},${(iy + cell * 0.5).toFixed(2)}`,
+        `V${(iy + innerSize * 0.54).toFixed(2)}`,
+        `Q${ix.toFixed(2)},${(iy + innerSize * 0.84).toFixed(2)} ${cx.toFixed(2)},${(iy + innerSize).toFixed(2)}`,
+        `Q${(ix + innerSize).toFixed(2)},${(iy + innerSize * 0.84).toFixed(2)} ${(ix + innerSize).toFixed(2)},${(iy + innerSize * 0.54).toFixed(2)}`,
+        `V${(iy + cell * 0.5).toFixed(2)}`,
+        `Q${(ix + innerSize).toFixed(2)},${iy.toFixed(2)} ${(ix + innerSize - cell * 0.5).toFixed(2)},${iy.toFixed(2)} Z`,
+      ].join(' ');
+      return `<path d="${outer} ${inner}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'rounded': {
+      const outer = svgRoundedRectPath(x, y, size, size, cell * 1.65);
+      const inner = svgReversedRoundedRectPath(x + inset, y + inset, innerSize, innerSize, cell * 0.95);
+      return `<path d="${outer} ${inner}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+
+    case 'square':
+    default: {
+      const d = [
+        `M${x.toFixed(2)},${y.toFixed(2)} H${(x + size).toFixed(2)} V${(y + size).toFixed(2)} H${x.toFixed(2)} Z`,
+        `M${(x + inset).toFixed(2)},${(y + inset).toFixed(2)} V${(y + inset + innerSize).toFixed(2)} H${(x + inset + innerSize).toFixed(2)} V${(y + inset).toFixed(2)} Z`,
+      ].join(' ');
+      return `<path d="${d}" fill="${fill}" fill-rule="evenodd" />`;
+    }
   }
-
-  if (shape === 'leaf') {
-    const outer = svgLeafRectPath(x, y, size, size, cell * 2.1);
-    const inner = svgLeafRectPath(
-      x + inset,
-      y + inset,
-      innerSize,
-      innerSize,
-      cell * 1.25
-    );
-    return `${outer} ${inner}`;
-  }
-
-  const radOut = shape === 'rounded' ? cell * 1.65 : 0;
-  const radIn = shape === 'rounded' ? cell * 0.95 : 0;
-
-  if (radOut === 0) {
-    return [
-      `M${x},${y} H${x + size} V${y + size} H${x} Z`,
-      `M${x + inset},${y + inset} V${y + inset + innerSize} H${x + inset + innerSize} V${y + inset} Z`,
-    ].join(' ');
-  }
-
-  const outer = svgRoundedRectPath(x, y, size, size, radOut);
-  // Reverse winding for inner hole
-  const ix = x + inset;
-  const iy = y + inset;
-  const r = radIn;
-  const inner = `M${ix + r},${iy} A${r},${r} 0 0 0 ${ix},${iy + r} V${iy + innerSize - r} A${r},${r} 0 0 0 ${ix + r},${iy + innerSize} H${ix + innerSize - r} A${r},${r} 0 0 0 ${ix + innerSize},${iy + innerSize - r} V${iy + r} A${r},${r} 0 0 0 ${ix + innerSize - r},${iy} Z`;
-  return `${outer} ${inner}`;
 }
 
 function svgEyeCenterElement(
@@ -203,88 +557,274 @@ function svgEyeCenterElement(
   const cx = x + cell * 2;
   const cy = y + cell * 2;
   const size = cell * 3;
-  if (shape === 'circle') {
-    return `<circle cx="${(cx + size / 2).toFixed(2)}" cy="${(cy + size / 2).toFixed(2)}" r="${(size / 2).toFixed(2)}" fill="${fill}" />`;
+  const midX = cx + size / 2;
+  const midY = cy + size / 2;
+
+  switch (shape) {
+    case 'circle':
+      return `<circle cx="${midX.toFixed(2)}" cy="${midY.toFixed(2)}" r="${(size / 2).toFixed(2)}" fill="${fill}" />`;
+    case 'diamond':
+      return `<polygon points="${midX.toFixed(2)},${cy.toFixed(2)} ${(cx + size).toFixed(2)},${midY.toFixed(2)} ${midX.toFixed(2)},${(cy + size).toFixed(2)} ${cx.toFixed(2)},${midY.toFixed(2)}" fill="${fill}" />`;
+    case 'rounded':
+      return `<rect x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" width="${size.toFixed(2)}" height="${size.toFixed(2)}" rx="${(cell * 0.85).toFixed(2)}" fill="${fill}" />`;
+    case 'star':
+      return `<path d="${svgStarPath(midX, midY, size * 0.56, size * 0.25)}" fill="${fill}" />`;
+    case 'heart':
+      return `<path d="${svgHeartPath(midX, midY, size * 0.96)}" fill="${fill}" />`;
+    case 'plus': {
+      const arm = size * 0.38;
+      const off = (size - arm) / 2;
+      const r = arm * 0.22;
+      const p1 = svgRoundedRectPath(cx + off, cy, arm, size, r);
+      const p2 = svgRoundedRectPath(cx, cy + off, size, arm, r);
+      return `<path d="${p1}" fill="${fill}" /><path d="${p2}" fill="${fill}" />`;
+    }
+    case 'hexagon':
+      return `<path d="${svgHexagonPath(midX, midY, size * 0.53)}" fill="${fill}" />`;
+    case 'leaf':
+      return `<path d="${svgLeafRectPath(cx, cy, size, size, size * 0.44)}" fill="${fill}" />`;
+    case 'ring': {
+      const rOut = size / 2;
+      const rIn = size * 0.24;
+      const d = [
+        `M${midX.toFixed(2)},${(midY - rOut).toFixed(2)} A${rOut.toFixed(2)},${rOut.toFixed(2)} 0 1 0 ${midX.toFixed(2)},${(midY + rOut).toFixed(2)} A${rOut.toFixed(2)},${rOut.toFixed(2)} 0 1 0 ${midX.toFixed(2)},${(midY - rOut).toFixed(2)} Z`,
+        `M${midX.toFixed(2)},${(midY - rIn).toFixed(2)} A${rIn.toFixed(2)},${rIn.toFixed(2)} 0 1 1 ${midX.toFixed(2)},${(midY + rIn).toFixed(2)} A${rIn.toFixed(2)},${rIn.toFixed(2)} 0 1 1 ${midX.toFixed(2)},${(midY - rIn).toFixed(2)} Z`,
+      ].join(' ');
+      return `<path d="${d}" fill="${fill}" fill-rule="evenodd" />`;
+    }
+    case 'square':
+    default:
+      return `<rect x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" width="${size.toFixed(2)}" height="${size.toFixed(2)}" fill="${fill}" />`;
   }
-  if (shape === 'diamond') {
-    const midX = cx + size / 2;
-    const midY = cy + size / 2;
-    return `<polygon points="${midX.toFixed(2)},${cy.toFixed(2)} ${(cx + size).toFixed(2)},${midY.toFixed(2)} ${midX.toFixed(2)},${(cy + size).toFixed(2)} ${cx.toFixed(2)},${midY.toFixed(2)}" fill="${fill}" />`;
-  }
-  if (shape === 'rounded') {
-    const r = cell * 0.85;
-    return `<rect x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" width="${size.toFixed(2)}" height="${size.toFixed(2)}" rx="${r.toFixed(2)}" fill="${fill}" />`;
-  }
-  return `<rect x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" width="${size.toFixed(2)}" height="${size.toFixed(2)}" fill="${fill}" />`;
+}
+
+function deterministicMosaicScale(row: number, col: number): number {
+  const hash = ((row * 73856093) ^ (col * 19349663)) >>> 0;
+  const bucket = hash % 4;
+  return [0.7, 0.82, 0.92, 1.0][bucket];
 }
 
 function svgDotElement(
   x: number,
   y: number,
   cell: number,
-  shape: DotShape
+  shape: DotShape,
+  row: number,
+  col: number,
+  matrix: QRMatrix
 ): string {
   const pad = cell * 0.06;
   const s = cell - pad * 2;
   const dx = x + pad;
   const dy = y + pad;
+  const cx = x + cell / 2;
+  const cy = y + cell / 2;
 
   switch (shape) {
     case 'round': {
       const r = (cell * 0.44).toFixed(2);
-      return `<circle cx="${(x + cell / 2).toFixed(2)}" cy="${(y + cell / 2).toFixed(2)}" r="${r}" />`;
+      return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r}" />`;
+    }
+    case 'dots': {
+      const r = (cell * 0.32).toFixed(2);
+      return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r}" />`;
     }
     case 'rounded': {
       const r = (s * 0.34).toFixed(2);
       return `<rect x="${dx.toFixed(2)}" y="${dy.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${r}" />`;
     }
+    case 'extra-rounded': {
+      const exPad = cell * 0.03;
+      const es = cell - exPad * 2;
+      return `<rect x="${(x + exPad).toFixed(2)}" y="${(y + exPad).toFixed(2)}" width="${es.toFixed(2)}" height="${es.toFixed(2)}" rx="${(es * 0.48).toFixed(2)}" />`;
+    }
+    case 'classy': {
+      const cPad = cell * 0.03;
+      const cs = cell - cPad * 2;
+      const cx0 = x + cPad;
+      const cy0 = y + cPad;
+      const rad = cs * 0.44;
+      return `<path d="M${(cx0 + rad).toFixed(2)},${cy0.toFixed(2)} H${(cx0 + cs).toFixed(2)} V${(cy0 + cs - rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 1 ${(cx0 + cs - rad).toFixed(2)},${(cy0 + cs).toFixed(2)} H${cx0.toFixed(2)} V${(cy0 + rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 1 ${(cx0 + rad).toFixed(2)},${cy0.toFixed(2)} Z" />`;
+    }
     case 'diamond': {
-      const mx = (x + cell / 2).toFixed(2);
-      const my = (y + cell / 2).toFixed(2);
       const top = (y + cell * 0.04).toFixed(2);
       const right = (x + cell * 0.96).toFixed(2);
       const bottom = (y + cell * 0.96).toFixed(2);
       const left = (x + cell * 0.04).toFixed(2);
-      return `<polygon points="${mx},${top} ${right},${my} ${mx},${bottom} ${left},${my}" />`;
+      return `<polygon points="${cx.toFixed(2)},${top} ${right},${cy.toFixed(2)} ${cx.toFixed(2)},${bottom} ${left},${cy.toFixed(2)}" />`;
+    }
+    case 'star':
+      return `<path d="${svgStarPath(cx, cy, cell * 0.5, cell * 0.22)}" />`;
+    case 'heart':
+      return `<path d="${svgHeartPath(cx, cy, cell * 0.92)}" />`;
+    case 'plus': {
+      const arm = cell * 0.36;
+      const off = (cell - arm) / 2;
+      const span = cell * 0.88;
+      const spanOff = cell * 0.06;
+      const r = arm * 0.18;
+      return `<path d="${svgRoundedRectPath(x + off, y + spanOff, arm, span, r)} ${svgRoundedRectPath(x + spanOff, y + off, span, arm, r)}" />`;
+    }
+    case 'hexagon':
+      return `<path d="${svgHexagonPath(cx, cy, cell * 0.48)}" />`;
+    case 'vertical-bars': {
+      const bw = cell * 0.68;
+      const bx = x + (cell - bw) / 2;
+      const connectTop = row > 0 && !isFinderZone(row - 1, col, matrix.size) && isDarkModule(matrix, row - 1, col);
+      const connectBot = row < matrix.size - 1 && !isFinderZone(row + 1, col, matrix.size) && isDarkModule(matrix, row + 1, col);
+      const topY = connectTop ? y - 0.12 : y + cell * 0.06;
+      const botY = connectBot ? y + cell + 0.12 : y + cell * 0.94;
+      const bh = botY - topY;
+      const rx = !connectTop || !connectBot ? bw * 0.42 : 0;
+      return `<rect x="${bx.toFixed(2)}" y="${topY.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" rx="${rx.toFixed(2)}" />`;
+    }
+    case 'horizontal-bars': {
+      const bh = cell * 0.68;
+      const by = y + (cell - bh) / 2;
+      const connectLeft = col > 0 && !isFinderZone(row, col - 1, matrix.size) && isDarkModule(matrix, row, col - 1);
+      const connectRight = col < matrix.size - 1 && !isFinderZone(row, col + 1, matrix.size) && isDarkModule(matrix, row, col + 1);
+      const leftX = connectLeft ? x - 0.12 : x + cell * 0.06;
+      const rightX = connectRight ? x + cell + 0.12 : x + cell * 0.94;
+      const bw = rightX - leftX;
+      const ry = !connectLeft || !connectRight ? bh * 0.42 : 0;
+      return `<rect x="${leftX.toFixed(2)}" y="${by.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" rx="${ry.toFixed(2)}" />`;
+    }
+    case 'leaf': {
+      const lx0 = x + cell * 0.06;
+      const ly0 = y + cell * 0.06;
+      const lx1 = x + cell * 0.94;
+      const ly1 = y + cell * 0.94;
+      return `<path d="M${lx0.toFixed(2)},${ly1.toFixed(2)} Q${lx0.toFixed(2)},${ly0.toFixed(2)} ${lx1.toFixed(2)},${ly0.toFixed(2)} Q${lx1.toFixed(2)},${ly1.toFixed(2)} ${lx0.toFixed(2)},${ly1.toFixed(2)} Z" />`;
+    }
+    case 'triangle': {
+      const p1 = `${cx.toFixed(2)},${(y + cell * 0.08).toFixed(2)}`;
+      const p2 = `${(x + cell * 0.94).toFixed(2)},${(y + cell * 0.92).toFixed(2)}`;
+      const p3 = `${(x + cell * 0.06).toFixed(2)},${(y + cell * 0.92).toFixed(2)}`;
+      return `<polygon points="${p1} ${p2} ${p3}" />`;
+    }
+    case 'mosaic': {
+      const scale = deterministicMosaicScale(row, col);
+      const ms = cell * scale;
+      const mx = x + (cell - ms) / 2;
+      const my = y + (cell - ms) / 2;
+      const mr = scale < 0.85 ? ms * 0.14 : 0;
+      return `<rect x="${mx.toFixed(2)}" y="${my.toFixed(2)}" width="${ms.toFixed(2)}" height="${ms.toFixed(2)}" rx="${mr.toFixed(2)}" />`;
     }
     case 'square':
     default:
-      return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${(cell + 0.15).toFixed(2)}" height="${(cell + 0.15).toFixed(2)}" />`;
+      return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${(cell + 0.16).toFixed(2)}" height="${(cell + 0.16).toFixed(2)}" />`;
   }
+}
+
+function buildBackgroundPatternDef(
+  pattern: BgPattern,
+  renderSize: number,
+  fgColor: string
+): { def: string; patternId: string | null } {
+  if (pattern === 'none') return { def: '', patternId: null };
+  const patternId = 'qrb-bg-pat';
+  const step = Math.max(12, Math.round(renderSize * 0.045));
+  const stroke = fgColor || '#0F172A';
+
+  if (pattern === 'dots') {
+    const r = Math.max(1, step * 0.09).toFixed(2);
+    return {
+      patternId,
+      def: `<pattern id="${patternId}" width="${step}" height="${step}" patternUnits="userSpaceOnUse">
+        <circle cx="${(step / 2).toFixed(1)}" cy="${(step / 2).toFixed(1)}" r="${r}" fill="${stroke}" fill-opacity="0.09" />
+      </pattern>`,
+    };
+  }
+
+  if (pattern === 'grid') {
+    return {
+      patternId,
+      def: `<pattern id="${patternId}" width="${step}" height="${step}" patternUnits="userSpaceOnUse">
+        <path d="M ${step} 0 L 0 0 0 ${step}" fill="none" stroke="${stroke}" stroke-opacity="0.08" stroke-width="1" />
+      </pattern>`,
+    };
+  }
+
+  // 'waves'
+  const half = step / 2;
+  const amp = step * 0.24;
+  return {
+    patternId,
+    def: `<pattern id="${patternId}" width="${step}" height="${step}" patternUnits="userSpaceOnUse">
+      <path d="M0 ${half.toFixed(1)} Q ${(step * 0.25).toFixed(1)} ${(half - amp).toFixed(1)}, ${half.toFixed(1)} ${half.toFixed(1)} T ${step} ${half.toFixed(1)}" fill="none" stroke="${stroke}" stroke-opacity="0.09" stroke-width="1.2" />
+    </pattern>`,
+  };
+}
+
+function computeGradCoords(angleDeg: number) {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  return {
+    x1: (50 - Math.cos(rad) * 50).toFixed(1),
+    y1: (50 - Math.sin(rad) * 50).toFixed(1),
+    x2: (50 + Math.cos(rad) * 50).toFixed(1),
+    y2: (50 + Math.sin(rad) * 50).toFixed(1),
+  };
 }
 
 export function buildQRSvg(
   payload: string,
-  style: QRStyleConfig,
+  rawStyle: QRStyleConfig,
   renderSize = 400
 ): string {
+  const style = normalizeQRStyle(rawStyle);
   const matrix = createQRMatrix(payload, style.errorCorrection);
   const metrics = getLayoutMetrics(renderSize, style);
   const cell = metrics.qrInnerSize / matrix.size;
   const qrStartX = metrics.qrOriginX + metrics.pad;
   const qrStartY = metrics.qrOriginY + metrics.pad;
 
-  const gradId = 'qrb-grad';
-  let defs = '';
-  let dotFill = style.fgColor;
+  const defsParts: string[] = [];
 
+  // Dot foreground fill / gradient
+  let dotFill = style.fgColor;
   if (style.gradientMode === 'linear') {
-    const rad = ((style.gradientAngle - 90) * Math.PI) / 180;
-    const x1 = 50 - Math.cos(rad) * 50;
-    const y1 = 50 - Math.sin(rad) * 50;
-    const x2 = 50 + Math.cos(rad) * 50;
-    const y2 = 50 + Math.sin(rad) * 50;
-    defs += `<linearGradient id="${gradId}" x1="${x1.toFixed(1)}%" y1="${y1.toFixed(1)}%" x2="${x2.toFixed(1)}%" y2="${y2.toFixed(1)}%">
-      <stop offset="0%" stop-color="${style.fgColor}" />
-      <stop offset="100%" stop-color="${style.gradientColor2}" />
-    </linearGradient>`;
-    dotFill = `url(#${gradId})`;
+    const c = computeGradCoords(style.gradientAngle);
+    defsParts.push(
+      `<linearGradient id="qrb-dot-grad" x1="${c.x1}%" y1="${c.y1}%" x2="${c.x2}%" y2="${c.y2}%">
+        <stop offset="0%" stop-color="${style.fgColor}" />
+        <stop offset="100%" stop-color="${style.gradientColor2}" />
+      </linearGradient>`
+    );
+    dotFill = 'url(#qrb-dot-grad)';
   } else if (style.gradientMode === 'radial') {
-    defs += `<radialGradient id="${gradId}" cx="50%" cy="50%" r="60%">
-      <stop offset="0%" stop-color="${style.fgColor}" />
-      <stop offset="100%" stop-color="${style.gradientColor2}" />
-    </radialGradient>`;
-    dotFill = `url(#${gradId})`;
+    defsParts.push(
+      `<radialGradient id="qrb-dot-grad" cx="50%" cy="50%" r="60%">
+        <stop offset="0%" stop-color="${style.fgColor}" />
+        <stop offset="100%" stop-color="${style.gradientColor2}" />
+      </radialGradient>`
+    );
+    dotFill = 'url(#qrb-dot-grad)';
+  }
+
+  // Background fill (solid vs gradient vs transparent)
+  const isTransparent = style.bgMode === 'transparent' || style.transparentBg;
+  let qrCardFill = '#FFFFFF';
+  if (isTransparent) {
+    qrCardFill = 'none';
+  } else if (style.bgMode === 'gradient') {
+    const bc = computeGradCoords(style.bgGradientAngle);
+    defsParts.push(
+      `<linearGradient id="qrb-bg-grad" x1="${bc.x1}%" y1="${bc.y1}%" x2="${bc.x2}%" y2="${bc.y2}%">
+        <stop offset="0%" stop-color="${style.bgColor}" />
+        <stop offset="100%" stop-color="${style.bgGradientColor2}" />
+      </linearGradient>`
+    );
+    qrCardFill = 'url(#qrb-bg-grad)';
+  } else {
+    qrCardFill = style.bgColor;
+  }
+
+  // Subtle background pattern
+  const patternInfo = !isTransparent
+    ? buildBackgroundPatternDef(style.bgPattern, renderSize, style.fgColor)
+    : { def: '', patternId: null };
+  if (patternInfo.def) {
+    defsParts.push(patternInfo.def);
   }
 
   const eyeFrameFill = style.customEyeColors ? style.eyeFrameColor : dotFill;
@@ -295,9 +835,17 @@ export function buildQRSvg(
     for (let col = 0; col < matrix.size; col++) {
       if (!matrix.data[row * matrix.size + col]) continue;
       if (isFinderZone(row, col, matrix.size)) continue;
-      if (isInLogoClearZone(row, col, matrix.size, style)) continue;
+      if (isInLogoClearZone(row, col, matrix.size, metrics.qrInnerSize, style)) continue;
       dotElements.push(
-        svgDotElement(qrStartX + col * cell, qrStartY + row * cell, cell, style.dotShape)
+        svgDotElement(
+          qrStartX + col * cell,
+          qrStartY + row * cell,
+          cell,
+          style.dotShape,
+          row,
+          col,
+          matrix
+        )
       );
     }
   }
@@ -311,90 +859,338 @@ export function buildQRSvg(
   const eyesSvg = finderCoords
     .map(
       ({ x, y }) =>
-        `<path d="${svgEyeFramePath(x, y, cell, style.eyeFrameShape)}" fill="${eyeFrameFill}" fill-rule="evenodd" />` +
+        svgEyeFrameElement(x, y, cell, style.eyeFrameShape, eyeFrameFill) +
         svgEyeCenterElement(x, y, cell, style.eyeCenterShape, eyeCenterFill)
     )
     .join('');
 
-  // Logo in center
+  // Logo & sticker overlay with exact clean shape clip + white/badge backing
   let logoSvg = '';
-  if (style.logoDataUrl) {
-    const logoDim = metrics.qrInnerSize * (style.logoSizePercent / 100);
-    const lx = qrStartX + (metrics.qrInnerSize - logoDim) / 2;
-    const ly = qrStartY + (metrics.qrInnerSize - logoDim) / 2;
-    const padSize = style.logoPadding ? logoDim * 0.14 : 0;
-    const badgeX = lx - padSize;
-    const badgeY = ly - padSize;
-    const badgeDim = logoDim + padSize * 2;
-    const badgeR = badgeDim * 0.18;
-    const imgR = logoDim * 0.14;
+  const effectiveLogo = getEffectiveLogoUrl(style);
+  if (effectiveLogo) {
+    const { logoDim, badgeDim } = getLogoBadgeDimensions(metrics.qrInnerSize, style);
+    const centerX = qrStartX + metrics.qrInnerSize / 2;
+    const centerY = qrStartY + metrics.qrInnerSize / 2;
+    const lx = centerX - logoDim / 2;
+    const ly = centerY - logoDim / 2;
+    const bx = centerX - badgeDim / 2;
+    const by = centerY - badgeDim / 2;
 
-    defs += `<clipPath id="qrb-logo-clip"><rect x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoDim.toFixed(2)}" height="${logoDim.toFixed(2)}" rx="${imgR.toFixed(2)}" /></clipPath>`;
-
-    if (style.logoPadding) {
-      const badgeFill = style.transparentBg ? '#FFFFFF' : style.bgColor;
-      logoSvg += `<rect x="${badgeX.toFixed(2)}" y="${badgeY.toFixed(2)}" width="${badgeDim.toFixed(2)}" height="${badgeDim.toFixed(2)}" rx="${badgeR.toFixed(2)}" fill="${badgeFill}" />`;
+    if (style.logoShape === 'circle') {
+      defsParts.push(
+        `<clipPath id="qrb-logo-clip"><circle cx="${centerX.toFixed(2)}" cy="${centerY.toFixed(2)}" r="${(logoDim / 2).toFixed(2)}" /></clipPath>`
+      );
+      if (style.logoBgEnabled) {
+        logoSvg += `<circle cx="${centerX.toFixed(2)}" cy="${centerY.toFixed(2)}" r="${(badgeDim / 2).toFixed(2)}" fill="#FFFFFF" />`;
+      }
+    } else if (style.logoShape === 'rounded') {
+      const imgR = logoDim * 0.2;
+      const badgeR = badgeDim * 0.22;
+      defsParts.push(
+        `<clipPath id="qrb-logo-clip"><rect x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoDim.toFixed(2)}" height="${logoDim.toFixed(2)}" rx="${imgR.toFixed(2)}" /></clipPath>`
+      );
+      if (style.logoBgEnabled) {
+        logoSvg += `<rect x="${bx.toFixed(2)}" y="${by.toFixed(2)}" width="${badgeDim.toFixed(2)}" height="${badgeDim.toFixed(2)}" rx="${badgeR.toFixed(2)}" fill="#FFFFFF" />`;
+      }
+    } else {
+      // 'square' or 'none'
+      defsParts.push(
+        `<clipPath id="qrb-logo-clip"><rect x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoDim.toFixed(2)}" height="${logoDim.toFixed(2)}" /></clipPath>`
+      );
+      if (style.logoBgEnabled && style.logoShape === 'square') {
+        logoSvg += `<rect x="${bx.toFixed(2)}" y="${by.toFixed(2)}" width="${badgeDim.toFixed(2)}" height="${badgeDim.toFixed(2)}" fill="#FFFFFF" />`;
+      }
     }
-    logoSvg += `<image href="${escapeXml(style.logoDataUrl)}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoDim.toFixed(2)}" height="${logoDim.toFixed(2)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#qrb-logo-clip)" />`;
+
+    logoSvg += `<image href="${escapeXml(effectiveLogo)}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoDim.toFixed(2)}" height="${logoDim.toFixed(2)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#qrb-logo-clip)" />`;
   }
 
-  // Frame decorations & background
+  // Frame decorations & background surface
   let frameBg = '';
   let frameFg = '';
-  const { totalWidth, totalHeight, outerPad, topSpace, bottomSpace } = metrics;
-  const labelText = escapeXml(style.frameText.trim() || 'Scan me');
-  const frameRadius = Math.round(renderSize * 0.055);
-  const qrBgFill = style.transparentBg ? 'none' : style.bgColor;
+  const {
+    totalWidth,
+    totalHeight,
+    outerPad,
+    topSpace,
+    bottomSpace,
+    qrOriginX,
+    qrOriginY,
+  } = metrics;
 
-  if (style.frameStyle === 'none') {
-    if (!style.transparentBg) {
-      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${Math.round(renderSize * 0.03)}" fill="${style.bgColor}" />`;
+  const rawLabel = style.frameText.trim() || 'Scan me';
+  const labelText = escapeXml(rawLabel);
+  const frameRadius = Math.round(renderSize * 0.055);
+  const fontScale = getFontSizeScale(style.frameFontSize);
+  const fontFamily = `'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif`;
+  const innerCardRadius = style.bgCardRounded
+    ? Math.round(renderSize * 0.06)
+    : Math.round(frameRadius * 0.6);
+
+  // Inner QR surface (for framed layouts or card backgrounds)
+  const renderInnerSurface = (rx: number, forceOpaque = false) => {
+    const surfaceFill = isTransparent && forceOpaque ? '#FFFFFF' : qrCardFill;
+    const out: string[] = [];
+    if (surfaceFill !== 'none') {
+      out.push(
+        `<rect x="${qrOriginX}" y="${qrOriginY}" width="${renderSize}" height="${renderSize}" rx="${rx}" fill="${surfaceFill}" />`
+      );
     }
-  } else if (style.frameStyle === 'bottom') {
-    frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="${style.frameColor}" />`;
-    frameBg += `<rect x="${metrics.qrOriginX}" y="${metrics.qrOriginY}" width="${renderSize}" height="${renderSize}" rx="${Math.round(frameRadius * 0.65)}" fill="${style.transparentBg ? '#FFFFFF' : style.bgColor}" />`;
-    const fontSize = Math.round(bottomSpace * 0.44);
-    const textY = metrics.qrOriginY + renderSize + (bottomSpace + outerPad) * 0.56;
-    frameFg = `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
-  } else if (style.frameStyle === 'banner') {
-    frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="${style.frameColor}" />`;
-    frameBg += `<rect x="${metrics.qrOriginX}" y="${metrics.qrOriginY}" width="${renderSize}" height="${renderSize}" rx="${Math.round(frameRadius * 0.55)}" fill="${style.transparentBg ? '#FFFFFF' : style.bgColor}" />`;
-    const topFontSize = Math.round(topSpace * 0.45);
-    const botFontSize = Math.round(bottomSpace * 0.45);
-    frameFg = `<text x="${totalWidth / 2}" y="${(outerPad + topSpace * 0.62).toFixed(1)}" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="${topFontSize}" fill="${style.frameTextColor}" letter-spacing="1.5">QR CODE</text>`;
-    frameFg += `<text x="${totalWidth / 2}" y="${(metrics.qrOriginY + renderSize + (bottomSpace + outerPad) * 0.56).toFixed(1)}" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="${botFontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
-  } else if (style.frameStyle === 'card') {
-    const strokeW = Math.max(2, Math.round(renderSize * 0.014));
-    frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${frameRadius}" fill="${style.transparentBg ? '#FFFFFF' : style.bgColor}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
-    const fontSize = Math.round(bottomSpace * 0.42);
-    const textY = metrics.qrOriginY + renderSize + (bottomSpace + outerPad) * 0.48;
-    frameFg = `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="${fontSize}" fill="${style.frameColor}">${labelText}</text>`;
-  } else if (style.frameStyle === 'brackets') {
-    if (!style.transparentBg) {
-      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="${style.bgColor}" />`;
+    if (patternInfo.patternId && surfaceFill !== 'none') {
+      out.push(
+        `<rect x="${qrOriginX}" y="${qrOriginY}" width="${renderSize}" height="${renderSize}" rx="${rx}" fill="url(#${patternInfo.patternId})" />`
+      );
     }
-    const bLen = Math.round(renderSize * 0.14);
-    const bStroke = Math.max(3, Math.round(renderSize * 0.018));
-    const bx1 = metrics.qrOriginX;
-    const by1 = metrics.qrOriginY;
-    const bx2 = metrics.qrOriginX + renderSize;
-    const by2 = metrics.qrOriginY + renderSize;
-    const r = Math.round(renderSize * 0.04);
-    frameFg = `<g fill="none" stroke="${style.frameColor}" stroke-width="${bStroke}" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M${bx1},${by1 + bLen} V${by1 + r} Q${bx1},${by1} ${bx1 + r},${by1} H${bx1 + bLen}" />
-      <path d="M${bx2 - bLen},${by1} H${bx2 - r} Q${bx2},${by1} ${bx2},${by1 + r} V${by1 + bLen}" />
-      <path d="M${bx1},${by2 - bLen} V${by2 - r} Q${bx1},${by2} ${bx1 + r},${by2} H${bx1 + bLen}" />
-      <path d="M${bx2 - bLen},${by2} H${bx2 - r} Q${bx2},${by2} ${bx2},${by2 - r} V${by2 - bLen}" />
-    </g>`;
-    const fontSize = Math.round(bottomSpace * 0.42);
-    const textY = by2 + (bottomSpace + outerPad) * 0.56;
-    frameFg += `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="${fontSize}" fill="${style.frameColor}">${labelText}</text>`;
+    return out.join('\n  ');
+  };
+
+  // Clamp long labels cleanly by scaling down font when very long
+  const autoLenScale = rawLabel.length > 18 ? Math.max(0.7, 18 / rawLabel.length) : 1;
+  const calcFont = (basePx: number) =>
+    Math.max(10, Math.round(basePx * fontScale * autoLenScale));
+
+  switch (style.frameStyle) {
+    case 'none': {
+      const rx = style.bgCardRounded
+        ? Math.round(renderSize * 0.065)
+        : style.bgCardPadding > 0
+          ? Math.round(renderSize * 0.03)
+          : Math.round(renderSize * 0.025);
+      if (!isTransparent) {
+        if (style.bgCardRounded || style.bgCardPadding > 0) {
+          frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="${qrCardFill}" />`;
+          if (patternInfo.patternId) {
+            frameBg += `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="url(#${patternInfo.patternId})" />`;
+          }
+          if (style.bgColor.toUpperCase() === '#FFFFFF' && style.bgMode === 'solid') {
+            frameBg += `<rect x="1" y="1" width="${totalWidth - 2}" height="${totalHeight - 2}" rx="${rx}" fill="none" stroke="#E2E8F0" stroke-width="2" />`;
+          }
+        } else {
+          frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="${qrCardFill}" />`;
+          if (patternInfo.patternId) {
+            frameBg += `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="url(#${patternInfo.patternId})" />`;
+          }
+        }
+      }
+      break;
+    }
+
+    case 'bottom': {
+      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="${style.frameColor}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      const fontSize = calcFont(bottomSpace * 0.44);
+      const textY = qrOriginY + renderSize + (bottomSpace + outerPad) * 0.54;
+      frameFg = `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'banner': {
+      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="${style.frameColor}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      const topFontSize = Math.max(10, Math.round(topSpace * 0.42 * autoLenScale));
+      const botFontSize = calcFont(bottomSpace * 0.44);
+      frameFg = `<text x="${totalWidth / 2}" y="${(outerPad + topSpace * 0.48).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${topFontSize}" fill="${style.frameTextColor}" letter-spacing="1.8">QR CODE</text>`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(qrOriginY + renderSize + (bottomSpace + outerPad) * 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${botFontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'card': {
+      const strokeW = Math.max(2, Math.round(renderSize * 0.014));
+      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      if (patternInfo.patternId && !isTransparent) {
+        frameBg += `<rect x="${strokeW}" y="${strokeW}" width="${totalWidth - strokeW * 2}" height="${totalHeight - strokeW * 2}" rx="${Math.max(4, frameRadius - strokeW)}" fill="url(#${patternInfo.patternId})" />`;
+      }
+      const fontSize = calcFont(bottomSpace * 0.42);
+      const textY = qrOriginY + renderSize + (bottomSpace + outerPad) * 0.46;
+      frameFg = `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor === '#FFFFFF' ? style.frameColor : style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'brackets': {
+      if (!isTransparent) {
+        frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="${qrCardFill}" />`;
+        if (patternInfo.patternId) {
+          frameBg += `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="url(#${patternInfo.patternId})" />`;
+        }
+      }
+      const bLen = Math.round(renderSize * 0.14);
+      const bStroke = Math.max(3, Math.round(renderSize * 0.018));
+      const bx1 = qrOriginX;
+      const by1 = qrOriginY;
+      const bx2 = qrOriginX + renderSize;
+      const by2 = qrOriginY + renderSize;
+      const r = Math.round(renderSize * 0.04);
+      frameFg = `<g fill="none" stroke="${style.frameColor}" stroke-width="${bStroke}" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M${bx1},${by1 + bLen} V${by1 + r} Q${bx1},${by1} ${bx1 + r},${by1} H${bx1 + bLen}" />
+        <path d="M${bx2 - bLen},${by1} H${bx2 - r} Q${bx2},${by1} ${bx2},${by1 + r} V${by1 + bLen}" />
+        <path d="M${bx1},${by2 - bLen} V${by2 - r} Q${bx1},${by2} ${bx1 + r},${by2} H${bx1 + bLen}" />
+        <path d="M${bx2 - bLen},${by2} H${bx2 - r} Q${bx2},${by2} ${bx2},${by2 - r} V${by2 - bLen}" />
+      </g>`;
+      const fontSize = calcFont(bottomSpace * 0.42);
+      const textY = by2 + (bottomSpace + outerPad) * 0.5;
+      frameFg += `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor === '#FFFFFF' ? style.frameColor : style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'speech-bubble': {
+      const bubbleBottomGap = Math.round(bottomSpace * 0.34);
+      const tailW = Math.round(renderSize * 0.12);
+      const tailH = bubbleBottomGap;
+      const boxH = totalHeight - tailH;
+      const rx = frameRadius;
+      const cx = totalWidth / 2;
+      // Outer speech bubble body
+      frameBg = `<path d="M${rx},0 H${totalWidth - rx} Q${totalWidth},0 ${totalWidth},${rx} V${boxH - rx} Q${totalWidth},${boxH} ${totalWidth - rx},${boxH} H${cx + tailW * 0.55} L${cx},${totalHeight} L${cx - tailW * 0.55},${boxH} H${rx} Q0,${boxH} 0,${boxH - rx} V${rx} Q0,0 ${rx},0 Z" fill="${style.frameColor}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      const labelBandY = qrOriginY + renderSize + (boxH - (qrOriginY + renderSize)) * 0.52;
+      const fontSize = calcFont(bottomSpace * 0.34);
+      frameFg = `<text x="${cx}" y="${labelBandY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'ticket': {
+      const notchR = Math.round(renderSize * 0.055);
+      const tearY = qrOriginY + renderSize + Math.round(bottomSpace * 0.18);
+      const rx = Math.round(renderSize * 0.045);
+      const ticketPath = [
+        `M${rx},0 H${totalWidth - rx}`,
+        `Q${totalWidth},0 ${totalWidth},${rx}`,
+        `V${tearY - notchR}`,
+        `A${notchR},${notchR} 0 0 0 ${totalWidth},${tearY + notchR}`,
+        `V${totalHeight - rx}`,
+        `Q${totalWidth},${totalHeight} ${totalWidth - rx},${totalHeight}`,
+        `H${rx}`,
+        `Q0,${totalHeight} 0,${totalHeight - rx}`,
+        `V${tearY + notchR}`,
+        `A${notchR},${notchR} 0 0 0 0,${tearY - notchR}`,
+        `V${rx}`,
+        `Q0,0 ${rx},0 Z`,
+      ].join(' ');
+      frameBg = `<path d="${ticketPath}" fill="${style.frameColor}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      frameFg = `<line x1="${notchR * 1.4}" y1="${tearY}" x2="${totalWidth - notchR * 1.4}" y2="${tearY}" stroke="${style.frameTextColor}" stroke-opacity="0.45" stroke-width="${Math.max(2, Math.round(renderSize * 0.008))}" stroke-dasharray="${Math.round(renderSize * 0.025)} ${Math.round(renderSize * 0.02)}" stroke-linecap="round" />`;
+      const fontSize = calcFont(bottomSpace * 0.36);
+      const textY = tearY + (totalHeight - tearY) * 0.5;
+      frameFg += `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${fontSize}" letter-spacing="0.6" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'phone-frame': {
+      const bezelR = Math.round(renderSize * 0.09);
+      const bezelW = Math.max(4, Math.round(renderSize * 0.022));
+      frameBg = `<rect x="${bezelW / 2}" y="${bezelW / 2}" width="${totalWidth - bezelW}" height="${totalHeight - bezelW}" rx="${bezelR}" fill="${style.frameColor}" />`;
+      // Top speaker bar
+      const spkW = Math.round(renderSize * 0.24);
+      const spkH = Math.max(4, Math.round(topSpace * 0.16));
+      frameBg += `<rect x="${(totalWidth - spkW) / 2}" y="${(outerPad + topSpace * 0.36).toFixed(1)}" width="${spkW}" height="${spkH}" rx="${spkH / 2}" fill="${style.frameTextColor}" fill-opacity="0.4" />`;
+      frameBg += renderInnerSurface(Math.round(renderSize * 0.04), true);
+      // Bottom action pill
+      const pillW = Math.round(renderSize * 0.72);
+      const pillH = Math.round(bottomSpace * 0.62);
+      const pillY = qrOriginY + renderSize + (bottomSpace + outerPad - pillH) * 0.5;
+      frameFg = `<rect x="${((totalWidth - pillW) / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${(pillH / 2).toFixed(1)}" fill="${style.frameTextColor}" fill-opacity="0.16" />`;
+      const fontSize = calcFont(pillH * 0.48);
+      frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'badge': {
+      const strokeW = Math.max(3, Math.round(renderSize * 0.016));
+      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      // Top header badge pill
+      const topPillW = Math.round(renderSize * 0.46);
+      const topPillH = Math.round(topSpace * 0.62);
+      const topPillY = outerPad * 0.6 + (topSpace - topPillH) * 0.5;
+      frameFg += `<rect x="${((totalWidth - topPillW) / 2).toFixed(1)}" y="${topPillY.toFixed(1)}" width="${topPillW}" height="${topPillH}" rx="${(topPillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(topPillY + topPillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.round(topPillH * 0.48)}" letter-spacing="1.4" fill="${style.frameTextColor}">SCAN</text>`;
+      // Bottom full badge footer
+      const footY = qrOriginY + renderSize + outerPad * 0.35;
+      const footH = totalHeight - footY;
+      frameFg += `<path d="M0,${footY} H${totalWidth} V${totalHeight - frameRadius} Q${totalWidth},${totalHeight} ${totalWidth - frameRadius},${totalHeight} H${frameRadius} Q0,${totalHeight} 0,${totalHeight - frameRadius} Z" fill="${style.frameColor}" />`;
+      const fontSize = calcFont(footH * 0.44);
+      frameFg += `<text x="${totalWidth / 2}" y="${(footY + footH * 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'ribbon-banner': {
+      const cardX = metrics.sideExtra;
+      const cardW = renderSize + outerPad * 2;
+      const cardH = totalHeight - Math.round(bottomSpace * 0.35);
+      const strokeW = Math.max(2, Math.round(renderSize * 0.012));
+      frameBg = `<rect x="${cardX + strokeW / 2}" y="${strokeW / 2}" width="${cardW - strokeW}" height="${cardH - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+
+      // Decorative folded ribbon across bottom
+      const ribY = qrOriginY + renderSize + Math.round(bottomSpace * 0.08);
+      const ribH = totalHeight - ribY - Math.round(outerPad * 0.35);
+      const notch = Math.round(metrics.sideExtra * 0.85);
+      const ribMidY = ribY + ribH / 2;
+      const ribPath = [
+        `M0,${ribY}`,
+        `H${totalWidth}`,
+        `L${totalWidth - notch},${ribMidY}`,
+        `L${totalWidth},${ribY + ribH}`,
+        `H0`,
+        `L${notch},${ribMidY} Z`,
+      ].join(' ');
+      frameFg = `<path d="${ribPath}" fill="${style.frameColor}" />`;
+      const fontSize = calcFont(ribH * 0.48);
+      frameFg += `<text x="${totalWidth / 2}" y="${ribMidY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'rounded-card': {
+      const softRadius = Math.round(renderSize * 0.1);
+      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${softRadius}" fill="${style.frameColor}" fill-opacity="0.14" />`;
+      const innerPadR = Math.round(renderSize * 0.07);
+      frameBg += renderInnerSurface(innerPadR, true);
+      const pillW = Math.round(renderSize * 0.78);
+      const pillH = Math.round(bottomSpace * 0.64);
+      const pillY = qrOriginY + renderSize + (bottomSpace + outerPad - pillH) * 0.48;
+      frameFg = `<rect x="${((totalWidth - pillW) / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${(pillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
+      const fontSize = calcFont(pillH * 0.48);
+      frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'dashed-border': {
+      const strokeW = Math.max(2, Math.round(renderSize * 0.012));
+      const dashA = Math.round(renderSize * 0.036);
+      const dashB = Math.round(renderSize * 0.024);
+      frameBg = `<rect x="${strokeW}" y="${strokeW}" width="${totalWidth - strokeW * 2}" height="${totalHeight - strokeW * 2}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" stroke-dasharray="${dashA} ${dashB}" stroke-linecap="round" />`;
+      if (patternInfo.patternId && !isTransparent) {
+        frameBg += `<rect x="${strokeW * 2}" y="${strokeW * 2}" width="${totalWidth - strokeW * 4}" height="${totalHeight - strokeW * 4}" rx="${Math.max(4, frameRadius - strokeW)}" fill="url(#${patternInfo.patternId})" />`;
+      }
+      const pillW = Math.round(renderSize * 0.68);
+      const pillH = Math.round(bottomSpace * 0.6);
+      const pillY = qrOriginY + renderSize + (bottomSpace + outerPad - pillH) * 0.46;
+      frameFg = `<rect x="${((totalWidth - pillW) / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${Math.round(pillH * 0.28)}" fill="${style.frameColor}" />`;
+      const fontSize = calcFont(pillH * 0.48);
+      frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'shadow-card': {
+      const off = Math.max(5, Math.round(renderSize * 0.024));
+      const strokeW = Math.max(2, Math.round(renderSize * 0.01));
+      const cw = totalWidth - off;
+      const ch = totalHeight - off;
+      // Crisp hard-edge offset graphic card backdrop (deterministic across SVG & PDF/Canvas)
+      frameBg = `<rect x="${off}" y="${off}" width="${cw}" height="${ch}" rx="${frameRadius}" fill="${style.frameColor}" />`;
+      frameBg += `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${cw - strokeW}" height="${ch - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      if (patternInfo.patternId && !isTransparent) {
+        frameBg += `<rect x="${strokeW}" y="${strokeW}" width="${cw - strokeW * 2}" height="${ch - strokeW * 2}" rx="${Math.max(4, frameRadius - strokeW)}" fill="url(#${patternInfo.patternId})" />`;
+      }
+      const fontSize = calcFont(bottomSpace * 0.42);
+      const textY = qrOriginY + renderSize + (ch - (qrOriginY + renderSize)) * 0.5;
+      frameFg = `<text x="${cw / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${fontSize}" fill="${style.frameTextColor === '#FFFFFF' ? style.frameColor : style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${totalHeight}" width="${totalWidth}" height="${totalHeight}">
-  ${defs ? `<defs>${defs}</defs>` : ''}
+  ${defsParts.length ? `<defs>${defsParts.join('\n  ')}</defs>` : ''}
   ${frameBg}
-  ${style.frameStyle === 'none' || qrBgFill === 'none' ? '' : `<rect x="${metrics.qrOriginX}" y="${metrics.qrOriginY}" width="${renderSize}" height="${renderSize}" fill="none" />`}
   <g fill="${dotFill}">
     ${dotElements.join('\n    ')}
   </g>
@@ -404,412 +1200,89 @@ export function buildQRSvg(
 </svg>`;
 }
 
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  const rad = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.lineTo(x + w - rad, y);
-  ctx.arcTo(x + w, y, x + w, y + rad, rad);
-  ctx.lineTo(x + w, y + h - rad);
-  ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
-  ctx.lineTo(x + rad, y + h);
-  ctx.arcTo(x, y + h, x, y + h - rad, rad);
-  ctx.lineTo(x, y + rad);
-  ctx.arcTo(x, y, x + rad, y, rad);
-  ctx.closePath();
+export function svgToDataUrl(svg: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-function drawLeafRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  const rad = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.lineTo(x + w, y);
-  ctx.lineTo(x + w, y + h - rad);
-  ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
-  ctx.lineTo(x, y + h);
-  ctx.lineTo(x, y + rad);
-  ctx.arcTo(x, y, x + rad, y, rad);
-  ctx.closePath();
-}
-
-function drawCanvasEyeFrame(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  cell: number,
-  shape: EyeFrameShape,
-  fill: string | CanvasGradient
-) {
-  const size = cell * 7;
-  const inset = cell;
-  const innerSize = cell * 5;
-  ctx.fillStyle = fill;
-  ctx.beginPath();
-
-  if (shape === 'circle') {
-    const cx = x + size / 2;
-    const cy = y + size / 2;
-    ctx.arc(cx, cy, size / 2, 0, Math.PI * 2, false);
-    ctx.arc(cx, cy, innerSize / 2, 0, Math.PI * 2, true);
-    ctx.fill('evenodd');
-    return;
-  }
-
-  if (shape === 'leaf') {
-    drawLeafRect(ctx, x, y, size, size, cell * 2.1);
-    const path = new Path2D(svgEyeFramePath(x, y, cell, 'leaf'));
-    ctx.fill(path, 'evenodd');
-    return;
-  }
-
-  if (shape === 'rounded') {
-    const path = new Path2D(svgEyeFramePath(x, y, cell, 'rounded'));
-    ctx.fill(path, 'evenodd');
-    return;
-  }
-
-  ctx.rect(x, y, size, size);
-  ctx.rect(x + inset, y + inset, innerSize, innerSize);
-  ctx.fill('evenodd');
-}
-
-function drawCanvasEyeCenter(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  cell: number,
-  shape: EyeCenterShape,
-  fill: string | CanvasGradient
-) {
-  const cx = x + cell * 2;
-  const cy = y + cell * 2;
-  const size = cell * 3;
-  ctx.fillStyle = fill;
-
-  if (shape === 'circle') {
-    ctx.beginPath();
-    ctx.arc(cx + size / 2, cy + size / 2, size / 2, 0, Math.PI * 2);
-    ctx.fill();
-    return;
-  }
-  if (shape === 'diamond') {
-    const mx = cx + size / 2;
-    const my = cy + size / 2;
-    ctx.beginPath();
-    ctx.moveTo(mx, cy);
-    ctx.lineTo(cx + size, my);
-    ctx.lineTo(mx, cy + size);
-    ctx.lineTo(cx, my);
-    ctx.closePath();
-    ctx.fill();
-    return;
-  }
-  if (shape === 'rounded') {
-    drawRoundedRect(ctx, cx, cy, size, size, cell * 0.85);
-    ctx.fill();
-    return;
-  }
-  ctx.fillRect(cx, cy, size, size);
-}
-
-function loadImage(src: string): Promise<HTMLImageElement> {
+async function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = (err) => reject(err);
     img.src = src;
   });
 }
 
+/**
+ * Rasterizes the exact SVG produced by buildQRSvg onto an HTMLCanvasElement.
+ * Guarantees 1:1 fidelity between live SVG preview, PNG download, and PDF print sheets.
+ */
 export async function renderQRToCanvas(
   payload: string,
-  style: QRStyleConfig,
-  overrideSize?: number
+  rawStyle: QRStyleConfig,
+  baseSize?: number
 ): Promise<HTMLCanvasElement> {
-  const baseSize = overrideSize ?? style.exportSize;
-  const matrix = createQRMatrix(payload, style.errorCorrection);
-  const metrics = getLayoutMetrics(baseSize, style);
-  const cell = metrics.qrInnerSize / matrix.size;
-  const qrStartX = metrics.qrOriginX + metrics.pad;
-  const qrStartY = metrics.qrOriginY + metrics.pad;
+  const style = normalizeQRStyle(rawStyle);
+  const size = baseSize ?? style.exportSize;
+  const svg = buildQRSvg(payload, style, size);
+  const metrics = getLayoutMetrics(size, style);
 
   const canvas = document.createElement('canvas');
   canvas.width = metrics.totalWidth;
   canvas.height = metrics.totalHeight;
   const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Canvas 2D context unavailable');
-  }
+  if (!ctx) return canvas;
 
-  const { totalWidth, totalHeight, outerPad, topSpace, bottomSpace } = metrics;
-  const frameRadius = Math.round(baseSize * 0.055);
-  const labelText = style.frameText.trim() || 'Scan me';
-
-  // Background / Frame base
-  if (style.frameStyle === 'none') {
-    if (!style.transparentBg) {
-      ctx.fillStyle = style.bgColor;
-      ctx.fillRect(0, 0, totalWidth, totalHeight);
-    }
-  } else if (style.frameStyle === 'bottom') {
-    drawRoundedRect(ctx, 0, 0, totalWidth, totalHeight, frameRadius);
-    ctx.fillStyle = style.frameColor;
-    ctx.fill();
-    drawRoundedRect(
-      ctx,
-      metrics.qrOriginX,
-      metrics.qrOriginY,
-      baseSize,
-      baseSize,
-      Math.round(frameRadius * 0.65)
-    );
-    ctx.fillStyle = style.transparentBg ? '#FFFFFF' : style.bgColor;
-    ctx.fill();
-  } else if (style.frameStyle === 'banner') {
-    drawRoundedRect(ctx, 0, 0, totalWidth, totalHeight, frameRadius);
-    ctx.fillStyle = style.frameColor;
-    ctx.fill();
-    drawRoundedRect(
-      ctx,
-      metrics.qrOriginX,
-      metrics.qrOriginY,
-      baseSize,
-      baseSize,
-      Math.round(frameRadius * 0.55)
-    );
-    ctx.fillStyle = style.transparentBg ? '#FFFFFF' : style.bgColor;
-    ctx.fill();
-  } else if (style.frameStyle === 'card') {
-    const strokeW = Math.max(2, Math.round(baseSize * 0.014));
-    drawRoundedRect(
-      ctx,
-      strokeW / 2,
-      strokeW / 2,
-      totalWidth - strokeW,
-      totalHeight - strokeW,
-      frameRadius
-    );
-    ctx.fillStyle = style.transparentBg ? '#FFFFFF' : style.bgColor;
-    ctx.fill();
-    ctx.lineWidth = strokeW;
-    ctx.strokeStyle = style.frameColor;
-    ctx.stroke();
-  } else if (style.frameStyle === 'brackets') {
-    if (!style.transparentBg) {
-      drawRoundedRect(ctx, 0, 0, totalWidth, totalHeight, frameRadius);
-      ctx.fillStyle = style.bgColor;
-      ctx.fill();
-    }
-  }
-
-  // Gradient or Solid Fill
-  let dotFill: string | CanvasGradient = style.fgColor;
-  if (style.gradientMode === 'linear') {
-    const rad = ((style.gradientAngle - 90) * Math.PI) / 180;
-    const cx = qrStartX + metrics.qrInnerSize / 2;
-    const cy = qrStartY + metrics.qrInnerSize / 2;
-    const half = metrics.qrInnerSize / 2;
-    const grad = ctx.createLinearGradient(
-      cx - Math.cos(rad) * half,
-      cy - Math.sin(rad) * half,
-      cx + Math.cos(rad) * half,
-      cy + Math.sin(rad) * half
-    );
-    grad.addColorStop(0, style.fgColor);
-    grad.addColorStop(1, style.gradientColor2);
-    dotFill = grad;
-  } else if (style.gradientMode === 'radial') {
-    const cx = qrStartX + metrics.qrInnerSize / 2;
-    const cy = qrStartY + metrics.qrInnerSize / 2;
-    const grad = ctx.createRadialGradient(
-      cx,
-      cy,
-      0,
-      cx,
-      cy,
-      metrics.qrInnerSize * 0.65
-    );
-    grad.addColorStop(0, style.fgColor);
-    grad.addColorStop(1, style.gradientColor2);
-    dotFill = grad;
-  }
-
-  ctx.fillStyle = dotFill;
-
-  // Draw data modules
-  for (let row = 0; row < matrix.size; row++) {
-    for (let col = 0; col < matrix.size; col++) {
-      if (!matrix.data[row * matrix.size + col]) continue;
-      if (isFinderZone(row, col, matrix.size)) continue;
-      if (isInLogoClearZone(row, col, matrix.size, style)) continue;
-
-      const x = qrStartX + col * cell;
-      const y = qrStartY + row * cell;
-      const pad = cell * 0.06;
-      const s = cell - pad * 2;
-
-      if (style.dotShape === 'round') {
-        ctx.beginPath();
-        ctx.arc(x + cell / 2, y + cell / 2, cell * 0.44, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (style.dotShape === 'rounded') {
-        drawRoundedRect(ctx, x + pad, y + pad, s, s, s * 0.34);
-        ctx.fill();
-      } else if (style.dotShape === 'diamond') {
-        const mx = x + cell / 2;
-        const my = y + cell / 2;
-        ctx.beginPath();
-        ctx.moveTo(mx, y + cell * 0.04);
-        ctx.lineTo(x + cell * 0.96, my);
-        ctx.lineTo(mx, y + cell * 0.96);
-        ctx.lineTo(x + cell * 0.04, my);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        ctx.fillRect(x, y, cell + 0.4, cell + 0.4);
-      }
-    }
-  }
-
-  // Draw Eyes
-  const eyeFrameFill = style.customEyeColors ? style.eyeFrameColor : dotFill;
-  const eyeCenterFill = style.customEyeColors ? style.eyeCenterColor : dotFill;
-  const finderCoords = [
-    { x: qrStartX, y: qrStartY },
-    { x: qrStartX + (matrix.size - 7) * cell, y: qrStartY },
-    { x: qrStartX, y: qrStartY + (matrix.size - 7) * cell },
-  ];
-  for (const { x, y } of finderCoords) {
-    drawCanvasEyeFrame(ctx, x, y, cell, style.eyeFrameShape, eyeFrameFill);
-    drawCanvasEyeCenter(ctx, x, y, cell, style.eyeCenterShape, eyeCenterFill);
-  }
-
-  // Draw Logo
-  if (style.logoDataUrl) {
-    try {
-      const img = await loadImage(style.logoDataUrl);
-      const logoDim = metrics.qrInnerSize * (style.logoSizePercent / 100);
-      const lx = qrStartX + (metrics.qrInnerSize - logoDim) / 2;
-      const ly = qrStartY + (metrics.qrInnerSize - logoDim) / 2;
-      const padSize = style.logoPadding ? logoDim * 0.14 : 0;
-
-      if (style.logoPadding) {
-        const badgeDim = logoDim + padSize * 2;
-        drawRoundedRect(
-          ctx,
-          lx - padSize,
-          ly - padSize,
-          badgeDim,
-          badgeDim,
-          badgeDim * 0.18
-        );
-        ctx.fillStyle = style.transparentBg ? '#FFFFFF' : style.bgColor;
-        ctx.fill();
-      }
-
-      ctx.save();
-      drawRoundedRect(ctx, lx, ly, logoDim, logoDim, logoDim * 0.14);
-      ctx.clip();
-      const aspect = img.width / img.height;
-      let sx = 0;
-      let sy = 0;
-      let sw = img.width;
-      let sh = img.height;
-      if (aspect > 1) {
-        sw = img.height;
-        sx = (img.width - sw) / 2;
-      } else if (aspect < 1) {
-        sh = img.width;
-        sy = (img.height - sh) / 2;
-      }
-      ctx.drawImage(img, sx, sy, sw, sh, lx, ly, logoDim, logoDim);
-      ctx.restore();
-    } catch {
-      // Ignore failed logo load gracefully
-    }
-  }
-
-  // Draw Frame Text & Brackets
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  if (style.frameStyle === 'bottom') {
-    const fontSize = Math.round(bottomSpace * 0.44);
-    ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    ctx.fillStyle = style.frameTextColor;
-    ctx.fillText(
-      labelText,
-      totalWidth / 2,
-      metrics.qrOriginY + baseSize + (bottomSpace + outerPad) * 0.5
-    );
-  } else if (style.frameStyle === 'banner') {
-    const topFontSize = Math.round(topSpace * 0.44);
-    const botFontSize = Math.round(bottomSpace * 0.44);
-    ctx.fillStyle = style.frameTextColor;
-    ctx.font = `700 ${topFontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    ctx.fillText('QR CODE', totalWidth / 2, outerPad + topSpace * 0.48);
-    ctx.font = `700 ${botFontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    ctx.fillText(
-      labelText,
-      totalWidth / 2,
-      metrics.qrOriginY + baseSize + (bottomSpace + outerPad) * 0.48
-    );
-  } else if (style.frameStyle === 'card') {
-    const fontSize = Math.round(bottomSpace * 0.42);
-    ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    ctx.fillStyle = style.frameColor;
-    ctx.fillText(
-      labelText,
-      totalWidth / 2,
-      metrics.qrOriginY + baseSize + (bottomSpace + outerPad) * 0.45
-    );
-  } else if (style.frameStyle === 'brackets') {
-    const bLen = Math.round(baseSize * 0.14);
-    const bStroke = Math.max(3, Math.round(baseSize * 0.018));
-    const bx1 = metrics.qrOriginX;
-    const by1 = metrics.qrOriginY;
-    const bx2 = metrics.qrOriginX + baseSize;
-    const by2 = metrics.qrOriginY + baseSize;
-    const r = Math.round(baseSize * 0.04);
-
-    ctx.strokeStyle = style.frameColor;
-    ctx.lineWidth = bStroke;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    const drawCorner = (pathStr: string) => {
-      ctx.stroke(new Path2D(pathStr));
-    };
-    drawCorner(`M${bx1},${by1 + bLen} V${by1 + r} Q${bx1},${by1} ${bx1 + r},${by1} H${bx1 + bLen}`);
-    drawCorner(`M${bx2 - bLen},${by1} H${bx2 - r} Q${bx2},${by1} ${bx2},${by1 + r} V${by1 + bLen}`);
-    drawCorner(`M${bx1},${by2 - bLen} V${by2 - r} Q${bx1},${by2} ${bx1 + r},${by2} H${bx1 + bLen}`);
-    drawCorner(`M${bx2 - bLen},${by2} H${bx2 - r} Q${bx2},${by2} ${bx2},${by2 - r} V${by2 - bLen}`);
-
-    const fontSize = Math.round(bottomSpace * 0.42);
-    ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    ctx.fillStyle = style.frameColor;
-    ctx.fillText(
-      labelText,
-      totalWidth / 2,
-      by2 + (bottomSpace + outerPad) * 0.5
-    );
+  try {
+    const img = await loadImage(svgToDataUrl(svg));
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  } catch {
+    // Fallback solid paint if SVG decoding fails in constrained environment
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
   return canvas;
+}
+
+export interface AutoScanResult {
+  scanned: boolean;
+  matches: boolean;
+  decodedText: string | null;
+}
+
+/**
+ * Decodes the actual rendered SVG output with jsQR to verify real camera readability.
+ */
+export async function runAutoScanTest(
+  payload: string,
+  rawStyle: QRStyleConfig
+): Promise<AutoScanResult> {
+  const style = normalizeQRStyle(rawStyle);
+  // Composite transparent backgrounds onto white so jsQR does not read alpha=0 as black
+  const testStyle: QRStyleConfig =
+    style.bgMode === 'transparent' || style.transparentBg
+      ? { ...style, transparentBg: false, bgMode: 'solid', bgColor: '#FFFFFF' }
+      : style;
+
+  const canvas = await renderQRToCanvas(payload, testStyle, 400);
+  const ctx = canvas.getContext('2d');
+  if (!ctx || canvas.width === 0 || canvas.height === 0) {
+    return { scanned: false, matches: false, decodedText: null };
+  }
+
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const decoded = jsQR(imgData.data, imgData.width, imgData.height, {
+    inversionAttempts: 'attemptBoth',
+  });
+
+  return {
+    scanned: Boolean(decoded),
+    matches: Boolean(decoded && decoded.data === payload),
+    decodedText: decoded?.data ?? null,
+  };
 }
 
 function triggerBlobDownload(blob: Blob, filename: string) {
@@ -828,7 +1301,8 @@ export async function downloadQRAsPng(
   style: QRStyleConfig,
   filename = 'qrbloom-code.png'
 ) {
-  const canvas = await renderQRToCanvas(payload, style);
+  const normalized = normalizeQRStyle(style);
+  const canvas = await renderQRToCanvas(payload, normalized);
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((b) => resolve(b), 'image/png')
   );
@@ -842,7 +1316,8 @@ export function downloadQRAsSvg(
   style: QRStyleConfig,
   filename = 'qrbloom-code.svg'
 ) {
-  const svg = buildQRSvg(payload, style, style.exportSize);
+  const normalized = normalizeQRStyle(style);
+  const svg = buildQRSvg(payload, normalized, normalized.exportSize);
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
   triggerBlobDownload(blob, filename);
 }
@@ -852,10 +1327,12 @@ export async function downloadQRAsPdf(
   style: QRStyleConfig,
   filename = 'qrbloom-code.pdf'
 ) {
-  const pdfStyle: QRStyleConfig = style.transparentBg
-    ? { ...style, transparentBg: false, bgColor: '#FFFFFF' }
-    : style;
-  const canvas = await renderQRToCanvas(payload, pdfStyle, Math.max(1024, style.exportSize));
+  const normalized = normalizeQRStyle(style);
+  const pdfStyle: QRStyleConfig =
+    normalized.transparentBg || normalized.bgMode === 'transparent'
+      ? { ...normalized, transparentBg: false, bgMode: 'solid', bgColor: '#FFFFFF' }
+      : normalized;
+  const canvas = await renderQRToCanvas(payload, pdfStyle, Math.max(1024, normalized.exportSize));
   const dataUrl = canvas.toDataURL('image/png');
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({

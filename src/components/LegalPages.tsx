@@ -1,4 +1,6 @@
-export function PrivacyPolicyPage() {
+import { Link } from 'react-router-dom';
+
+export function PrivacyPolicyPage({ supportEmail = 'support@qrbloom.app' }: { supportEmail?: string }) {
   return (
     <div className="py-12 sm:py-16">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -7,44 +9,275 @@ export function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Last updated: December 9, 2026
+            Last updated: December 12, 2026 · Website: https://qrbloom.online
           </p>
         </div>
 
         <div className="space-y-6 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              1. Zero Server Storage of QR Content
+              1. Browser-Only QR Generation &amp; Zero Server Storage
             </h2>
             <p>
-              QRBloom is engineered so that all QR code generation, barcode encoding, customization, center logo processing, PDF creation, ZIP bundling, and QR image decoding happen inside your web browser. We do not log, collect, or store the URLs, WiFi passwords, contact details, payment links, or uploaded files you encode.
+              QRBloom is engineered so that every QR code and barcode creation workflow—including matrix encoding, color gradients, uploaded center logo overlays, high-resolution PNG/SVG downloads, A4 PDF layout generation, CSV bulk ZIP packaging, and uploaded QR image decoding—runs strictly locally inside your web browser. We do not transmit, log, store, or inspect the URLs, WiFi credentials, vCard contacts, WhatsApp numbers, UPI Virtual Payment Addresses, or image files you enter into our tools on our servers.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              2. Browser-Local Preferences &amp; History
+              2. Browser-Local Preferences &amp; Saved Styles
             </h2>
             <p>
-              Your theme preference, selected language, and up to 20 recent QR history entries are saved in your browser&apos;s localStorage so only you can view, reopen, or delete them. Regular visitors never need an account or login.
+              Your light/dark theme preference, selected interface language, saved QR style presets, and up to 20 recent QR history entries are stored only in your browser&apos;s localStorage. Only you can access, export, or clear that data directly from your device. Regular visitors never need to register or sign in to create or download QR codes.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              3. Anonymous Usage Telemetry &amp; Advertising
+              3. Google Analytics 4 (GA4)
             </h2>
             <p>
-              To understand overall site traffic, QRBloom records a privacy-safe anonymous session identifier (without names, IP logs, or encoded QR payloads) along with aggregate QR generation counts, screen category, and interface language. Where enabled, Google AdSense may use cookies or device identifiers in accordance with Google&apos;s Privacy &amp; Terms.
+              QRBloom uses Google Analytics 4 (Measurement ID: G-21ZD47Z89B) to understand aggregate page visits, device categories, and general feature popularity so we can improve site speed and tutorials. Google Analytics collects pseudonymous technical interaction data using cookies or similar browser identifiers in accordance with Google&apos;s Privacy Policy, and does not receive the private contents you encode into QR codes.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              4. Support Correspondence
+              4. Google AdSense, Cookies &amp; Ad Personalization
             </h2>
             <p>
-              If you submit a message through our Contact page or email us at support@qrbloom.app, we use your name and email address solely to review and respond to your inquiry and do not sell or share your contact details with third parties.
+              To keep all QR tools free without login walls, QRBloom participates in Google AdSense. Google and its advertising partners may set or read cookies and use device identifiers to serve relevant ads or measure ad performance based on prior visits to QRBloom or other websites. You can manage personalized advertising preferences anytime through{' '}
+              <a
+                href="https://adssettings.google.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                Google Ads Personalization Settings
+              </a>{' '}
+              or review detailed disclosures on our{' '}
+              <Link
+                to="/cookie-policy"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                QRBloom Cookie Policy page
+              </Link>
+              .
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              5. Support Messages &amp; How to Contact Us
+            </h2>
+            <p>
+              If you choose to reach out via the{' '}
+              <Link
+                to="/contact"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                QRBloom Contact &amp; Privacy Request Form
+              </Link>{' '}
+              or email{' '}
+              <a
+                href={`mailto:${supportEmail}`}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                Privacy Support ({supportEmail})
+              </a>
+              , we use your submitted name, email, and message strictly to review and answer your request. We never sell or rent user email addresses to third parties.
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CookiePolicyPage({ supportEmail = 'support@qrbloom.app' }: { supportEmail?: string }) {
+  return (
+    <div className="py-12 sm:py-16">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-6">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+            Cookie Policy
+          </h1>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Last updated: December 12, 2026 · Website: https://qrbloom.online
+          </p>
+        </div>
+
+        <div className="space-y-6 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              1. What Are Cookies and Browser Storage?
+            </h2>
+            <p>
+              Cookies are small text files stored in your web browser when you visit websites, helping remember preferences and understand aggregate traffic. Modern web apps like QRBloom also use browser-native <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">localStorage</code> so interface settings work cleanly inside your own device without sending extra data over the network.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              2. Browser-Local Storage Used by QRBloom
+            </h2>
+            <p>
+              QRBloom stores functional preferences locally inside your browser so the generator studio remembers how you like to work. None of these local keys are transmitted to ad networks or stored on remote QR servers:
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>Theme selection (light or dark appearance).</li>
+              <li>Selected display language across English, Hindi, Urdu, and Arabic interfaces.</li>
+              <li>Custom saved QR color and dot style presets created via &ldquo;Save my style&rdquo;.</li>
+              <li>Up to 20 recent QR history entries saved strictly on your local browser.</li>
+            </ul>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              3. Google Analytics 4 Cookies
+            </h2>
+            <p>
+              We use Google Analytics 4 to measure overall traffic trends, popular tools, and page performance. Analytics cookies (such as <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">_ga</code>) assign a random anonymous identifier to distinguish aggregate sessions without capturing your personal QR payloads, passwords, or payment IDs.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              4. Google AdSense &amp; Advertising Personalization
+            </h2>
+            <p>
+              QRBloom integrates Google AdSense to help keep our generator, bulk ZIP tool, templates, and guides 100% free. Google and third-party vendors use cookies—including advertising cookies—to display ads based on your prior visits to this site or other sites across the web. Users may opt out of personalized advertising by visiting{' '}
+              <a
+                href="https://www.google.com/settings/ads"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                Google Ad Controls
+              </a>{' '}
+              or consulting regional industry opt-out portals such as{' '}
+              <a
+                href="https://www.aboutads.info/choices/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                YourAdChoices Opt-Out Tool
+              </a>
+              .
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              5. How to Manage or Clear Cookies
+            </h2>
+            <p>
+              You can block, restrict, or delete cookies anytime through your browser privacy settings (Chrome, Safari, Firefox, Edge, or mobile browsers). Note that clearing browser site data will also remove locally saved QR history and custom style presets. If you have questions about cookies on QRBloom, contact{' '}
+              <a
+                href={`mailto:${supportEmail}`}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                Cookie Inquiries ({supportEmail})
+              </a>{' '}
+              or read our{' '}
+              <Link
+                to="/privacy-policy"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                Full Privacy Policy Details
+              </Link>
+              .
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function DisclaimerPage({ supportEmail = 'support@qrbloom.app' }: { supportEmail?: string }) {
+  return (
+    <div className="py-12 sm:py-16">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-6">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+            Website Disclaimer
+          </h1>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Last updated: December 12, 2026 · Website: https://qrbloom.online
+          </p>
+        </div>
+
+        <div className="space-y-6 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              1. General Information &amp; Browser Utility Notice
+            </h2>
+            <p>
+              All QR code generation, customization, bulk CSV packaging, barcode utilities, and editorial guides published on QRBloom (https://qrbloom.online) are provided in good faith for general informational, creative, and utility purposes. While we strive to maintain high accuracy across our educational tutorials in English and Roman Urdu, QRBloom makes no representation or warranty of any kind regarding completeness, reliability, or continuous suitability for specialized industrial workflows.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              2. Static QR Immutability &amp; User Content Responsibility
+            </h2>
+            <p>
+              Because QRBloom encodes data locally as permanent static QR matrices, the content inside an exported PNG, SVG, or PDF cannot be remotely edited after download or printing. You bear sole responsibility for verifying the spelling and validity of every website link, WiFi SSID/password, contact vCard, PayPal handle, cryptocurrency wallet address, or UPI Virtual Payment Address (VPA) before sharing or printing. QRBloom has zero control over destination websites or external payment apps.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              3. Mandatory Testing Before Mass Printing
+            </h2>
+            <p>
+              Custom dot shapes, custom gradients, transparent PNG layers, low contrast combinations, small print dimensions, glossy paper glare, and oversized center logos can affect camera decoding performance. Always test-scan downloaded files across at least two smartphone devices and real payment or camera apps before ordering bulk flyers, packaging boxes, counter standees, or business cards. Consult our{' '}
+              <Link
+                to="/qr-code-size-calculator"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                Print Size Verification Calculator
+              </Link>{' '}
+              for distance sizing recommendations.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              4. Payment Safety, External Links &amp; Advertising
+            </h2>
+            <p>
+              QRBloom does not process financial transactions, verify merchant identity, or act as a payment gateway for UPI, PayPal, or cryptocurrency transfers. Pages on QRBloom contain links to external resources and third-party advertisements (including Google AdSense). We do not monitor or endorse the accuracy, security, or policies of external websites or advertised offers.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              5. Limitation of Liability &amp; Contact
+            </h2>
+            <p>
+              Under no circumstance shall QRBloom or its contributors be held liable for any printing costs, lost business, misdirected payments, or indirect damages arising from your use of generated QR codes or site guides. Review our{' '}
+              <Link
+                to="/terms"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                Full Terms of Service
+              </Link>{' '}
+              or contact{' '}
+              <a
+                href={`mailto:${supportEmail}`}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                Legal Inquiries ({supportEmail})
+              </a>
+              .
             </p>
           </section>
         </div>

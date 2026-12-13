@@ -197,11 +197,18 @@ export function Footer({
                 </>
               )}
               {enableBlog && (
-                <li>
-                  <Link to="/blog" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                    {t.footer.links.blog}
-                  </Link>
-                </li>
+                <>
+                  <li>
+                    <Link to="/blog" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                      {t.footer.links.blog}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/blog?lang=roman-urdu" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                      Roman Urdu Guides
+                    </Link>
+                  </li>
+                </>
               )}
               <li>
                 <Link to="/about" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
@@ -232,8 +239,28 @@ export function Footer({
                 </Link>
               </li>
               <li>
+                <Link to="/cookie-policy" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                  Cookie Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/disclaimer" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                  Website Disclaimer
+                </Link>
+              </li>
+              <li>
                 <Link to="/terms" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
                   Terms and Conditions
+                </Link>
+              </li>
+              <li>
+                <Link to="/site-map" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                  HTML Sitemap
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                  Report a problem / give feedback
                 </Link>
               </li>
               <li>

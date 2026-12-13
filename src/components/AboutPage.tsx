@@ -1,11 +1,16 @@
-import { ShieldCheck, Zap, Sparkles, LockKeyhole, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ShieldCheck, Zap, Sparkles, LockKeyhole, ArrowRight, Mail } from 'lucide-react';
 import { RoutePath } from '../types/qr';
 
 interface AboutPageProps {
   onNavigate: (route: RoutePath) => void;
+  supportEmail?: string;
 }
 
-export function AboutPage({ onNavigate }: AboutPageProps) {
+export function AboutPage({
+  onNavigate,
+  supportEmail = 'support@qrbloom.app',
+}: AboutPageProps) {
   return (
     <div className="py-12 sm:py-16">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
@@ -14,7 +19,10 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             Built to make custom QR codes fast, free, and genuinely private
           </h1>
           <p className="text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-            QRBloom is an independent, browser-first QR code and barcode studio. Whether you are sharing café WiFi, printing event posters, designing product packaging, or accepting UPI payments, you should never have to create an account or pay monthly fees just to keep a static QR code alive.
+            QRBloom is an independent, browser-first QR code and barcode studio designed for small businesses, creators, educators, shops, and everyday users. Whether you are sharing café WiFi, printing wedding invitations, preparing retail packaging, collecting UPI payments, or formatting digital business cards, you should never need an account or an ongoing monthly subscription simply to keep a static QR code working.
+          </p>
+          <p className="text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+            We started QRBloom after seeing countless users get locked out of printed flyers, restaurant menus, and counter posters when &ldquo;free trial&rdquo; dynamic links expired behind surprise paywalls. Our goal is straightforward: give everyone studio-grade customization—rounded dots, custom finder eyes, gradients, transparent PNGs up to 4000px, infinitely scalable SVG vectors, printable A4 PDF sheets, and center logo support—while encoding your real destination directly into permanent ISO/IEC 18004 patterns.
           </p>
         </div>
 
@@ -23,9 +31,9 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Sparkles className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Our Mission</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Why QRBloom Was Built</h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Most online QR tools lock vector exports, logos, or templates behind paywalls—or silently wrap your URLs in tracking redirects that expire after a trial ends. QRBloom encodes your real destination directly into crisp, permanent QR matrices with full design freedom.
+              Many online generators restrict SVG downloads, branding colors, or logo embedding to paid plans, or route every visitor through an intermediary redirect server. QRBloom removes that friction: your real URL, WiFi password, or contact card lives directly inside the code so it never expires and never shows third-party warning interstitials.
             </p>
           </div>
 
@@ -33,9 +41,9 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <LockKeyhole className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Why Local Browser Execution Matters</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">What Makes QRBloom Different</h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Your WiFi passwords, personal phone numbers, vCards, and payment links never leave your device. Every matrix calculation, SVG path, PNG canvas render, PDF document, and ZIP archive is constructed locally in JavaScript.
+              Every matrix calculation, contrast scannability check, SVG path export, PNG render, A4 PDF layout, CSV bulk ZIP batch, and camera/image QR scan executes locally inside your browser. Sensitive WiFi passwords, customer phone numbers, vCards, and payment VPAs stay on your device rather than passing through third-party rendering servers.
             </p>
           </div>
 
@@ -43,9 +51,9 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Zap className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Why It Is Free</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Always Free With Zero Login</h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Because QRBloom does not store user files, host redirect databases, or run heavy backend rendering servers, our operating footprint stays lean—allowing us to keep every shape, gradient, logo, template, barcode, and bulk ZIP tool free for everyone.
+              Because QRBloom avoids heavy backend databases for QR generation and does not host redirect tracking servers, our operating overhead stays minimal. Lightweight advertising helps support ongoing development so all QR formats, custom styling presets, UTM campaign tools, and retail 1D barcodes remain free.
             </p>
           </div>
 
@@ -53,12 +61,37 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Standards Compliant</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Standards Compliant &amp; Accessible</h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Every QR code conforms to ISO/IEC 18004 standards with configurable Reed–Solomon error correction (L, M, Q, H), generous quiet zones, and contrast checks so your printed codes scan on iOS, Android, and dedicated barcode hardware.
+              Generated codes follow strict ISO/IEC 18004 geometry with configurable Reed–Solomon error correction (L, M, Q, H), clean quiet zones, and automatic logo padding—plus step-by-step documentation published in both English and Roman Urdu to help teams everywhere create reliable print materials.
             </p>
           </div>
         </div>
+
+        <section className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-2.5">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <Mail className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <span>Get in Touch With the QRBloom Team</span>
+          </h2>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            Have a feature idea, print question, or bug report? Reach us directly at{' '}
+            <a
+              href={`mailto:${supportEmail}`}
+              className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+            >
+              Write to {supportEmail}
+            </a>{' '}
+            or send a quick note via the{' '}
+            <Link
+              to="/contact"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+            >
+              QRBloom Contact &amp; Feedback Form
+            </Link>
+            .
+          </p>
+        </section>
 
         <div className="p-8 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>

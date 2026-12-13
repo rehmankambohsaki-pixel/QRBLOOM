@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { QR_TEMPLATES, QRTemplateItem } from '../data/templates';
+import { QR_TEMPLATES, QRTemplateItem, TemplateCategory } from '../data/templates';
 import { buildQRPayload, INITIAL_QR_INPUTS } from '../utils/qrPayload';
-import { renderQRToCanvas } from '../utils/qrRenderer';
+import { buildQRSvg, svgToDataUrl } from '../utils/qrRenderer';
 import { TranslationDict } from '../utils/i18n';
 import { AdBanner } from './AdBanner';
 
@@ -12,50 +12,40 @@ interface TemplatesPageProps {
   t: TranslationDict['templatesPage'];
 }
 
-const CATEGORIES = [
+const CATEGORIES: ('All' | TemplateCategory)[] = [
   'All',
   'Business',
-  'Wedding',
   'Restaurant Menu',
+  'Wedding',
+  'Guest WiFi',
+  'Payments',
   'Event',
   'Social Media',
-  'Guest WiFi',
-] as const;
+  'Services',
+  'Lifestyle',
+];
 
 export function TemplatesPage({
   onApplyTemplate,
   adsenseEnabled = true,
   t,
 }: TemplatesPageProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [previews, setPreviews] = useState<Record<string, string>>({});
+  const [selectedCategory, setSelectedCategory] = useState<'All' | TemplateCategory>('All');
 
   const filtered =
     selectedCategory === 'All'
       ? QR_TEMPLATES
       : QR_TEMPLATES.filter((item) => item.category === selectedCategory);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all(
-      QR_TEMPLATES.map(async (tpl) => {
-        const mergedInputs = { ...INITIAL_QR_INPUTS, ...tpl.inputPatch };
-        const payload = buildQRPayload(tpl.qrType, mergedInputs);
-        const canvas = await renderQRToCanvas(payload, tpl.style, 300);
-        return [tpl.id, canvas.toDataURL('image/png')] as const;
-      })
-    ).then((entries) => {
-      if (cancelled) return;
-      const map: Record<string, string> = {};
-      for (const [id, url] of entries) {
-        map[id] = url;
-      }
-      setPreviews(map);
-    });
-
-    return () => {
-      cancelled = true;
-    };
+  const previews = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const tpl of QR_TEMPLATES) {
+      const mergedInputs = { ...INITIAL_QR_INPUTS, ...tpl.inputPatch };
+      const payload = buildQRPayload(tpl.qrType, mergedInputs);
+      const svg = buildQRSvg(payload, tpl.style, 280);
+      map[tpl.id] = svgToDataUrl(svg);
+    }
+    return map;
   }, []);
 
   return (
@@ -71,7 +61,7 @@ export function TemplatesPage({
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-fit">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-fit max-w-full">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
@@ -97,15 +87,11 @@ export function TemplatesPage({
             >
               <div>
                 <div className="p-6 qr-studio-backdrop flex items-center justify-center border-b border-slate-100 dark:border-slate-800 min-h-[240px]">
-                  {previews[tpl.id] ? (
-                    <img
-                      src={previews[tpl.id]}
-                      alt={`${tpl.title} QR template preview`}
-                      className="w-44 h-auto rounded-lg shadow-sm"
-                    />
-                  ) : (
-                    <div className="w-44 h-44 rounded-lg bg-slate-200 dark:bg-slate-800 animate-pulse" />
-                  )}
+                  <img
+                    src={previews[tpl.id]}
+                    alt={`${tpl.title} QR template preview`}
+                    className="w-44 h-auto rounded-lg shadow-sm"
+                  />
                 </div>
 
                 <div className="p-6 space-y-2">

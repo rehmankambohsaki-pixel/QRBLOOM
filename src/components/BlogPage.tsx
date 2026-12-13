@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Globe,
   ListOrdered,
   MessageCircle,
   Send,
@@ -17,6 +18,7 @@ import { BlogIllustrationData } from '../seoData.js';
 import { QRType, RoutePath } from '../types/qr';
 import { TranslationDict } from '../utils/i18n';
 import { AdBanner } from './AdBanner';
+import { NotFoundPage } from './NotFoundPage';
 
 interface BlogPageProps {
   slug: string | null;
@@ -33,6 +35,8 @@ const BLOG_CATEGORIES = [
   'Comparisons',
   'Print & Design',
 ] as const;
+
+type BlogLanguageFilter = 'all' | 'en' | 'ur-Latn';
 
 function renderTextSegments(segments: TextSegment[]) {
   return segments.map((seg, index) => {
@@ -296,6 +300,170 @@ function ArticleIllustration({ illustration }: { illustration: BlogIllustrationD
         </svg>
       )}
 
+      {illustration.type === 'qr-basics' && (
+        <svg
+          viewBox="0 0 640 220"
+          role="img"
+          aria-label={illustration.alt}
+          className="w-full h-auto max-h-56"
+        >
+          <title>{illustration.alt}</title>
+          <rect width="640" height="220" rx="16" fill="#f8fafc" />
+          <rect x="34" y="42" width="176" height="136" rx="14" fill="#ffffff" stroke="#cbd5e1" strokeWidth="2" />
+          <text x="122" y="72" textAnchor="middle" fontSize="12" fontWeight="800" fill="#2563eb">
+            STEP 1: DATA INPUT
+          </text>
+          <rect x="52" y="90" width="140" height="32" rx="8" fill="#eff6ff" stroke="#93c5fd" />
+          <text x="122" y="110" textAnchor="middle" fontSize="11" fontWeight="600" fill="#1e293b">
+            URL · WiFi · WhatsApp
+          </text>
+          <text x="122" y="150" textAnchor="middle" fontSize="11" fill="#64748b">
+            100% Browser Private
+          </text>
+          <path d="M222 110 H268" stroke="#2563eb" strokeWidth="3" strokeDasharray="6 5" />
+          <polygon points="268,103 282,110 268,117" fill="#2563eb" />
+          <rect x="292" y="34" width="144" height="152" rx="14" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
+          <rect x="316" y="48" width="96" height="96" rx="8" fill="#eff6ff" stroke="#cbd5e1" />
+          <rect x="326" y="58" width="22" height="22" rx="4" fill="#0f172a" />
+          <rect x="380" y="58" width="22" height="22" rx="4" fill="#0f172a" />
+          <rect x="326" y="112" width="22" height="22" rx="4" fill="#0f172a" />
+          <rect x="356" y="88" width="18" height="18" rx="3" fill="#10b981" />
+          <text x="364" y="168" textAnchor="middle" fontSize="11" fontWeight="800" fill="#0f172a">
+            STEP 2: CUSTOMIZE
+          </text>
+          <path d="M448 110 H482" stroke="#10b981" strokeWidth="3" strokeDasharray="6 5" />
+          <polygon points="482,103 496,110 482,117" fill="#10b981" />
+          <rect x="504" y="42" width="106" height="136" rx="14" fill="#ecfdf5" stroke="#10b981" strokeWidth="2" />
+          <text x="557" y="74" textAnchor="middle" fontSize="12" fontWeight="800" fill="#065f46">
+            EXPORT
+          </text>
+          <text x="557" y="102" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">
+            PNG 4000px
+          </text>
+          <text x="557" y="126" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">
+            SVG Vector
+          </text>
+          <text x="557" y="150" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">
+            A4 PDF
+          </text>
+        </svg>
+      )}
+
+      {illustration.type === 'wifi-scan' && (
+        <svg
+          viewBox="0 0 640 220"
+          role="img"
+          aria-label={illustration.alt}
+          className="w-full h-auto max-h-56"
+        >
+          <title>{illustration.alt}</title>
+          <rect width="640" height="220" rx="16" fill="#f8fafc" />
+          <rect x="44" y="28" width="164" height="164" rx="14" fill="#ffffff" stroke="#cbd5e1" strokeWidth="2" />
+          <rect x="64" y="46" width="124" height="106" rx="8" fill="#eff6ff" stroke="#2563eb" strokeWidth="2" />
+          <rect x="76" y="58" width="24" height="24" rx="4" fill="#0f172a" />
+          <rect x="152" y="58" width="24" height="24" rx="4" fill="#0f172a" />
+          <rect x="76" y="116" width="24" height="24" rx="4" fill="#0f172a" />
+          <rect x="114" y="88" width="24" height="24" rx="4" fill="#2563eb" />
+          <text x="126" y="175" textAnchor="middle" fontSize="12" fontWeight="800" fill="#1e293b">
+            SCAN FOR WIFI
+          </text>
+          <path d="M236 110 H364" stroke="#2563eb" strokeWidth="3" strokeDasharray="6 6" />
+          <polygon points="364,103 378,110 364,117" fill="#2563eb" />
+          <rect x="396" y="28" width="200" height="164" rx="18" fill="#ffffff" stroke="#10b981" strokeWidth="2" />
+          <text x="496" y="60" textAnchor="middle" fontSize="11" fontWeight="700" fill="#64748b">
+            WPA / WPA2 GUEST WIFI
+          </text>
+          <text x="496" y="88" textAnchor="middle" fontSize="16" fontWeight="800" fill="#0f172a">
+            Cafe_Guest_5G
+          </text>
+          <text x="496" y="110" textAnchor="middle" fontSize="11" fill="#475569">
+            No manual password typing
+          </text>
+          <rect x="428" y="128" width="136" height="36" rx="10" fill="#10b981" />
+          <text x="496" y="151" textAnchor="middle" fontSize="12" fontWeight="700" fill="#ffffff">
+            Join Network in 1 Tap
+          </text>
+        </svg>
+      )}
+
+      {illustration.type === 'whatsapp-chat' && (
+        <svg
+          viewBox="0 0 640 220"
+          role="img"
+          aria-label={illustration.alt}
+          className="w-full h-auto max-h-56"
+        >
+          <title>{illustration.alt}</title>
+          <rect width="640" height="220" rx="16" fill="#f8fafc" />
+          <rect x="44" y="28" width="164" height="164" rx="14" fill="#ffffff" stroke="#10b981" strokeWidth="2" />
+          <rect x="64" y="46" width="124" height="106" rx="8" fill="#ecfdf5" stroke="#10b981" strokeWidth="2" />
+          <rect x="76" y="58" width="24" height="24" rx="4" fill="#0f172a" />
+          <rect x="152" y="58" width="24" height="24" rx="4" fill="#0f172a" />
+          <rect x="76" y="116" width="24" height="24" rx="4" fill="#0f172a" />
+          <circle cx="126" cy="99" r="14" fill="#10b981" />
+          <text x="126" y="103" textAnchor="middle" fontSize="10" fontWeight="800" fill="#ffffff">
+            WA
+          </text>
+          <text x="126" y="175" textAnchor="middle" fontSize="11" fontWeight="800" fill="#065f46">
+            CHAT ON WHATSAPP
+          </text>
+          <path d="M236 110 H352" stroke="#10b981" strokeWidth="3" strokeDasharray="6 6" />
+          <polygon points="352,103 366,110 352,117" fill="#10b981" />
+          <rect x="384" y="26" width="214" height="168" rx="18" fill="#ffffff" stroke="#cbd5e1" strokeWidth="2" />
+          <text x="491" y="56" textAnchor="middle" fontSize="11" fontWeight="800" fill="#047857">
+            PRE-FILLED MESSAGE
+          </text>
+          <rect x="404" y="72" width="174" height="58" rx="10" fill="#ecfdf5" stroke="#a7f3d0" />
+          <text x="491" y="96" textAnchor="middle" fontSize="11" fontWeight="600" fill="#0f172a">
+            &ldquo;Salam, mujhe rates aur
+          </text>
+          <text x="491" y="114" textAnchor="middle" fontSize="11" fontWeight="600" fill="#0f172a">
+            menu details chahiye.&rdquo;
+          </text>
+          <rect x="424" y="144" width="134" height="32" rx="8" fill="#10b981" />
+          <text x="491" y="164" textAnchor="middle" fontSize="12" fontWeight="700" fill="#ffffff">
+            Open Chat Directly
+          </text>
+        </svg>
+      )}
+
+      {illustration.type === 'logo-qr' && (
+        <svg
+          viewBox="0 0 640 220"
+          role="img"
+          aria-label={illustration.alt}
+          className="w-full h-auto max-h-56"
+        >
+          <title>{illustration.alt}</title>
+          <rect width="640" height="220" rx="16" fill="#f8fafc" />
+          <rect x="44" y="28" width="164" height="164" rx="14" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
+          <rect x="64" y="42" width="124" height="124" rx="8" fill="#eff6ff" stroke="#cbd5e1" />
+          <rect x="74" y="52" width="24" height="24" rx="4" fill="#0f172a" />
+          <rect x="154" y="52" width="24" height="24" rx="4" fill="#0f172a" />
+          <rect x="74" y="132" width="24" height="24" rx="4" fill="#0f172a" />
+          <rect x="108" y="86" width="36" height="36" rx="8" fill="#ffffff" stroke="#2563eb" strokeWidth="2" />
+          <text x="126" y="109" textAnchor="middle" fontSize="12" fontWeight="800" fill="#1d4ed8">
+            LOGO
+          </text>
+          <text x="126" y="182" textAnchor="middle" fontSize="11" fontWeight="700" fill="#1e293b">
+            Safe 20% Center Zone
+          </text>
+          <rect x="242" y="34" width="356" height="152" rx="14" fill="#ffffff" stroke="#cbd5e1" strokeWidth="2" />
+          <text x="420" y="64" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0f172a">
+            Brand Logo Safety Rules
+          </text>
+          <text x="420" y="94" textAnchor="middle" fontSize="12" fill="#334155">
+            1. Error Correction Level Q (25%) or H (30%)
+          </text>
+          <text x="420" y="122" textAnchor="middle" fontSize="12" fill="#334155">
+            2. Logo Width Between 16% and 24%
+          </text>
+          <text x="420" y="150" textAnchor="middle" fontSize="12" fill="#047857" fontWeight="700">
+            3. White Clearance Padding Around Logo
+          </text>
+        </svg>
+      )}
+
       <figcaption className="mt-2.5 text-xs text-slate-500 dark:text-slate-400 text-center">
         {illustration.alt}
       </figcaption>
@@ -310,14 +478,47 @@ export function BlogPage({
   adsenseEnabled = true,
   t,
 }: BlogPageProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [category, setCategory] = useState<string>('All');
   const [copiedArticle, setCopiedArticle] = useState(false);
+
+  const langParam = searchParams.get('lang');
+  const languageFilter: BlogLanguageFilter =
+    langParam === 'roman-urdu'
+      ? 'ur-Latn'
+      : langParam === 'english'
+        ? 'en'
+        : 'all';
+
+  const handleLanguageFilterChange = (nextLang: BlogLanguageFilter) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextLang === 'ur-Latn') {
+      nextParams.set('lang', 'roman-urdu');
+    } else if (nextLang === 'en') {
+      nextParams.set('lang', 'english');
+    } else {
+      nextParams.delete('lang');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const activePost: BlogPost | undefined = slug
     ? BLOG_POSTS.find((p) => p.slug === slug)
     : undefined;
 
+  if (slug && !activePost) {
+    return <NotFoundPage onNavigate={onNavigate} />;
+  }
+
   if (activePost) {
+    const isRomanUrdu = activePost.language === 'ur-Latn';
+    const keyTakeawaysHeading = isRomanUrdu ? 'Khaas baatein' : 'Key takeaways';
+    const tocHeading = isRomanUrdu ? 'Mazmoon ki fehrist' : 'Table of contents';
+    const faqHeading = isRomanUrdu
+      ? 'Aksar poochay jane wale sawalat'
+      : 'Frequently asked questions';
+    const relatedHeading = isRomanUrdu ? 'Mutaliq articles' : 'Related articles';
+
     const articleUrl = `https://qrbloom.online/blog/${activePost.slug}`;
     const handleCopyArticleUrl = async () => {
       try {
@@ -337,7 +538,7 @@ export function BlogPage({
       tocItems.push({ id: 'conclusion', label: activePost.conclusion.heading });
     }
     if (activePost.faqs && activePost.faqs.length > 0) {
-      tocItems.push({ id: 'faq', label: 'Frequently asked questions' });
+      tocItems.push({ id: 'faq', label: faqHeading });
     }
 
     const relatedPosts = (activePost.relatedSlugs || [])
@@ -360,10 +561,19 @@ export function BlogPage({
           </button>
 
           <header className="space-y-3 border-b border-slate-200 dark:border-slate-800 pb-6">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
               <span className="font-semibold text-blue-700 dark:text-blue-400">
                 {activePost.category}
               </span>
+              {activePost.languageBadge && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">
+                    <Globe className="w-3 h-3" aria-hidden="true" />
+                    <span>{activePost.languageBadge}</span>
+                  </span>
+                </>
+              )}
               <span aria-hidden="true">·</span>
               <span>By {activePost.author}</span>
               <span aria-hidden="true">·</span>
@@ -391,12 +601,12 @@ export function BlogPage({
 
           {activePost.keyTakeaways && activePost.keyTakeaways.length > 0 && (
             <aside
-              aria-label="Key takeaways"
+              aria-label={keyTakeawaysHeading}
               className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/30 p-5 sm:p-6 space-y-3"
             >
               <h2 className="text-base sm:text-lg font-bold text-emerald-950 dark:text-emerald-200 flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>Key takeaways</span>
+                <span>{keyTakeawaysHeading}</span>
               </h2>
               <ul className="space-y-2 text-sm sm:text-base text-slate-700 dark:text-slate-300">
                 {activePost.keyTakeaways.map((point, idx) => (
@@ -411,12 +621,12 @@ export function BlogPage({
 
           {tocItems.length > 0 && (
             <nav
-              aria-label="Table of contents"
+              aria-label={tocHeading}
               className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-5 space-y-3"
             >
               <div className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <ListOrdered className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <span>Table of contents</span>
+                <span>{tocHeading}</span>
               </div>
               <ol className="list-decimal pl-5 space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
                 {tocItems.map((item) => (
@@ -583,7 +793,7 @@ export function BlogPage({
           {activePost.faqs && activePost.faqs.length > 0 && (
             <section id="faq" className="space-y-4 pt-2 scroll-mt-24">
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-                Frequently asked questions
+                {faqHeading}
               </h2>
               <div className="space-y-3">
                 {activePost.faqs.map((faq, idx) => (
@@ -668,10 +878,10 @@ export function BlogPage({
           </div>
 
           {relatedPosts.length > 0 && (
-            <section aria-label="Related articles" className="pt-2 space-y-4">
+            <section aria-label={relatedHeading} className="pt-2 space-y-4">
               <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                <span>Related articles</span>
+                <span>{relatedHeading}</span>
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {relatedPosts.map((rel) => (
@@ -680,10 +890,18 @@ export function BlogPage({
                     className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-2 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
                   >
                     <div className="space-y-1.5">
-                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <span className="font-semibold text-blue-700 dark:text-blue-400">
                           {rel.category}
                         </span>
+                        {rel.languageBadge && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                              {rel.languageBadge}
+                            </span>
+                          </>
+                        )}
                         <span aria-hidden="true">·</span>
                         <span>{rel.readTime}</span>
                       </div>
@@ -710,10 +928,12 @@ export function BlogPage({
     );
   }
 
-  const filteredPosts =
-    category === 'All'
-      ? BLOG_POSTS
-      : BLOG_POSTS.filter((p) => p.category === category);
+  const filteredPosts = BLOG_POSTS.filter((p) => {
+    const matchesCategory = category === 'All' || p.category === category;
+    const matchesLang =
+      languageFilter === 'all' || (p.language || 'en') === languageFilter;
+    return matchesCategory && matchesLang;
+  });
 
   return (
     <div className="py-10 sm:py-14">
@@ -727,22 +947,54 @@ export function BlogPage({
           </p>
         </div>
 
-        {/* Category Filter */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-fit">
-          {BLOG_CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors cursor-pointer ${
-                category === cat
-                  ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs font-semibold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+        {/* Language + Category Filters */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+          <div
+            role="tablist"
+            aria-label="Filter articles by language"
+            className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-fit"
+          >
+            {(
+              [
+                { id: 'all', label: 'All' },
+                { id: 'en', label: 'English' },
+                { id: 'ur-Latn', label: 'Roman Urdu' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={languageFilter === tab.id}
+                onClick={() => handleLanguageFilterChange(tab.id)}
+                className={`px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  languageFilter === tab.id
+                    ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {tab.id === 'ur-Latn' && <Globe className="w-3.5 h-3.5" aria-hidden="true" />}
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-fit">
+            {BLOG_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors cursor-pointer ${
+                  category === cat
+                    ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Articles Grid */}
@@ -753,10 +1005,18 @@ export function BlogPage({
               className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 flex flex-col justify-between gap-5 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
             >
               <div className="space-y-2.5">
-                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                   <span className="font-semibold text-blue-700 dark:text-blue-400">
                     {post.category}
                   </span>
+                  {post.languageBadge && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">
+                        {post.languageBadge}
+                      </span>
+                    </>
+                  )}
                   <span aria-hidden="true">·</span>
                   <span>{post.readTime}</span>
                   <span aria-hidden="true">·</span>

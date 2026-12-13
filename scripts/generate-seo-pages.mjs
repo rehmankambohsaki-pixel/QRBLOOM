@@ -50,12 +50,22 @@ function renderBlogArticleFallbackHtml(slug) {
   const post = BLOG_SEO_ENTRIES.find((p) => p.slug === slug);
   if (!post) return '';
 
+  const isRomanUrdu = post.language === 'ur-Latn';
+  const keyTakeawaysHeading = isRomanUrdu ? 'Khaas baatein' : 'Key takeaways';
+  const tocHeading = isRomanUrdu ? 'Mazmoon ki fehrist' : 'Table of contents';
+  const faqHeading = isRomanUrdu
+    ? 'Aksar poochay jane wale sawalat'
+    : 'Frequently asked questions';
+  const relatedHeading = isRomanUrdu ? 'Mutaliq articles' : 'Related articles';
+
   const parts = [];
 
   parts.push(
     `<p class="text-xs text-slate-600 dark:text-slate-400">By ${escapeHtml(
       post.author || 'QRBloom Team'
-    )} · Published ${escapeHtml(post.publishedDate)} · Updated ${escapeHtml(
+    )}${
+      post.languageBadge ? ` · ${escapeHtml(post.languageBadge)}` : ''
+    } · Published ${escapeHtml(post.publishedDate)} · Updated ${escapeHtml(
       post.updatedDate || post.publishedDate
     )} · ${escapeHtml(post.readTime)}</p>`
   );
@@ -63,8 +73,8 @@ function renderBlogArticleFallbackHtml(slug) {
   if (Array.isArray(post.keyTakeaways) && post.keyTakeaways.length > 0) {
     const items = post.keyTakeaways.map((k) => `<li>${escapeHtml(k)}</li>`).join('\n');
     parts.push(
-      `<aside aria-label="Key takeaways" class="p-4 border border-slate-200 rounded-xl space-y-2">
-        <h2 class="text-lg font-bold">Key takeaways</h2>
+      `<aside aria-label="${escapeHtml(keyTakeawaysHeading)}" class="p-4 border border-slate-200 rounded-xl space-y-2">
+        <h2 class="text-lg font-bold">${escapeHtml(keyTakeawaysHeading)}</h2>
         <ul class="list-disc pl-5 space-y-1">${items}</ul>
       </aside>`
     );
@@ -78,7 +88,7 @@ function renderBlogArticleFallbackHtml(slug) {
       tocItems.push({ id: 'conclusion', heading: post.conclusion.heading });
     }
     if (Array.isArray(post.faqs) && post.faqs.length > 0) {
-      tocItems.push({ id: 'faq', heading: 'Frequently asked questions' });
+      tocItems.push({ id: 'faq', heading: faqHeading });
     }
 
     if (tocItems.length > 0) {
@@ -91,8 +101,8 @@ function renderBlogArticleFallbackHtml(slug) {
         )
         .join('\n');
       parts.push(
-        `<nav aria-label="Table of contents" class="p-4 border border-slate-200 rounded-xl space-y-2">
-          <h2 class="text-base font-bold">Table of contents</h2>
+        `<nav aria-label="${escapeHtml(tocHeading)}" class="p-4 border border-slate-200 rounded-xl space-y-2">
+          <h2 class="text-base font-bold">${escapeHtml(tocHeading)}</h2>
           <ol class="list-decimal pl-5 space-y-1">${tocList}</ol>
         </nav>`
       );
@@ -192,7 +202,7 @@ function renderBlogArticleFallbackHtml(slug) {
       .join('\n');
     parts.push(
       `<section id="faq" class="space-y-3">
-        <h2 class="text-xl font-bold">Frequently asked questions</h2>
+        <h2 class="text-xl font-bold">${escapeHtml(faqHeading)}</h2>
         ${faqHtml}
       </section>`
     );
@@ -211,8 +221,8 @@ function renderBlogArticleFallbackHtml(slug) {
       .join('\n');
     if (relatedItems) {
       parts.push(
-        `<section aria-label="Related articles" class="space-y-2 pt-2">
-          <h2 class="text-lg font-bold">Related articles</h2>
+        `<section aria-label="${escapeHtml(relatedHeading)}" class="space-y-2 pt-2">
+          <h2 class="text-lg font-bold">${escapeHtml(relatedHeading)}</h2>
           <ul class="list-disc pl-5 space-y-1">${relatedItems}</ul>
         </section>`
       );
@@ -230,14 +240,111 @@ function renderBlogIndexFallbackHtml() {
       <h2 class="text-lg font-bold"><a href="/blog/${escapeHtml(
         post.slug
       )}" class="text-blue-700 underline">${escapeHtml(post.title)}</a></h2>
-      <p class="text-xs text-slate-500">${escapeHtml(post.category)} · ${escapeHtml(
-        post.publishedDate
-      )} · ${escapeHtml(post.readTime)}</p>
+      <p class="text-xs text-slate-500">${escapeHtml(post.category)}${
+      post.languageBadge ? ` · ${escapeHtml(post.languageBadge)}` : ''
+    } · ${escapeHtml(post.publishedDate)} · ${escapeHtml(post.readTime)}</p>
       <p class="text-sm">${escapeHtml(post.excerpt)}</p>
     </li>`
   ).join('\n');
   return `<section aria-label="All QRBloom guides" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
     <ul class="space-y-4">${listItems}</ul>
+  </section>`;
+}
+
+function renderAboutFallbackHtml() {
+  return `<section aria-label="About QRBloom Details" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+    <p>QRBloom is an independent, browser-first QR code and barcode studio built for small businesses, creators, educators, shops, and everyday users. We started QRBloom after seeing people locked out of printed menus, flyers, and posters when free-trial dynamic links expired behind paywalls.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Why QRBloom Was Built &amp; What Makes It Different</h2>
+    <p>Every matrix calculation, scannability contrast check, SVG vector path, high-resolution PNG up to 4000px, printable A4 PDF, CSV bulk ZIP archive, and image QR scan executes locally inside your browser. Sensitive WiFi passwords, personal phone numbers, vCards, and UPI Virtual Payment Addresses never leave your device.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Contact QRBloom Team</h2>
+    <p>Questions or feedback? Reach us via <a href="mailto:support@qrbloom.app" class="text-blue-700 underline font-medium">Write to support@qrbloom.app</a> or visit the <a href="/contact" class="text-blue-700 underline font-medium">QRBloom Contact &amp; Feedback Form</a>.</p>
+  </section>`;
+}
+
+function renderPrivacyFallbackHtml() {
+  return `<section aria-label="Privacy Policy Sections" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Browser-Only QR Generation &amp; Zero Server Storage</h2>
+    <p>All QR encoding, customization, logo embedding, PDF/SVG export, and image scanning runs strictly in your browser. QRBloom does not store encoded URLs, WiFi passwords, vCards, or UPI VPAs on our servers.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 &amp; Google AdSense</h2>
+    <p>QRBloom uses Google Analytics 4 (G-21ZD47Z89B) to understand aggregate site traffic and Google AdSense to keep tools free. Google and partners may use cookies for ad serving and personalization, which you can manage in <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ads Personalization Settings</a> or review in our <a href="/cookie-policy" class="text-blue-700 underline">QRBloom Cookie Policy page</a>.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Support &amp; Privacy Contact</h2>
+    <p>Write to <a href="mailto:support@qrbloom.app" class="text-blue-700 underline">Privacy Support (support@qrbloom.app)</a> with any privacy inquiry.</p>
+  </section>`;
+}
+
+function renderCookieFallbackHtml() {
+  return `<section aria-label="Cookie Policy Sections" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Browser Storage &amp; Preferences</h2>
+    <p>QRBloom uses browser localStorage to remember your theme mode, interface language, saved QR style presets, and up to 20 local history entries strictly on your device.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 &amp; AdSense Cookies</h2>
+    <p>Google Analytics 4 measures overall site traffic anonymously. Google AdSense and third-party vendors use cookies to display and personalize ads. You can adjust ad personalization anytime via <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ad Controls</a> or opt out through browser settings.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Managing Cookies &amp; Contact</h2>
+    <p>Clear or block cookies anytime in browser privacy controls, or write to <a href="mailto:support@qrbloom.app" class="text-blue-700 underline">Cookie Inquiries (support@qrbloom.app)</a>.</p>
+  </section>`;
+}
+
+function renderDisclaimerFallbackHtml() {
+  return `<section aria-label="Website Disclaimer Sections" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Static QR Immutability &amp; User Responsibility</h2>
+    <p>Static QR codes created on QRBloom encode your data permanently inside the square matrix and cannot be edited remotely after printing. You are solely responsible for verifying destination links, WiFi credentials, and payment addresses.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Mandatory Print &amp; Scan Verification</h2>
+    <p>Always test exported PNG, SVG, and PDF files on multiple smartphones before bulk printing. Use our <a href="/qr-code-size-calculator" class="text-blue-700 underline">Print Size Verification Calculator</a> to verify print scale.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. External Links, Payments &amp; Ads</h2>
+    <p>QRBloom does not verify merchant accounts or process payments for UPI, PayPal, or crypto addresses, and is not responsible for external third-party links or advertisements.</p>
+  </section>`;
+}
+
+function renderHtmlSitemapFallbackHtml() {
+  const romanPosts = BLOG_SEO_ENTRIES.filter((p) => p.language === 'ur-Latn');
+  const englishPosts = BLOG_SEO_ENTRIES.filter((p) => p.language !== 'ur-Latn');
+  const formatList = (posts) =>
+    posts
+      .map(
+        (p) =>
+          `<li><a href="/blog/${escapeHtml(p.slug)}" class="text-blue-700 underline">${escapeHtml(
+            p.title
+          )}</a></li>`
+      )
+      .join('\n');
+
+  return `<section aria-label="Complete HTML Sitemap" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-6 text-sm">
+    <div class="space-y-2">
+      <h2 class="text-lg font-bold">QR Generators &amp; Tools</h2>
+      <ul class="list-disc pl-5 space-y-1">
+        <li><a href="/" class="text-blue-700 underline">Main Browser QR Code Studio &amp; Customizer</a></li>
+        <li><a href="/wifi-qr-code-generator" class="text-blue-700 underline">WiFi Network QR Code Generator</a></li>
+        <li><a href="/whatsapp-qr-code-generator" class="text-blue-700 underline">WhatsApp Chat &amp; Message QR Generator</a></li>
+        <li><a href="/upi-qr-code-generator" class="text-blue-700 underline">UPI Payment Standee QR Generator</a></li>
+        <li><a href="/vcard-qr-code-generator" class="text-blue-700 underline">vCard Digital Business Card Generator</a></li>
+        <li><a href="/url-qr-code-generator" class="text-blue-700 underline">Website Link &amp; URL QR Generator</a></li>
+        <li><a href="/templates" class="text-blue-700 underline">Pre-Designed QR Style Templates</a></li>
+        <li><a href="/tools" class="text-blue-700 underline">QR Image Scanner, CSV Bulk &amp; Barcode Suite</a></li>
+        <li><a href="/utm-link-builder" class="text-blue-700 underline">Analytics UTM Campaign Link Builder</a></li>
+        <li><a href="/qr-code-size-calculator" class="text-blue-700 underline">Print Distance &amp; Minimum QR Size Calculator</a></li>
+      </ul>
+    </div>
+    <div class="space-y-2">
+      <h2 class="text-lg font-bold">Company, Help &amp; Trust Pages</h2>
+      <ul class="list-disc pl-5 space-y-1">
+        <li><a href="/about" class="text-blue-700 underline">Our Mission &amp; Browser-First Architecture</a></li>
+        <li><a href="/faq" class="text-blue-700 underline">Answers to Common QR &amp; Printing Questions</a></li>
+        <li><a href="/contact" class="text-blue-700 underline">Feedback, Bug Reports &amp; Support Desk</a></li>
+        <li><a href="/privacy-policy" class="text-blue-700 underline">Browser-Local Privacy Policy</a></li>
+        <li><a href="/cookie-policy" class="text-blue-700 underline">Analytics &amp; AdSense Cookie Policy</a></li>
+        <li><a href="/disclaimer" class="text-blue-700 underline">Static QR &amp; Print Verification Disclaimer</a></li>
+        <li><a href="/terms" class="text-blue-700 underline">Commercial License &amp; Terms of Use</a></li>
+        <li><a href="/blog" class="text-blue-700 underline">Complete QRBloom Guides &amp; Tutorials Archive</a></li>
+        <li><a href="/blog?lang=roman-urdu" class="text-blue-700 underline">Roman Urdu QR Tutorials Collection</a></li>
+      </ul>
+    </div>
+    <div class="space-y-2">
+      <h2 class="text-lg font-bold">Roman Urdu Guides</h2>
+      <ul class="list-disc pl-5 space-y-1">${formatList(romanPosts)}</ul>
+    </div>
+    <div class="space-y-2">
+      <h2 class="text-lg font-bold">English Guides &amp; Tutorials</h2>
+      <ul class="list-disc pl-5 space-y-1">${formatList(englishPosts)}</ul>
+    </div>
   </section>`;
 }
 
@@ -251,6 +358,16 @@ function renderFallbackHtml(page, canonicalUrl) {
     extraSection = HOME_SEO_GUIDE_HTML;
   } else if (page.path === '/blog') {
     extraSection = `\n${renderBlogIndexFallbackHtml()}`;
+  } else if (page.path === '/about') {
+    extraSection = `\n${renderAboutFallbackHtml()}`;
+  } else if (page.path === '/privacy-policy') {
+    extraSection = `\n${renderPrivacyFallbackHtml()}`;
+  } else if (page.path === '/cookie-policy') {
+    extraSection = `\n${renderCookieFallbackHtml()}`;
+  } else if (page.path === '/disclaimer') {
+    extraSection = `\n${renderDisclaimerFallbackHtml()}`;
+  } else if (page.path === '/site-map') {
+    extraSection = `\n${renderHtmlSitemapFallbackHtml()}`;
   } else if (page.articleSlug) {
     extraSection = `\n${renderBlogArticleFallbackHtml(page.articleSlug)}`;
   }
@@ -278,8 +395,13 @@ ${navLinksHtml}
             <a href="https://www.facebook.com/sharer/sharer.php?u=${shareUrlEncoded}" target="_blank" rel="noopener noreferrer">Facebook</a>
           </div>
           <div class="flex flex-wrap items-center gap-3">
+            <a href="/blog?lang=roman-urdu">Roman Urdu Guides</a>
             <a href="/privacy-policy">Privacy Policy</a>
+            <a href="/cookie-policy">Cookie Policy</a>
+            <a href="/disclaimer">Website Disclaimer</a>
             <a href="/terms">Terms and Conditions</a>
+            <a href="/site-map">HTML Sitemap</a>
+            <a href="/contact">Report a problem / give feedback</a>
           </div>
         </footer>
       </main>

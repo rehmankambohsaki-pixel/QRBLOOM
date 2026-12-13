@@ -18,6 +18,8 @@ export interface BlogPost {
   seoTitle: string;
   metaDescription: string;
   category: 'Guides' | 'Tutorials' | 'Comparisons' | 'Print & Design';
+  language?: 'en' | 'ur-Latn';
+  languageBadge?: string;
   readTime: string;
   readLabel: string;
   author: string;
@@ -179,6 +181,8 @@ export const BLOG_POSTS: BlogPost[] = BLOG_SEO_ENTRIES.map((entry) => {
     seoTitle: entry.seoTitle,
     metaDescription: entry.metaDescription,
     category: entry.category,
+    language: entry.language || 'en',
+    languageBadge: entry.languageBadge,
     readTime: entry.readTime,
     readLabel: entry.readLabel,
     author: entry.author || 'QRBloom Team',

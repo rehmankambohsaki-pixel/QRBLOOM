@@ -2,6 +2,7 @@ import {
   EXTENDED_BLOG_ARTICLES,
   OLDER_POST_RELATED_SLUGS,
 } from './blogArticlesExtended.js';
+import { ROMAN_URDU_BLOG_ARTICLES } from './blogArticlesRomanUrdu.js';
 
 export const SITE_URL = 'https://qrbloom.online';
 export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
@@ -39,7 +40,7 @@ export const HOME_SEO_GUIDE_HTML = `
             3 Simple Steps to Create a Custom QR Code
           </h2>
           <p>
-            Step 1: Choose your data format in our Free QR Code Generator above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Open the visual customizer panel to personalize your matrix with rounded or diamond dots, finder eyes, gradient presets, transparent backgrounds, uploaded center logos, call-to-action frames, or one-click saved styles. Step 3: Verify contrast with the built-in scannability checker, then export ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+            Step 1: Choose your data format in our Free QR Code Generator above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
           </p>
 
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
@@ -193,9 +194,14 @@ const LEGACY_BLOG_SEO_ENTRIES = [
 ];
 
 export const BLOG_SEO_ENTRIES = [
-  ...EXTENDED_BLOG_ARTICLES,
+  ...EXTENDED_BLOG_ARTICLES.map((entry) => ({
+    ...entry,
+    language: 'en',
+  })),
+  ...ROMAN_URDU_BLOG_ARTICLES,
   ...LEGACY_BLOG_SEO_ENTRIES.map((entry) => ({
     ...entry,
+    language: 'en',
     relatedSlugs: OLDER_POST_RELATED_SLUGS[entry.slug] || [],
   })),
 ];
@@ -265,11 +271,11 @@ export const CORE_SEO_PAGES = {
     path: '/templates',
     title: 'Free QR Code Templates for Business & Menus | QRBloom',
     description:
-      'Browse ready-made QR code templates for business cards, weddings, restaurant menus, events, WiFi, and social media. Apply any design in one click.',
+      'Browse 21 ready-made QR code templates for menus, weddings, business cards, UPI pay, WiFi, tickets, social links, and fitness. Apply in one click.',
     ogType: 'website',
     h1: 'Ready-Made QR Code Templates',
     intro:
-      'Start from professionally styled QR templates for business cards, weddings, restaurant menus, events, guest WiFi, and social media channels. Preview live designs with matching dot shapes, gradients, and frames, then apply any template in one click.',
+      'Start from 21 professionally styled QR templates covering business cards, weddings, restaurant menus, guest WiFi, UPI checkouts, event tickets, social links, fitness clubs, and festivals. Preview live vector designs with matching dot shapes, gradients, stickers, and frames, then apply any template in one click.',
   },
   '/tools': {
     path: '/tools',
@@ -361,6 +367,36 @@ export const CORE_SEO_PAGES = {
     intro:
       'Review the QRBloom Terms and Conditions covering your free royalty-free license for personal and commercial QR codes, static encoding ownership, acceptable use rules, and print testing guidelines.',
   },
+  '/cookie-policy': {
+    path: '/cookie-policy',
+    title: 'Cookie Policy – Analytics & AdSense Disclosure | QRBloom',
+    description:
+      'Learn how QRBloom uses cookies and browser localStorage for Google Analytics, Google AdSense, dark mode, and saved styles, plus how to manage preferences.',
+    ogType: 'website',
+    h1: 'Cookie Policy',
+    intro:
+      'Learn what cookies and local browser storage QRBloom uses for Google Analytics 4, Google AdSense personalization, theme settings, and local QR history—and how to manage or disable cookies anytime.',
+  },
+  '/disclaimer': {
+    path: '/disclaimer',
+    title: 'Disclaimer – Static QR Codes & Print Guidance | QRBloom',
+    description:
+      'Read the QRBloom website disclaimer covering static QR immutability, user responsibility for URLs and UPI payments, test scanning before printing, and third-party links.',
+    ogType: 'website',
+    h1: 'Website Disclaimer',
+    intro:
+      'Read important disclosures regarding static QR code permanence, your responsibility for verifying encoded URLs and payment addresses, print testing before bulk runs, and third-party advertising links.',
+  },
+  '/site-map': {
+    path: '/site-map',
+    title: 'HTML Sitemap – All QR Generators, Tools & Guides | QRBloom',
+    description:
+      'Browse the complete directory of QRBloom QR code generators, templates, bulk and scanner tools, English and Roman Urdu tutorials, and trust pages.',
+    ogType: 'website',
+    h1: 'QRBloom HTML Sitemap',
+    intro:
+      'Explore every free QR code generator, design template gallery, scanner and CSV bulk tool, trust page, and English or Roman Urdu guide published on QRBloom.',
+  },
   '/admin': {
     path: '/admin',
     title: 'Admin Console – QRBloom',
@@ -371,6 +407,17 @@ export const CORE_SEO_PAGES = {
     intro:
       'Restricted administrative console for QRBloom site analytics, contact inquiries, and live platform settings.',
   },
+};
+
+export const NOT_FOUND_SEO_PAGE = {
+  path: '/404',
+  title: 'Page Not Found (404) – QRBloom',
+  description: 'The requested page could not be found on QRBloom. Visit our free QR code generator or guides directory.',
+  ogType: 'website',
+  robots: 'noindex, nofollow',
+  h1: 'Page Not Found (404)',
+  intro:
+    'The page you are looking for may have been moved, renamed, or does not exist. Use the links below to open our free QR code generator or browse our tools and guides.',
 };
 
 export const SEO_CONFIG = {
@@ -407,7 +454,10 @@ export const PRERENDER_ROUTES = [
   '/faq',
   '/contact',
   '/privacy-policy',
+  '/cookie-policy',
+  '/disclaimer',
   '/terms',
+  '/site-map',
   ...BLOG_SEO_ENTRIES.map((post) => `/blog/${post.slug}`),
 ];
 
@@ -419,19 +469,19 @@ export function normalizeSeoPath(pathname) {
 
 export function getSeoPageForPath(pathname) {
   const normalized = normalizeSeoPath(pathname);
-  return SEO_CONFIG[normalized] || SEO_CONFIG['/'];
+  return SEO_CONFIG[normalized] || NOT_FOUND_SEO_PAGE;
 }
 
 export function buildJsonLdForSeoPath(pathname, page) {
   const route = normalizeSeoPath(pathname);
   const canonicalUrl = page.path === '/' ? `${SITE_URL}/` : `${SITE_URL}${page.path}`;
 
-  if (route === '/admin') {
+  if (route === '/admin' || page.path === '/404') {
     return {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: page.title,
-      url: canonicalUrl,
+      url: page.path === '/404' ? `${SITE_URL}${route === '/' ? '/404' : route}` : canonicalUrl,
     };
   }
 
@@ -458,6 +508,7 @@ export function buildJsonLdForSeoPath(pathname, page) {
         '@type': 'Article',
         headline: post.title,
         description: post.metaDescription,
+        inLanguage: post.language || 'en',
         image: [OG_IMAGE_URL],
         mainEntityOfPage: {
           '@type': 'WebPage',
@@ -512,6 +563,12 @@ export function buildJsonLdForSeoPath(pathname, page) {
     return {
       '@context': 'https://schema.org',
       '@graph': [
+        {
+          '@type': 'Organization',
+          name: 'QRBloom',
+          url: SITE_URL,
+          logo: OG_IMAGE_URL,
+        },
         {
           '@type': 'WebSite',
           name: 'QRBloom',

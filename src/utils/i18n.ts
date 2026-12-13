@@ -108,13 +108,13 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDict> = {
       history: 'QR History',
       templatesShortcut: 'Browse Templates',
       customizeDesign: 'Customize Design',
-      customizeSubtitle: 'Tailor shapes, colors, center logo, and print frame',
+      customizeSubtitle: 'Tailor 16 dot shapes, custom eyes, stickers, backgrounds, and 13 label frames',
       resetStyle: 'Reset style',
     },
     templatesPage: {
       title: 'Ready-Made QR Code Templates',
       subtitle:
-        'Start from professionally styled QR templates for business cards, weddings, restaurant menus, events, and social channels. Apply any design in one click.',
+        'Start from 21 ready-made QR templates for restaurant menus, weddings, business cards, guest WiFi, UPI checkouts, event tickets, salons, and social links. Apply any design in one click.',
       useTemplate: 'Use This Template',
     },
     toolsPage: {

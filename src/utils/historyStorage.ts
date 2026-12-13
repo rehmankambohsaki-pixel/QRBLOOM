@@ -1,4 +1,5 @@
 import { QRHistoryItem, QRStyleConfig, QRType, SavedStylePreset } from '../types/qr';
+import { normalizeQRStyle } from './qrRenderer';
 
 const HISTORY_STORAGE_KEY = 'qrbloom_history_v1';
 const MENU_STORAGE_KEY = 'qrbloom_menu_docs_v1';
@@ -11,7 +12,12 @@ export function loadQRHistory(): QRHistoryItem[] {
     const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, MAX_HISTORY_ITEMS) : [];
+    return Array.isArray(parsed)
+      ? parsed.slice(0, MAX_HISTORY_ITEMS).map((item) => ({
+          ...item,
+          style: normalizeQRStyle(item.style),
+        }))
+      : [];
   } catch {
     return [];
   }
@@ -79,7 +85,12 @@ export function loadSavedStyles(): SavedStylePreset[] {
     const raw = localStorage.getItem(SAVED_STYLES_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, MAX_SAVED_STYLES) : [];
+    return Array.isArray(parsed)
+      ? parsed.slice(0, MAX_SAVED_STYLES).map((item) => ({
+          ...item,
+          style: normalizeQRStyle(item.style),
+        }))
+      : [];
   } catch {
     return [];
   }

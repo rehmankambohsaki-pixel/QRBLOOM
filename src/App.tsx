@@ -64,8 +64,20 @@ const ContactPage = lazy(() =>
 const PrivacyPolicyPage = lazy(() =>
   import('./components/LegalPages').then((m) => ({ default: m.PrivacyPolicyPage }))
 );
+const CookiePolicyPage = lazy(() =>
+  import('./components/LegalPages').then((m) => ({ default: m.CookiePolicyPage }))
+);
+const DisclaimerPage = lazy(() =>
+  import('./components/LegalPages').then((m) => ({ default: m.DisclaimerPage }))
+);
 const TermsPage = lazy(() =>
   import('./components/LegalPages').then((m) => ({ default: m.TermsPage }))
+);
+const HtmlSitemapPage = lazy(() =>
+  import('./components/HtmlSitemapPage').then((m) => ({ default: m.HtmlSitemapPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./components/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
 const AdminPage = lazy(() =>
   import('./components/AdminPage').then((m) => ({ default: m.AdminPage }))
@@ -492,21 +504,41 @@ export default function App() {
                   />
                 }
               />
-              <Route path="/about" element={<AboutPage onNavigate={navigate} />} />
+              <Route
+                path="/about"
+                element={
+                  <AboutPage
+                    onNavigate={navigate}
+                    supportEmail={siteSettings.supportEmail}
+                  />
+                }
+              />
               <Route path="/faq" element={<FaqPage onNavigate={navigate} />} />
               <Route
                 path="/contact"
                 element={<ContactPage supportEmail={siteSettings.supportEmail} />}
               />
-              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route
+                path="/privacy-policy"
+                element={<PrivacyPolicyPage supportEmail={siteSettings.supportEmail} />}
+              />
               <Route
                 path="/privacy"
                 element={<Navigate to="/privacy-policy" replace />}
               />
               <Route
+                path="/cookie-policy"
+                element={<CookiePolicyPage supportEmail={siteSettings.supportEmail} />}
+              />
+              <Route
+                path="/disclaimer"
+                element={<DisclaimerPage supportEmail={siteSettings.supportEmail} />}
+              />
+              <Route
                 path="/terms"
                 element={<TermsPage supportEmail={siteSettings.supportEmail} />}
               />
+              <Route path="/site-map" element={<HtmlSitemapPage />} />
               <Route
                 path="/admin"
                 element={
@@ -517,7 +549,7 @@ export default function App() {
                   />
                 }
               />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage onNavigate={navigate} />} />
             </Routes>
           </Suspense>
         )}

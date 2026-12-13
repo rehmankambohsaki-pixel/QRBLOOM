@@ -1,5 +1,4 @@
 import {
-  BLOG_SEO_ENTRIES,
   buildJsonLdForSeoPath,
   getSeoPageForPath,
   normalizeSeoPath,
@@ -18,13 +17,6 @@ export function normalizeRoutePath(pathname: string): string {
 
 export function getSeoForRoute(pathname: string): PageSEOConfig {
   const route = normalizeSeoPath(pathname);
-  if (route.startsWith('/blog/')) {
-    const slug = route.slice('/blog/'.length);
-    const exists = BLOG_SEO_ENTRIES.some((p) => p.slug === slug);
-    if (!exists) {
-      return SEO_CONFIG['/blog'];
-    }
-  }
   return getSeoPageForPath(route);
 }
 

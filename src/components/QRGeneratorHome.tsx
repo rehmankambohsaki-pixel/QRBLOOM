@@ -33,12 +33,17 @@ import {
 } from '../types/qr';
 import { buildQRPayload, isUserInputEmpty } from '../utils/qrPayload';
 import {
+  AutoScanResult,
   buildQRSvg,
   createQRMatrix,
   downloadQRAsPdf,
   downloadQRAsPng,
   downloadQRAsSvg,
+  getEffectiveLogoUrl,
+  normalizeQRStyle,
   renderQRToCanvas,
+  runAutoScanTest,
+  svgToDataUrl,
 } from '../utils/qrRenderer';
 import { TranslationDict } from '../utils/i18n';
 import { QRTypeInputs } from './QRTypeInputs';
@@ -134,13 +139,17 @@ export function QRGeneratorHome({
   embedded = false,
   t,
 }: QRGeneratorHomeProps) {
-  const canvasHostRef = useRef<HTMLCanvasElement | null>(null);
+  const normalizedStyle = useMemo(() => normalizeQRStyle(style), [style]);
   const previewControls = useAnimationControls();
   const hasMountedPreviewRef = useRef(false);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [downloadFeedback, setDownloadFeedback] = useState<string | null>(null);
   const [copiedType, setCopiedType] = useState<'svg' | 'payload' | 'image' | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [scanTestState, setScanTestState] = useState<{
+    testing: boolean;
+    result: AutoScanResult | null;
+  }>({ testing: false, result: null });
 
   const payload = useMemo(
     () => buildQRPayload(activeType, inputs),
@@ -154,7 +163,7 @@ export function QRGeneratorHome({
 
   const matrixInfo = useMemo(() => {
     try {
-      const m = createQRMatrix(payload, style.errorCorrection);
+      const m = createQRMatrix(payload, normalizedStyle.errorCorrection);
       return { size: m.size, error: null as string | null };
     } catch {
       return {
@@ -163,111 +172,174 @@ export function QRGeneratorHome({
           'Text is too long for the selected error correction level. Try shortening your input or lowering error correction to L.',
       };
     }
-  }, [payload, style.errorCorrection]);
+  }, [payload, normalizedStyle.errorCorrection]);
 
-  const contrastInfo = useMemo(() => {
-    if (style.transparentBg) {
-      return {
-        ratio: 10,
-        status: 'info' as const,
-        note: 'Transparent background enabled — test against your target surface contrast.',
-      };
+  const scannability = useMemo(() => {
+    const warnings: string[] = [];
+    const recommendations: string[] = [];
+    const activeLogo = getEffectiveLogoUrl(normalizedStyle);
+    const isTransparent =
+      normalizedStyle.transparentBg || normalizedStyle.bgMode === 'transparent';
+
+    let minRatio = 10;
+    if (!isTransparent) {
+      const bgColors =
+        normalizedStyle.bgMode === 'gradient'
+          ? [normalizedStyle.bgColor, normalizedStyle.bgGradientColor2]
+          : [normalizedStyle.bgColor];
+      const fgColors =
+        normalizedStyle.gradientMode !== 'none'
+          ? [normalizedStyle.fgColor, normalizedStyle.gradientColor2]
+          : [normalizedStyle.fgColor];
+      minRatio = Math.min(
+        ...fgColors.flatMap((fg) => bgColors.map((bg) => getContrastRatio(fg, bg)))
+      );
+
+      if (normalizedStyle.customEyeColors) {
+        const eyeMin = Math.min(
+          ...bgColors.map((bg) =>
+            Math.min(
+              getContrastRatio(normalizedStyle.eyeFrameColor, bg),
+              getContrastRatio(normalizedStyle.eyeCenterColor, bg)
+            )
+          )
+        );
+        minRatio = Math.min(minRatio, eyeMin);
+      }
     }
-    const primaryRatio = getContrastRatio(style.fgColor, style.bgColor);
-    const secondaryRatio =
-      style.gradientMode !== 'none'
-        ? getContrastRatio(style.gradientColor2, style.bgColor)
-        : primaryRatio;
-    const minRatio = Math.min(primaryRatio, secondaryRatio);
-    if (minRatio < 3.0) {
-      return {
-        ratio: minRatio,
-        status: 'warn' as const,
-        note: 'Contrast is too low (< 3.0:1). Use a darker ink or lighter background.',
-      };
+
+    let contrastStatus: 'pass' | 'fair' | 'warn' | 'info' = 'pass';
+    let contrastNote = 'Strong contrast ratio for fast camera autofocus on screen and print.';
+    if (isTransparent) {
+      contrastStatus = 'info';
+      contrastNote = 'Transparent background enabled — ensure strong contrast against your final print surface.';
+    } else if (minRatio < 3.0) {
+      contrastStatus = 'warn';
+      contrastNote = 'Contrast is too low (< 3.0:1). Use a darker module ink on a light background.';
+      warnings.push('Low foreground-to-background contrast (< 3.0:1).');
+      recommendations.push('Choose darker dot/eye colors or a lighter solid background.');
+    } else if (minRatio < 4.5) {
+      contrastStatus = 'fair';
+      contrastNote = 'Readable on bright screens; darker dots improve print scanning in dim light.';
     }
-    if (minRatio < 4.5) {
-      return {
-        ratio: minRatio,
-        status: 'fair' as const,
-        note: 'Readable on bright screens; darker modules improve dim-light print scans.',
-      };
+
+    if (activeLogo && normalizedStyle.logoSizePercent > 25) {
+      warnings.push(`Logo covers ${normalizedStyle.logoSizePercent}% of center area (above 25% recommended max).`);
+      recommendations.push('Lower logo size to 18%–24% for reliable autofocus.');
     }
+
+    if (
+      activeLogo &&
+      (normalizedStyle.errorCorrection === 'L' || normalizedStyle.errorCorrection === 'M')
+    ) {
+      warnings.push('Center logo is active without High (H) error correction.');
+      recommendations.push('Switch Error Correction to H (30%) so covered dots recover cleanly.');
+    }
+
+    if (matrixInfo.size >= 45 && normalizedStyle.exportSize < 512) {
+      warnings.push(`Dense matrix (${matrixInfo.size}×${matrixInfo.size}) at ${normalizedStyle.exportSize}px.`);
+      recommendations.push('Export at 1024px or SVG for dense payloads.');
+    }
+
+    const complexShapes = new Set(['dots', 'star', 'heart', 'triangle', 'mosaic']);
+    if (complexShapes.has(normalizedStyle.dotShape) || normalizedStyle.eyeFrameShape === 'dotted-ring') {
+      recommendations.push('Decorative shapes reduce solid dot area—keep contrast high and verify below.');
+    }
+
+    if (normalizedStyle.bgPattern !== 'none' || normalizedStyle.bgMode === 'gradient') {
+      recommendations.push('Keep background textures/gradients bright so dark dots stand out cleanly.');
+    }
+
+    const risky =
+      contrastStatus === 'warn' ||
+      (Boolean(activeLogo) && normalizedStyle.logoSizePercent > 26) ||
+      (Boolean(activeLogo) && normalizedStyle.errorCorrection === 'L');
+
     return {
+      rating: (risky ? 'Risky' : 'Good') as 'Good' | 'Risky',
       ratio: minRatio,
-      status: 'pass' as const,
-      note: 'Strong contrast ratio for fast camera autofocus on screen and print.',
+      contrastStatus,
+      contrastNote,
+      warnings,
+      recommendations,
     };
-  }, [style.fgColor, style.gradientColor2, style.gradientMode, style.bgColor, style.transparentBg]);
+  }, [normalizedStyle, matrixInfo.size]);
 
-  const sizeWarning = useMemo(() => {
-    if (matrixInfo.size >= 45 && style.exportSize < 512) {
-      return `Dense matrix (${matrixInfo.size}×${matrixInfo.size}): export at 1024px+ for crisp print.`;
-    }
-    if (style.exportSize < 320 && style.logoDataUrl) {
-      return 'Small export size with center logo: choose 512px or higher.';
-    }
-    return null;
-  }, [matrixInfo.size, style.exportSize, style.logoDataUrl]);
+  const contrastRatio = scannability.ratio;
+  const lowContrast = scannability.contrastStatus === 'warn';
 
-  const logoWarning = useMemo(() => {
-    if (style.logoDataUrl && (style.errorCorrection === 'L' || style.errorCorrection === 'M')) {
-      return 'Center logo works safest with Error Correction Level Q (25%) or H (30%).';
+  const previewSvg = useMemo(() => {
+    if (matrixInfo.error) return null;
+    try {
+      return buildQRSvg(payload, normalizedStyle, 560);
+    } catch {
+      return null;
     }
-    return null;
-  }, [style.logoDataUrl, style.errorCorrection]);
+  }, [payload, normalizedStyle, matrixInfo.error]);
 
-  const contrastRatio = contrastInfo.ratio;
-  const lowContrast = contrastInfo.status === 'warn';
+  const previewDataUrl = useMemo(
+    () => (previewSvg ? svgToDataUrl(previewSvg) : null),
+    [previewSvg]
+  );
 
   useEffect(() => {
-    let cancelled = false;
-    if (matrixInfo.error) {
-      setRenderError(matrixInfo.error);
+    if (matrixInfo.error || !previewSvg) {
+      setRenderError(
+        matrixInfo.error || 'Unable to render QR preview for the current input.'
+      );
       return;
     }
     setRenderError(null);
 
-    renderQRToCanvas(payload, style, 640)
-      .then((offscreen) => {
-        if (cancelled) return;
-        const target = canvasHostRef.current;
-        if (!target) return;
-        target.width = offscreen.width;
-        target.height = offscreen.height;
-        const ctx = target.getContext('2d');
-        if (ctx) {
-          ctx.clearRect(0, 0, target.width, target.height);
-          ctx.drawImage(offscreen, 0, 0);
-        }
-
-        if (!hasMountedPreviewRef.current) {
-          hasMountedPreviewRef.current = true;
-          previewControls.start({
-            opacity: 1,
-            scale: 1,
-            y: 0,
-            transition: { duration: 0.28, ease: [0.16, 1, 0.3, 1] },
-          });
-        } else {
-          previewControls.start({
-            opacity: [0.76, 1],
-            scale: [0.972, 1.012, 1],
-            y: 0,
-            transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
-          });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setRenderError('Unable to render QR preview for the current input.');
-        }
+    if (!hasMountedPreviewRef.current) {
+      hasMountedPreviewRef.current = true;
+      void previewControls.start({
+        opacity: 1,
+        scale: 1,
+        y: 0,
+        transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] },
       });
+    } else {
+      void previewControls.start({
+        opacity: [0.8, 1],
+        scale: [0.975, 1.01, 1],
+        y: 0,
+        transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] },
+      });
+    }
+  }, [previewSvg, matrixInfo.error, previewControls]);
+
+  // Automatic real decode check via jsQR whenever SVG/payload changes
+  useEffect(() => {
+    if (matrixInfo.error || !previewSvg) {
+      setScanTestState({ testing: false, result: null });
+      return;
+    }
+    let cancelled = false;
+    setScanTestState((prev) => ({ ...prev, testing: true }));
+
+    const timer = window.setTimeout(() => {
+      void runAutoScanTest(payload, normalizedStyle)
+        .then((result) => {
+          if (!cancelled) {
+            setScanTestState({ testing: false, result });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setScanTestState({
+              testing: false,
+              result: { scanned: false, matches: false, decodedText: null },
+            });
+          }
+        });
+    }, 180);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [payload, style, matrixInfo.error, previewControls]);
+  }, [payload, normalizedStyle, previewSvg, matrixInfo.error]);
 
   const showToast = (label: string) => {
     setDownloadFeedback(label);
@@ -325,13 +397,11 @@ export function QRGeneratorHome({
   };
 
   const handleApplyPlatformIcon = (iconDataUrl: string | null) => {
-    const nextEC: ErrorCorrectionLevel =
-      iconDataUrl && (style.errorCorrection === 'L' || style.errorCorrection === 'M')
-        ? 'Q'
-        : style.errorCorrection;
+    const nextEC: ErrorCorrectionLevel = iconDataUrl ? 'H' : normalizedStyle.errorCorrection;
     onStyleChange({
-      ...style,
+      ...normalizedStyle,
       logoDataUrl: iconDataUrl,
+      stickerId: null,
       errorCorrection: nextEC,
     });
   };
@@ -486,28 +556,36 @@ export function QRGeneratorHome({
                       <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
                       <span>Limit exceeded</span>
                     </span>
-                  ) : lowContrast ? (
+                  ) : scannability.rating === 'Risky' || (scanTestState.result && !scanTestState.result.matches) ? (
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
                       <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                      <span>{t.generator.lowContrast}</span>
+                      <span>
+                        {scanTestState.result && !scanTestState.result.matches
+                          ? 'May not scan'
+                          : lowContrast
+                            ? t.generator.lowContrast
+                            : 'Risky design'}
+                      </span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>{t.generator.readyToScan}</span>
+                      <span>{scanTestState.result?.matches ? 'Scan test passed' : t.generator.readyToScan}</span>
                     </span>
                   )}
                 </div>
 
-                {/* Preview Canvas Stage */}
+                {/* Preview Vector SVG Stage */}
                 <div
                   className={`p-6 sm:p-8 flex flex-col items-center justify-center min-h-[296px] ${
-                    style.transparentBg ? 'qr-checkerboard' : 'qr-studio-backdrop'
+                    normalizedStyle.transparentBg || normalizedStyle.bgMode === 'transparent'
+                      ? 'qr-checkerboard'
+                      : 'qr-studio-backdrop'
                   }`}
                 >
-                  {renderError ? (
+                  {renderError || !previewDataUrl ? (
                     <div className="max-w-xs text-center p-5 bg-white dark:bg-slate-900 rounded-xl border border-red-200 dark:border-red-900 text-sm text-red-700 dark:text-red-300">
-                      {renderError}
+                      {renderError || 'Unable to render QR preview.'}
                     </div>
                   ) : (
                     <MotionConfig reducedMotion="user">
@@ -516,9 +594,9 @@ export function QRGeneratorHome({
                         animate={previewControls}
                         className="relative flex items-center justify-center will-change-transform"
                       >
-                        <canvas
-                          ref={canvasHostRef}
-                          aria-label="Live generated QR code preview"
+                        <img
+                          src={previewDataUrl}
+                          alt="Live generated QR code preview"
                           className="max-w-[260px] sm:max-w-[290px] w-full h-auto rounded-xl shadow-md"
                         />
                       </motion.div>
@@ -595,26 +673,55 @@ export function QRGeneratorHome({
                     </button>
                   </div>
 
-                  {/* Scannability Checker */}
+                  {/* Scannability Safety & Live jsQR Decode Test */}
                   {!renderError && (
                     <div
-                      className={`p-3 rounded-xl border text-xs space-y-1.5 ${
-                        lowContrast || sizeWarning || logoWarning
+                      className={`p-3.5 rounded-xl border text-xs space-y-2 ${
+                        scannability.rating === 'Risky' || (scanTestState.result && !scanTestState.result.matches)
                           ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/80 text-amber-900 dark:text-amber-200'
                           : 'bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-900/70 text-emerald-900 dark:text-emerald-200'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 font-semibold">
-                        <span>Scannability Checker</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                        <span className="inline-flex items-center gap-1.5">
+                          {scannability.rating === 'Risky' ? (
+                            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          )}
+                          <span>Scannability: {scannability.rating}</span>
+                        </span>
                         <span className="font-mono tabular-nums">
-                          {style.transparentBg
-                            ? `Transparent BG · ${style.exportSize}px`
-                            : `Contrast ${contrastRatio.toFixed(1)}:1 · ${style.exportSize}px`}
+                          {normalizedStyle.transparentBg || normalizedStyle.bgMode === 'transparent'
+                            ? `Transparent · ${normalizedStyle.exportSize}px`
+                            : `Contrast ${contrastRatio.toFixed(1)}:1 · ${normalizedStyle.exportSize}px`}
                         </span>
                       </div>
-                      <p className="opacity-90 leading-relaxed">{contrastInfo.note}</p>
-                      {sizeWarning && <p className="font-medium">&bull; {sizeWarning}</p>}
-                      {logoWarning && <p className="font-medium">&bull; {logoWarning}</p>}
+
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-current/15">
+                        <span className="opacity-85">Live Auto-Scan Check:</span>
+                        {scanTestState.testing ? (
+                          <span className="font-medium opacity-80">Testing scan...</span>
+                        ) : scanTestState.result?.matches ? (
+                          <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Scan test passed</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 font-bold text-red-700 dark:text-red-300">
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            <span>May not scan</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="opacity-90 leading-relaxed">{scannability.contrastNote}</p>
+                      {scannability.warnings.map((w) => (
+                        <p key={w} className="font-medium">&bull; {w}</p>
+                      ))}
+                      {scannability.recommendations.slice(0, 2).map((rec) => (
+                        <p key={rec} className="opacity-85">&rarr; {rec}</p>
+                      ))}
                     </div>
                   )}
 
@@ -959,7 +1066,7 @@ export function QRGeneratorHome({
                 3 Simple Steps to Create a Custom QR Code
               </h2>
               <p>
-                Step 1: Choose your data format in our Free QR Code Generator above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Open the visual customizer panel to personalize your matrix with rounded or diamond dots, finder eyes, gradient presets, transparent backgrounds, uploaded center logos, call-to-action frames, or one-click saved styles. Step 3: Verify contrast with the built-in scannability checker, then export ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+                Step 1: Choose your data format in our Free QR Code Generator above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
               </p>
 
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
