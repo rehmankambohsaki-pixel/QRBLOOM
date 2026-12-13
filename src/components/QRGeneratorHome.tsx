@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, MotionConfig, useAnimationControls } from 'motion/react';
 import {
   Download,
   FileCode2,
@@ -140,7 +139,7 @@ export function QRGeneratorHome({
   t,
 }: QRGeneratorHomeProps) {
   const normalizedStyle = useMemo(() => normalizeQRStyle(style), [style]);
-  const previewControls = useAnimationControls();
+  const [previewPulse, setPreviewPulse] = useState(false);
   const hasMountedPreviewRef = useRef(false);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [downloadFeedback, setDownloadFeedback] = useState<string | null>(null);
@@ -293,23 +292,14 @@ export function QRGeneratorHome({
 
     if (!hasMountedPreviewRef.current) {
       hasMountedPreviewRef.current = true;
-      void previewControls.start({
-        opacity: 1,
-        scale: 1,
-        y: 0,
-        transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] },
-      });
-    } else {
-      void previewControls.start({
-        opacity: [0.8, 1],
-        scale: [0.975, 1.01, 1],
-        y: 0,
-        transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] },
-      });
+      return;
     }
-  }, [previewSvg, matrixInfo.error, previewControls]);
+    setPreviewPulse(true);
+    const pulseTimer = window.setTimeout(() => setPreviewPulse(false), 180);
+    return () => window.clearTimeout(pulseTimer);
+  }, [previewSvg, matrixInfo.error]);
 
-  // Automatic real decode check via jsQR whenever SVG/payload changes
+  // Automatic real decode check via jsQR whenever SVG/payload changes (deferred on initial mount)
   useEffect(() => {
     if (matrixInfo.error || !previewSvg) {
       setScanTestState({ testing: false, result: null });
@@ -318,6 +308,7 @@ export function QRGeneratorHome({
     let cancelled = false;
     setScanTestState((prev) => ({ ...prev, testing: true }));
 
+    const delayMs = hasMountedPreviewRef.current ? 220 : 650;
     const timer = window.setTimeout(() => {
       void runAutoScanTest(payload, normalizedStyle)
         .then((result) => {
@@ -333,7 +324,7 @@ export function QRGeneratorHome({
             });
           }
         });
-    }, 180);
+    }, delayMs);
 
     return () => {
       cancelled = true;
@@ -577,7 +568,7 @@ export function QRGeneratorHome({
 
                 {/* Preview Vector SVG Stage */}
                 <div
-                  className={`p-6 sm:p-8 flex flex-col items-center justify-center min-h-[296px] ${
+                  className={`p-6 sm:p-8 flex flex-col items-center justify-center min-h-[344px] sm:min-h-[380px] ${
                     normalizedStyle.transparentBg || normalizedStyle.bgMode === 'transparent'
                       ? 'qr-checkerboard'
                       : 'qr-studio-backdrop'
@@ -588,26 +579,27 @@ export function QRGeneratorHome({
                       {renderError || 'Unable to render QR preview.'}
                     </div>
                   ) : (
-                    <MotionConfig reducedMotion="user">
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.94, y: 8 }}
-                        animate={previewControls}
-                        className="relative flex items-center justify-center will-change-transform"
-                      >
-                        <img
-                          src={previewDataUrl}
-                          alt="Live generated QR code preview"
-                          className="max-w-[260px] sm:max-w-[290px] w-full h-auto rounded-xl shadow-md"
-                        />
-                      </motion.div>
-                    </MotionConfig>
+                    <div
+                      className={`relative flex items-center justify-center transition-transform duration-150 ease-out ${
+                        previewPulse ? 'scale-[0.98]' : 'scale-100'
+                      }`}
+                    >
+                      <img
+                        src={previewDataUrl}
+                        alt="Live generated QR code preview"
+                        width={280}
+                        height={280}
+                        decoding="async"
+                        className="w-[240px] h-[240px] sm:w-[280px] sm:h-[280px] object-contain rounded-xl shadow-md"
+                      />
+                    </div>
                   )}
 
-                  {isEmptyPlaceholder && !renderError && (
-                    <p className="mt-3 text-xs text-slate-500 dark:text-slate-400 text-center">
-                      Showing sample preview · Enter your details to update immediately
-                    </p>
-                  )}
+                  <p className="mt-3 h-5 text-xs text-slate-500 dark:text-slate-400 text-center">
+                    {isEmptyPlaceholder && !renderError
+                      ? 'Showing sample preview · Enter your details to update immediately'
+                      : '\u00A0'}
+                  </p>
                 </div>
 
                 {/* Encoded Data Preview Bar */}
@@ -676,7 +668,7 @@ export function QRGeneratorHome({
                   {/* Scannability Safety & Live jsQR Decode Test */}
                   {!renderError && (
                     <div
-                      className={`p-3.5 rounded-xl border text-xs space-y-2 ${
+                      className={`p-3.5 rounded-xl border text-xs space-y-2 min-h-[112px] ${
                         scannability.rating === 'Risky' || (scanTestState.result && !scanTestState.result.matches)
                           ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/80 text-amber-900 dark:text-amber-200'
                           : 'bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-900/70 text-emerald-900 dark:text-emerald-200'

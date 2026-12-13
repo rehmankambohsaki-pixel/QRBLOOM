@@ -4,26 +4,56 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-adsense-account" content="ca-pub-7978457689916761" />
-    <script
-      async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7978457689916761"
-      crossorigin="anonymous"
-    ></script>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-21ZD47Z89B"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-21ZD47Z89B', { send_page_view: false });
-    </script>
-    <!-- Clarity tracking code for https://qrbloom.online/ -->
-    <script>
-      (function(c,l,a,r,i,t,y){
-          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";
-          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-      })(window, document, "clarity", "script", "zsc4huldey");
+      window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', 'G-21ZD47Z89B', { send_page_view: false });
+      window.adsbygoogle = window.adsbygoogle || [];
+      window.clarity = window.clarity || function(){ (window.clarity.q = window.clarity.q || []).push(arguments); };
+
+      (function () {
+        var loaded = false;
+        function injectThirdPartyScripts() {
+          if (loaded) return;
+          loaded = true;
+          var head = document.head || document.getElementsByTagName('head')[0];
+
+          var gtagScript = document.createElement('script');
+          gtagScript.async = true;
+          gtagScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-21ZD47Z89B';
+          head.appendChild(gtagScript);
+
+          var adsScript = document.createElement('script');
+          adsScript.async = true;
+          adsScript.crossOrigin = 'anonymous';
+          adsScript.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7978457689916761';
+          head.appendChild(adsScript);
+
+          var clarityScript = document.createElement('script');
+          clarityScript.async = true;
+          clarityScript.src = 'https://www.clarity.ms/tag/zsc4huldey?ref=bwt';
+          head.appendChild(clarityScript);
+        }
+
+        function scheduleLoad() {
+          if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(injectThirdPartyScripts, { timeout: 2200 });
+          } else {
+            setTimeout(injectThirdPartyScripts, 1500);
+          }
+        }
+
+        if (document.readyState === 'complete') {
+          scheduleLoad();
+        } else {
+          window.addEventListener('load', scheduleLoad, { once: true });
+        }
+
+        ['pointerdown', 'keydown', 'scroll'].forEach(function (evt) {
+          window.addEventListener(evt, injectThirdPartyScripts, { once: true, passive: true });
+        });
+      })();
     </script>
     <title data-rh="true">QRBloom – Free QR Code Generator &amp; Customizer</title>
     <meta
@@ -70,9 +100,37 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      />
+    </noscript>
+    <style id="critical-css">
+      @font-face{font-family:"DM Sans Fallback";src:local("Arial"),local("Roboto"),local("Helvetica Neue"),local("Segoe UI");size-adjust:100.5%;ascent-override:96%;descent-override:24%;line-gap-override:0%}
+      *,::before,::after{box-sizing:border-box}
+      html{font-family:"DM Sans","DM Sans Fallback",ui-sans-serif,system-ui,-apple-system,sans-serif;line-height:1.5;-webkit-text-size-adjust:100%;background:#fff;color:#0f172a}
+      html.dark{background:#020617;color:#f8fafc}
+      body{margin:0;min-height:100vh}
+      .qrb-header{position:sticky;top:0;z-index:40;height:64px;border-bottom:1px solid #e2e8f0;background:rgba(255,255,255,.95)}
+      html.dark .qrb-header{border-bottom-color:#1e293b;background:rgba(2,6,23,.95)}
+      .qrb-container{max-width:80rem;margin:0 auto;padding:0 1rem}
+      @media(min-width:640px){.qrb-container{padding:0 1.5rem}}
+      @media(min-width:1024px){.qrb-container{padding:0 2rem}}
+      .qrb-ad-top{min-height:58px}
+      @media(min-width:640px){.qrb-ad-top{min-height:90px}}
+      .qrb-hero{padding:2rem 0 1.75rem;border-bottom:1px solid rgba(241,245,249,.8);background:linear-gradient(to bottom,rgba(239,246,255,.7),#fff,#fff)}
+      html.dark .qrb-hero{border-bottom-color:#0f172a;background:linear-gradient(to bottom,rgba(15,23,42,.9),#020617,#020617)}
+      @media(min-width:640px){.qrb-hero{padding:2.75rem 0 2.25rem}}
+      .qrb-h1{margin:0;font-size:1.875rem;font-weight:800;line-height:1.12;letter-spacing:-.025em}
+      @media(min-width:640px){.qrb-h1{font-size:2.25rem}}
+      @media(min-width:1024px){.qrb-h1{font-size:2.75rem}}
+    </style>
     <script data-rh="true" id="qrbloom-jsonld" type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -110,83 +168,127 @@
   <body class="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900 dark:selection:text-blue-100">
     <div id="root">
       <!--SEO_FALLBACK_START-->
-      <main class="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
-          Free QR Code Generator and Customizer – QRBloom
-        </h1>
-        <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-          Paste any link, WiFi network, WhatsApp chat, UPI payment link, contact card, social profile, or menu to generate a permanent custom QR code directly in your browser. Customize dot shapes, corner eyes, gradients, center logos, and frames—then export crisp PNG, SVG, or PDF free without signing up.
-        </p>
-        <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
-          <a href="/">Home – QR Code Generator</a>
-          <a href="/wifi-qr-code-generator">WiFi QR Code Generator</a>
-          <a href="/whatsapp-qr-code-generator">WhatsApp QR Code Generator</a>
-          <a href="/upi-qr-code-generator">UPI QR Code Generator</a>
-          <a href="/vcard-qr-code-generator">vCard QR Code Generator</a>
-          <a href="/url-qr-code-generator">URL QR Code Generator</a>
-          <a href="/templates">QR Code Templates</a>
-          <a href="/tools">QR Scanner, Bulk QR &amp; Barcode Tools</a>
-          <a href="/utm-link-builder">UTM Link Builder</a>
-          <a href="/qr-code-size-calculator">QR Code Size Calculator</a>
-          <a href="/blog">QR Code Blog</a>
-          <a href="/about">About QRBloom</a>
-          <a href="/faq">FAQ</a>
-          <a href="/contact">Contact</a>
-        </nav>
-        <section aria-label="About QRBloom Free QR Code Generator" class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-5 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
-          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-            What Is QRBloom and Why Is Our Free QR Code Generator Open Without Login?
-          </h2>
-          <p>
-            QRBloom is a fast, privacy-first Free QR Code Generator and online customizer built to create permanent static matrix barcodes directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, the QRBloom customizer runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
-          </p>
-          <p>
-            Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the <a href="https://en.wikipedia.org/wiki/QR_code" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 underline font-medium">Wikipedia QR code overview</a>. QRBloom stays 100% free with no watermarks or scan limits because lightweight browser execution removes expensive backend hosting overhead.
-          </p>
-
-          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-            3 Simple Steps to Create a Custom QR Code
-          </h2>
-          <p>
-            Step 1: Choose your data format in our Free QR Code Generator above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
-          </p>
-
-          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-            Supported QR Types, Customization &amp; Formats
-          </h2>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-            Dedicated Generators and Templates
-          </h3>
-          <p>
-            Beyond standard links and plain text, QRBloom provides dedicated workspaces for sharing guest networks with the <a href="/wifi-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">WiFi network QR studio</a>, starting customer chats via the <a href="/whatsapp-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">WhatsApp chat QR builder</a>, and collecting cashless payments using the <a href="/upi-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">UPI payment QR tool</a>. You can also explore ready-made <a href="/templates" class="text-blue-700 dark:text-blue-400 underline font-medium">custom QR designs</a> for weddings, flyers, and restaurant menus, or read <a href="/blog" class="text-blue-700 dark:text-blue-400 underline font-medium">QR printing and usage tutorials</a>.
-          </p>
-
-          <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-            PNG, SVG, and PDF Exports Up to 4000px
-          </h3>
-          <p>
-            Each download option serves a distinct publishing workflow. High-resolution PNG images scale up to 4000px with optional transparent backgrounds for websites, presentations, and packaging mockups. Clean SVG files preserve sharp mathematical paths for graphic editors and large storefront signage. Instant PDF exports center your QR code on an A4 page—and our bulk generator builds ZIP archives or printable A4 multi-code sheets directly from CSV uploads. You can also copy QR graphics straight to your clipboard, share links with one tap, tag campaigns using our UTM link builder, and verify optimal print dimensions before sending files to press.
-          </p>
-        </section>
-        <footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
-          <div class="flex flex-wrap items-center gap-3">
-            <span>Share QRBloom:</span>
-            <a href="https://wa.me/?text=QRBloom%20%E2%80%93%20Free%20QR%20Code%20Generator%20%26%20Customizer%3A%20https%3A%2F%2Fqrbloom.online%2F" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-            <a href="https://t.me/share/url?url=https%3A%2F%2Fqrbloom.online%2F&amp;text=QRBloom%20%E2%80%93%20Free%20QR%20Code%20Generator%20%26%20Customizer" target="_blank" rel="noopener noreferrer">Telegram</a>
-            <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fqrbloom.online%2F&amp;text=QRBloom%20%E2%80%93%20Free%20QR%20Code%20Generator%20%26%20Customizer" target="_blank" rel="noopener noreferrer">X</a>
-            <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fqrbloom.online%2F" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <div class="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+        <header class="qrb-header sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 border-b border-slate-200 dark:border-slate-800">
+          <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap">
+              <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <rect width="32" height="32" rx="8" fill="#1D4ED8" />
+                <rect x="6" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
+                <rect x="8.8" y="8.8" width="2.4" height="2.4" rx="0.6" fill="#22C55E" />
+                <rect x="18" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
+                <rect x="20.8" y="8.8" width="2.4" height="2.4" rx="0.6" fill="#FFFFFF" />
+                <rect x="6" y="18" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
+                <rect x="8.8" y="20.8" width="2.4" height="2.4" rx="0.6" fill="#FFFFFF" />
+                <rect x="18" y="18" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
+                <rect x="22.8" y="18" width="3.2" height="3.2" rx="1" fill="#22C55E" />
+                <rect x="18" y="22.8" width="3.2" height="3.2" rx="1" fill="#22C55E" />
+                <rect x="22.8" y="22.8" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
+              </svg>
+              <span>QRBloom</span>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-3">
-            <a href="/blog?lang=roman-urdu">Roman Urdu Guides</a>
-            <a href="/privacy-policy">Privacy Policy</a>
-            <a href="/cookie-policy">Cookie Policy</a>
-            <a href="/disclaimer">Website Disclaimer</a>
-            <a href="/terms">Terms and Conditions</a>
-            <a href="/site-map">HTML Sitemap</a>
-            <a href="/contact">Report a problem / give feedback</a>
+        </header>
+        <div class="qrb-container max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2">
+          <div class="qrb-ad-top w-full min-h-[58px] sm:min-h-[90px]" aria-hidden="true"></div>
+        </div>
+        <main class="flex-1">
+          <section class="qrb-hero relative pt-8 pb-7 sm:pt-11 sm:pb-9 bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
+            <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div class="max-w-3xl space-y-3">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <span class="text-blue-700 dark:text-blue-400 font-semibold">25 QR Formats</span>
+                  <span aria-hidden="true">·</span>
+                  <span>PNG up to 4000px, SVG &amp; PDF</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
+                </div>
+                <h1 class="qrb-h1 text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.12]">
+                  Free QR Code Generator and Customizer – QRBloom
+                </h1>
+                <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                  Paste any link, WiFi network, WhatsApp chat, UPI payment link, contact card, social profile, or menu to generate a permanent custom QR code directly in your browser. Customize dot shapes, corner eyes, gradients, center logos, and frames—then export crisp PNG, SVG, or PDF free without signing up.
+                </p>
+              </div>
+            </div>
+          </section>
+          <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" aria-hidden="true">
+              <div class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[420px]"></div>
+              <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[344px] sm:min-h-[380px]"></div>
+            </div>
+            <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
+              <a href="/">Home – QR Code Generator</a>
+              <a href="/wifi-qr-code-generator">WiFi QR Code Generator</a>
+              <a href="/whatsapp-qr-code-generator">WhatsApp QR Code Generator</a>
+              <a href="/upi-qr-code-generator">UPI QR Code Generator</a>
+              <a href="/vcard-qr-code-generator">vCard QR Code Generator</a>
+              <a href="/url-qr-code-generator">URL QR Code Generator</a>
+              <a href="/templates">QR Code Templates</a>
+              <a href="/tools">QR Scanner, Bulk QR &amp; Barcode Tools</a>
+              <a href="/utm-link-builder">UTM Link Builder</a>
+              <a href="/qr-code-size-calculator">QR Code Size Calculator</a>
+              <a href="/blog">QR Code Blog</a>
+              <a href="/about">About QRBloom</a>
+              <a href="/faq">FAQ</a>
+              <a href="/contact">Contact</a>
+            </nav>
+            <section aria-label="About QRBloom Free QR Code Generator" class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-5 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+                What Is QRBloom and Why Is Our Free QR Code Generator Open Without Login?
+              </h2>
+              <p>
+                QRBloom is a fast, privacy-first Free QR Code Generator and online customizer built to create permanent static matrix barcodes directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, the QRBloom customizer runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
+              </p>
+              <p>
+                Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the <a href="https://en.wikipedia.org/wiki/QR_code" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 underline font-medium">Wikipedia QR code overview</a>. QRBloom stays 100% free with no watermarks or scan limits because lightweight browser execution removes expensive backend hosting overhead.
+              </p>
+
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+                3 Simple Steps to Create a Custom QR Code
+              </h2>
+              <p>
+                Step 1: Choose your data format in our Free QR Code Generator above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+              </p>
+
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+                Supported QR Types, Customization &amp; Formats
+              </h2>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                Dedicated Generators and Templates
+              </h3>
+              <p>
+                Beyond standard links and plain text, QRBloom provides dedicated workspaces for sharing guest networks with the <a href="/wifi-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">WiFi network QR studio</a>, starting customer chats via the <a href="/whatsapp-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">WhatsApp chat QR builder</a>, and collecting cashless payments using the <a href="/upi-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">UPI payment QR tool</a>. You can also explore ready-made <a href="/templates" class="text-blue-700 dark:text-blue-400 underline font-medium">custom QR designs</a> for weddings, flyers, and restaurant menus, or read <a href="/blog" class="text-blue-700 dark:text-blue-400 underline font-medium">QR printing and usage tutorials</a>.
+              </p>
+
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                PNG, SVG, and PDF Exports Up to 4000px
+              </h3>
+              <p>
+                Each download option serves a distinct publishing workflow. High-resolution PNG images scale up to 4000px with optional transparent backgrounds for websites, presentations, and packaging mockups. Clean SVG files preserve sharp mathematical paths for graphic editors and large storefront signage. Instant PDF exports center your QR code on an A4 page—and our bulk generator builds ZIP archives or printable A4 multi-code sheets directly from CSV uploads. You can also copy QR graphics straight to your clipboard, share links with one tap, tag campaigns using our UTM link builder, and verify optimal print dimensions before sending files to press.
+              </p>
+            </section>
+            <footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
+              <div class="flex flex-wrap items-center gap-3">
+                <span>Share QRBloom:</span>
+                <a href="https://wa.me/?text=QRBloom%20%E2%80%93%20Free%20QR%20Code%20Generator%20%26%20Customizer%3A%20https%3A%2F%2Fqrbloom.online%2F" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <a href="https://t.me/share/url?url=https%3A%2F%2Fqrbloom.online%2F&amp;text=QRBloom%20%E2%80%93%20Free%20QR%20Code%20Generator%20%26%20Customizer" target="_blank" rel="noopener noreferrer">Telegram</a>
+                <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fqrbloom.online%2F&amp;text=QRBloom%20%E2%80%93%20Free%20QR%20Code%20Generator%20%26%20Customizer" target="_blank" rel="noopener noreferrer">X</a>
+                <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fqrbloom.online%2F" target="_blank" rel="noopener noreferrer">Facebook</a>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <a href="/blog?lang=roman-urdu">Roman Urdu Guides</a>
+                <a href="/privacy-policy">Privacy Policy</a>
+                <a href="/cookie-policy">Cookie Policy</a>
+                <a href="/disclaimer">Website Disclaimer</a>
+                <a href="/terms">Terms and Conditions</a>
+                <a href="/site-map">HTML Sitemap</a>
+                <a href="/contact">Report a problem / give feedback</a>
+              </div>
+            </footer>
           </div>
-        </footer>
-      </main>
+        </main>
+      </div>
       <!--SEO_FALLBACK_END-->
     </div>
     <script type="module" src="/src/main.tsx"></script>

@@ -375,18 +375,33 @@ function renderFallbackHtml(page, canonicalUrl) {
   const shareUrlEncoded = encodeURIComponent(canonicalUrl);
   const shareTitleEncoded = encodeURIComponent(page.title);
 
-  return `<!--SEO_FALLBACK_START-->
-      <main class="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
-          ${escapeHtml(page.h1)}
-        </h1>
-        <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-          ${escapeHtml(page.intro)}
-        </p>
-        <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
-${navLinksHtml}
-        </nav>${extraSection}
-        <footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
+  const isHome = page.path === '/';
+
+  const headerAndTopAdHtml = `<header class="qrb-header sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 border-b border-slate-200 dark:border-slate-800">
+          <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap">
+              <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <rect width="32" height="32" rx="8" fill="#1D4ED8" />
+                <rect x="6" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
+                <rect x="8.8" y="8.8" width="2.4" height="2.4" rx="0.6" fill="#22C55E" />
+                <rect x="18" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
+                <rect x="20.8" y="8.8" width="2.4" height="2.4" rx="0.6" fill="#FFFFFF" />
+                <rect x="6" y="18" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
+                <rect x="8.8" y="20.8" width="2.4" height="2.4" rx="0.6" fill="#FFFFFF" />
+                <rect x="18" y="18" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
+                <rect x="22.8" y="18" width="3.2" height="3.2" rx="1" fill="#22C55E" />
+                <rect x="18" y="22.8" width="3.2" height="3.2" rx="1" fill="#22C55E" />
+                <rect x="22.8" y="22.8" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
+              </svg>
+              <span>QRBloom</span>
+            </div>
+          </div>
+        </header>
+        <div class="qrb-container max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2">
+          <div class="qrb-ad-top w-full min-h-[58px] sm:min-h-[90px]" aria-hidden="true"></div>
+        </div>`;
+
+  const footerHtml = `<footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
           <div class="flex flex-wrap items-center gap-3">
             <span>Share QRBloom:</span>
             <a href="https://wa.me/?text=${shareTitleEncoded}%3A%20${shareUrlEncoded}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
@@ -403,8 +418,65 @@ ${navLinksHtml}
             <a href="/site-map">HTML Sitemap</a>
             <a href="/contact">Report a problem / give feedback</a>
           </div>
-        </footer>
-      </main>
+        </footer>`;
+
+  if (isHome) {
+    return `<!--SEO_FALLBACK_START-->
+      <div class="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+        ${headerAndTopAdHtml}
+        <main class="flex-1">
+          <section class="qrb-hero relative pt-8 pb-7 sm:pt-11 sm:pb-9 bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
+            <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div class="max-w-3xl space-y-3">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <span class="text-blue-700 dark:text-blue-400 font-semibold">25 QR Formats</span>
+                  <span aria-hidden="true">·</span>
+                  <span>PNG up to 4000px, SVG &amp; PDF</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
+                </div>
+                <h1 class="qrb-h1 text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.12]">
+                  ${escapeHtml(page.h1)}
+                </h1>
+                <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                  ${escapeHtml(page.intro)}
+                </p>
+              </div>
+            </div>
+          </section>
+          <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" aria-hidden="true">
+              <div class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[420px]"></div>
+              <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[344px] sm:min-h-[380px]"></div>
+            </div>
+            <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
+${navLinksHtml}
+            </nav>${extraSection}
+            ${footerHtml}
+          </div>
+        </main>
+      </div>
+      <!--SEO_FALLBACK_END-->`;
+  }
+
+  return `<!--SEO_FALLBACK_START-->
+      <div class="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+        ${headerAndTopAdHtml}
+        <main class="flex-1 qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-6">
+          <div class="max-w-4xl space-y-4">
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.15]">
+              ${escapeHtml(page.h1)}
+            </h1>
+            <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+              ${escapeHtml(page.intro)}
+            </p>
+          </div>
+          <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
+${navLinksHtml}
+          </nav>${extraSection}
+          ${footerHtml}
+        </main>
+      </div>
       <!--SEO_FALLBACK_END-->`;
 }
 

@@ -27,6 +27,19 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'non-blocking-main-css',
+        apply: 'build',
+        transformIndexHtml: {
+          order: 'post',
+          handler(html) {
+            return html.replace(
+              /<link\s+rel="stylesheet"\s+crossorigin\s+href="([^"]+\.css)">/g,
+              '<link rel="preload" as="style" crossorigin href="$1" onload="this.onload=null;this.rel=\'stylesheet\'" /><noscript><link rel="stylesheet" crossorigin href="$1" /></noscript>'
+            );
+          },
+        },
+      },
     ],
     resolve: {
       alias: {
@@ -34,14 +47,21 @@ export default defineConfig(() => {
       },
     },
     build: {
+      modulePreload: {
+        resolveDependencies(_filename, deps) {
+          return deps.filter(
+            (dep) =>
+              !/(firebase|jspdf|html2canvas|jsqr|jszip|AdminPage|ToolsPage|ToolsScannerTab|ToolsBulkTab|ToolsBarcodeTab|BlogPage|TemplatesPage|AboutPage|FaqPage|ContactPage|LegalPages|HtmlSitemapPage|LandingGeneratorPage|UtmBuilderPage|QrSizeCalculatorPage|NotFoundPage|barcodeRenderer|purify)/i.test(
+                dep
+              )
+          );
+        },
+      },
       rollupOptions: {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
               return 'firebase-vendor';
-            }
-            if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
-              return 'motion-vendor';
             }
             if (
               id.includes('node_modules/react-dom') ||

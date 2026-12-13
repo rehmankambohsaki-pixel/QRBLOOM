@@ -29,12 +29,10 @@ import {
   saveQRHistory,
 } from './utils/historyStorage';
 import {
-  fetchSiteSettings,
+  fetchSiteSettingsLightweight,
   getCachedSiteSettings,
   SiteSettings,
-  trackVisitorQrExport,
-  trackVisitorSession,
-} from './utils/analyticsService';
+} from './utils/siteSettings';
 import { QRTemplateItem } from './data/templates';
 import { QR_LANDING_PAGES } from './data/landingPages';
 import { Navbar } from './components/Navbar';
@@ -180,34 +178,43 @@ export default function App() {
     return menuId ? getLocalMenuDoc(menuId) : null;
   });
 
-  // Load global site settings & record anonymous visitor session once after initial paint
+  // Load global site settings lightly after idle without bundling Firebase SDK
   useEffect(() => {
     let active = true;
-
-    void fetchSiteSettings().then((loaded) => {
-      if (!active) return;
-      setSiteSettings(loaded);
-      setStyle((prev) => ({
-        ...prev,
-        errorCorrection: loaded.defaultErrorCorrection,
-        exportSize: loaded.defaultExportSize,
-      }));
-    });
-
-    const telemetryTimer = window.setTimeout(() => {
-      if (!active) return;
-      void trackVisitorSession({
-        language,
-        theme,
-        qrType: activeType,
+    const run = () => {
+      void fetchSiteSettingsLightweight().then((loaded) => {
+        if (!active) return;
+        setSiteSettings(loaded);
+        setStyle((prev) => ({
+          ...prev,
+          errorCorrection: loaded.defaultErrorCorrection,
+          exportSize: loaded.defaultExportSize,
+        }));
       });
-    }, 1500);
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(run, { timeout: 2500 });
+    } else {
+      timerId = window.setTimeout(run, 1200);
+    }
 
     return () => {
       active = false;
-      window.clearTimeout(telemetryTimer);
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Track GA4 SPA page views on initial load and route transitions
@@ -231,7 +238,7 @@ export default function App() {
     }
   }, [theme]);
 
-  // Apply Language & RTL direction to <html>
+  // Apply Language & RTL direction to <html>, and load script-specific fonts only if needed
   useEffect(() => {
     const root = document.documentElement;
     root.lang = language;
@@ -240,6 +247,28 @@ export default function App() {
       localStorage.setItem('qrbloom_lang', language);
     } catch {
       // Ignore
+    }
+
+    if (language === 'ar' || language === 'ur') {
+      const id = 'qrbloom-font-arabic';
+      if (!document.getElementById(id)) {
+        const link = document.createElement('link');
+        link.id = id;
+        link.rel = 'stylesheet';
+        link.href =
+          'https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&display=swap';
+        document.head.appendChild(link);
+      }
+    } else if (language === 'hi') {
+      const id = 'qrbloom-font-devanagari';
+      if (!document.getElementById(id)) {
+        const link = document.createElement('link');
+        link.id = id;
+        link.rel = 'stylesheet';
+        link.href =
+          'https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap';
+        document.head.appendChild(link);
+      }
     }
   }, [language]);
 
@@ -262,16 +291,9 @@ export default function App() {
     []
   );
 
-  const handleQrExported = useCallback(
-    (exportedType: QRType) => {
-      void trackVisitorQrExport({
-        language,
-        theme,
-        qrType: exportedType,
-      });
-    },
-    [language, theme]
-  );
+  const handleQrExported = useCallback((_exportedType: QRType) => {
+    // Kept lightweight and local on public pages without loading Firebase SDK
+  }, []);
 
   const handleReopenHistory = (item: QRHistoryItem) => {
     setStyle(item.style);
@@ -613,6 +635,9 @@ export default function App() {
                 <img
                   src={localMenuDoc.dataUrl}
                   alt={localMenuDoc.fileName}
+                  width={600}
+                  height={600}
+                  decoding="async"
                   className="max-w-full max-h-[70vh] object-contain rounded-lg"
                 />
               ) : (

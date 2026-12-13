@@ -1,5 +1,4 @@
 import QRCode from 'qrcode';
-import jsQR from 'jsqr';
 import {
   BgPattern,
   DotShape,
@@ -1274,6 +1273,7 @@ export async function runAutoScanTest(
   }
 
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const { default: jsQR } = await import('jsqr');
   const decoded = jsQR(imgData.data, imgData.width, imgData.height, {
     inversionAttempts: 'attemptBoth',
   });

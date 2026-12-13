@@ -538,7 +538,7 @@ export function QRTypeInputs({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 min-h-[420px]">
       {/* Core & Utility Tabs */}
       <div className="space-y-3 pb-5 border-b border-slate-100 dark:border-slate-800">
         <div

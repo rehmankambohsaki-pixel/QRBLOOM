@@ -714,7 +714,7 @@ export function QRCustomizationPanel({
   const hasActiveLogo = Boolean(style.logoDataUrl || style.stickerId);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[300px]">
       {/* Panel Header */}
       <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -1407,6 +1407,10 @@ export function QRCustomizationPanel({
                         <img
                           src={getStickerIconDataUrl(stk.id)}
                           alt={stk.label}
+                          width={28}
+                          height={28}
+                          loading="lazy"
+                          decoding="async"
                           className="w-7 h-7 rounded-lg"
                         />
                         <span className="truncate max-w-full">{stk.label}</span>
@@ -1445,6 +1449,9 @@ export function QRCustomizationPanel({
                     <img
                       src={style.logoDataUrl || (style.stickerId ? getStickerIconDataUrl(style.stickerId) : '')}
                       alt="Active QR center logo"
+                      width={44}
+                      height={44}
+                      decoding="async"
                       className={`w-11 h-11 object-cover border border-slate-200 dark:border-slate-700 bg-white shrink-0 ${
                         style.logoShape === 'circle'
                           ? 'rounded-full'

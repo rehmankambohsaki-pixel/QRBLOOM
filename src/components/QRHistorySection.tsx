@@ -19,26 +19,54 @@ export function QRHistorySection({
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    if (items.length === 0) {
+      setThumbs({});
+      return;
+    }
+
     let cancelled = false;
-    Promise.all(
-      items.map(async (item) => {
-        try {
-          const canvas = await renderQRToCanvas(item.payload, item.style, 140);
-          return [item.id, canvas.toDataURL('image/png')] as const;
-        } catch {
-          return [item.id, ''] as const;
+    let idleHandle: number | null = null;
+    let timerHandle: number | null = null;
+
+    const generateThumbs = () => {
+      Promise.all(
+        items.map(async (item) => {
+          try {
+            const canvas = await renderQRToCanvas(item.payload, item.style, 140);
+            return [item.id, canvas.toDataURL('image/png')] as const;
+          } catch {
+            return [item.id, ''] as const;
+          }
+        })
+      ).then((entries) => {
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        for (const [id, url] of entries) {
+          if (url) map[id] = url;
         }
-      })
-    ).then((entries) => {
-      if (cancelled) return;
-      const map: Record<string, string> = {};
-      for (const [id, url] of entries) {
-        if (url) map[id] = url;
-      }
-      setThumbs(map);
-    });
+        setThumbs(map);
+      });
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === 'function') {
+      idleHandle = win.requestIdleCallback(generateThumbs, { timeout: 1200 });
+    } else {
+      timerHandle = window.setTimeout(generateThumbs, 350);
+    }
+
     return () => {
       cancelled = true;
+      if (idleHandle !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleHandle);
+      }
+      if (timerHandle !== null) {
+        window.clearTimeout(timerHandle);
+      }
     };
   }, [items]);
 
@@ -87,6 +115,10 @@ export function QRHistorySection({
                   <img
                     src={thumbs[item.id]}
                     alt={`Saved QR code for ${item.label}`}
+                    width={56}
+                    height={56}
+                    loading="lazy"
+                    decoding="async"
                     className="w-14 h-14 rounded-lg border border-slate-200 dark:border-slate-700 bg-white object-contain shrink-0"
                   />
                 ) : (

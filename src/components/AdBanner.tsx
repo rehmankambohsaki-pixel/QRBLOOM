@@ -18,12 +18,20 @@ interface AdBannerProps {
 
 export function AdBanner({
   slotId,
+  placement,
   adSlot = '',
   enabled = true,
   className = '',
 }: AdBannerProps) {
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
+
+  const slotMinHeightClass =
+    placement === 'top'
+      ? 'min-h-[58px] sm:min-h-[90px]'
+      : 'min-h-[100px] sm:min-h-[120px]';
+
+  const insMinHeightPx = placement === 'top' ? 58 : 100;
 
   useEffect(() => {
     if (!enabled || pushedRef.current) return;
@@ -46,13 +54,13 @@ export function AdBanner({
     <aside
       aria-label="Advertisement"
       data-ad-placement={slotId}
-      className={`w-full overflow-hidden ${className}`}
+      className={`w-full overflow-hidden ${slotMinHeightClass} ${className}`}
     >
-      <div className="w-full flex items-center justify-center rounded-xl">
+      <div className={`w-full flex items-center justify-center rounded-xl ${slotMinHeightClass}`}>
         <ins
           ref={insRef}
           className="adsbygoogle block w-full text-center"
-          style={{ display: 'block', width: '100%' }}
+          style={{ display: 'block', width: '100%', minHeight: `${insMinHeightPx}px` }}
           data-ad-client={ADSENSE_CLIENT_ID}
           {...(adSlot ? { 'data-ad-slot': adSlot } : {})}
           data-ad-format="auto"

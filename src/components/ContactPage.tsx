@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Mail, Send, CheckCircle2, AlertCircle } from 'lucide-react';
-import { submitContactMessage } from '../utils/analyticsService';
 
 interface ContactPageProps {
   supportEmail?: string;
@@ -33,6 +32,7 @@ export function ContactPage({ supportEmail = 'support@qrbloom.app' }: ContactPag
 
     setSubmitting(true);
     try {
+      const { submitContactMessage } = await import('../utils/analyticsService');
       await submitContactMessage({
         name,
         email,

@@ -90,7 +90,11 @@ export function TemplatesPage({
                   <img
                     src={previews[tpl.id]}
                     alt={`${tpl.title} QR template preview`}
-                    className="w-44 h-auto rounded-lg shadow-sm"
+                    width={176}
+                    height={176}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-44 h-44 object-contain rounded-lg shadow-sm"
                   />
                 </div>
 
