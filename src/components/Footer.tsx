@@ -61,7 +61,7 @@ export function Footer({
               <span className="font-display">QRBloom Studio</span>
             </Link>
             <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md leading-relaxed">
-              Free online QR code &amp; barcode studio with custom dot shapes, eye styles, gradients, templates, center logos, and frames. Built for speed, print quality, and complete privacy.
+              Online QR code &amp; barcode studio with custom dot shapes, eye styles, gradients, templates, center logos, and frames—free to use for personal and print workflows.
             </p>
             <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400 pt-1">
               <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -81,7 +81,7 @@ export function Footer({
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 rounded-lg transition-colors"
                 >
                   <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>WhatsApp</span>
+                  <span>Share on WhatsApp</span>
                 </a>
                 <a
                   href={`https://t.me/share/url?url=${encodeURIComponent(siteUrl)}&text=${encodeURIComponent(shareText)}`}
@@ -91,7 +91,7 @@ export function Footer({
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 rounded-lg transition-colors"
                 >
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Telegram</span>
+                  <span>Share on Telegram</span>
                 </a>
                 <a
                   href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(siteUrl)}&text=${encodeURIComponent(shareText)}`}
@@ -101,7 +101,7 @@ export function Footer({
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-400 rounded-lg transition-colors"
                 >
                   <Share2 className="w-3 h-3" aria-hidden="true" />
-                  <span>X</span>
+                  <span>Share on X</span>
                 </a>
                 <a
                   href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(siteUrl)}`}
@@ -111,7 +111,7 @@ export function Footer({
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 rounded-lg transition-colors"
                 >
                   <Share2 className="w-3 h-3" aria-hidden="true" />
-                  <span>Facebook</span>
+                  <span>Share on Facebook</span>
                 </a>
                 <button
                   type="button"
@@ -163,6 +163,11 @@ export function Footer({
               <li>
                 <Link to="/url-qr-code-generator" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
                   Create a Website URL QR
+                </Link>
+              </li>
+              <li>
+                <Link to="/qr-code-types" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors font-semibold text-blue-700 dark:text-blue-400">
+                  Explore All QR Types
                 </Link>
               </li>
             </ul>

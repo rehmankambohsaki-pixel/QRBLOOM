@@ -158,7 +158,7 @@ export function UtmBuilderPage({
             <span>Campaign Attribution Tool</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight">
-            Free UTM Link Builder &amp; QR Generator
+            UTM Link Builder &amp; QR Generator
           </h1>
           <p className="text-base text-slate-600 dark:text-slate-400 leading-relaxed">
             Build clean Google Analytics UTM campaign tracking links and turn them into instant downloadable QR codes—100% locally in your browser without shortlink redirects or expiration timers.

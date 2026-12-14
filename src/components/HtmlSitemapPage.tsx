@@ -31,6 +31,21 @@ export function HtmlSitemapPage() {
                 </Link>
               </li>
               <li>
+                <Link to="/qr-code-types" onClick={scrollTop} className="hover:underline">
+                  All 25 QR Code Types &amp; Generators Hub
+                </Link>
+              </li>
+              <li>
+                <Link to="/url-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Website Link &amp; URL QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/text-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Offline Plain Text QR Generator
+                </Link>
+              </li>
+              <li>
                 <Link to="/wifi-qr-code-generator" onClick={scrollTop} className="hover:underline">
                   WiFi Network QR Code Generator
                 </Link>
@@ -51,8 +66,48 @@ export function HtmlSitemapPage() {
                 </Link>
               </li>
               <li>
-                <Link to="/url-qr-code-generator" onClick={scrollTop} className="hover:underline">
-                  Website Link &amp; URL QR Generator
+                <Link to="/email-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Pre-Filled Email QR Code Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/phone-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Direct Phone Call Dialer QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/sms-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Pre-Filled SMS Text Message QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/location-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Google Maps GPS Location Pin QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/google-review-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Google Business Review QR Code Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/instagram-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Instagram Handle &amp; Reel QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/youtube-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  YouTube Channel &amp; Video QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/app-store-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Apple App Store &amp; Google Play QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/pdf-menu-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  PDF Document &amp; Restaurant Menu QR Generator
                 </Link>
               </li>
               <li>

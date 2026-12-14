@@ -1,5 +1,5 @@
-import { Suspense, lazy, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   Barcode as BarcodeIcon,
@@ -37,13 +37,33 @@ function ToolLoadingSkeleton() {
   );
 }
 
+function parseTabParam(raw: string | null): 'scanner' | 'bulk' | 'barcode' | null {
+  if (raw === 'scanner' || raw === 'bulk' || raw === 'barcode') return raw;
+  return null;
+}
+
 export function ToolsPage({
   onSendToGenerator,
   adsenseEnabled = true,
   maxBulkItems = 200,
   t,
 }: ToolsPageProps) {
-  const [activeTool, setActiveTool] = useState<'scanner' | 'bulk' | 'barcode'>('scanner');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTool, setActiveTool] = useState<'scanner' | 'bulk' | 'barcode'>(
+    () => parseTabParam(searchParams.get('tab')) ?? 'scanner'
+  );
+
+  useEffect(() => {
+    const paramTab = parseTabParam(searchParams.get('tab'));
+    if (paramTab && paramTab !== activeTool) {
+      setActiveTool(paramTab);
+    }
+  }, [searchParams, activeTool]);
+
+  const selectTab = (next: 'scanner' | 'bulk' | 'barcode') => {
+    setActiveTool(next);
+    setSearchParams({ tab: next }, { replace: true });
+  };
 
   return (
     <div className="py-10 sm:py-12">
@@ -61,7 +81,7 @@ export function ToolsPage({
           <div className="mt-6 flex flex-wrap p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-fit gap-1">
             <button
               type="button"
-              onClick={() => setActiveTool('scanner')}
+              onClick={() => selectTab('scanner')}
               className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 activeTool === 'scanner'
                   ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs'
@@ -73,7 +93,7 @@ export function ToolsPage({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTool('bulk')}
+              onClick={() => selectTab('bulk')}
               className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 activeTool === 'bulk'
                   ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs'
@@ -85,7 +105,7 @@ export function ToolsPage({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTool('barcode')}
+              onClick={() => selectTab('barcode')}
               className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 activeTool === 'barcode'
                   ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs'

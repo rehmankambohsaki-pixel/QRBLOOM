@@ -1044,17 +1044,75 @@ export function QRGeneratorHome({
               </div>
             </div>
           </div>
+
+          {/* All QR Types Hub Preview Section on Home */}
+          {!embedded && (
+            <section
+              aria-label="All QR code types"
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div className="space-y-1">
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                    All QR types
+                  </h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                    Jump to any dedicated QR workspace with step-by-step setup guides, print tips, and FAQs.
+                  </p>
+                </div>
+                <Link
+                  to="/qr-code-types"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>Explore Full QR Formats Hub</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 text-sm">
+                {[
+                  { to: '/url-qr-code-generator', label: 'Website Link QR Guide' },
+                  { to: '/text-qr-code-generator', label: 'Plain Text QR Guide' },
+                  { to: '/wifi-qr-code-generator', label: 'Guest WiFi QR Guide' },
+                  { to: '/whatsapp-qr-code-generator', label: 'WhatsApp Message QR Guide' },
+                  { to: '/upi-qr-code-generator', label: 'UPI Checkout QR Guide' },
+                  { to: '/vcard-qr-code-generator', label: 'Digital vCard QR Guide' },
+                  { to: '/email-qr-code-generator', label: 'Pre-Filled Email QR Guide' },
+                  { to: '/phone-qr-code-generator', label: 'Direct Phone Call QR Guide' },
+                  { to: '/sms-qr-code-generator', label: 'SMS Message QR Guide' },
+                  { to: '/location-qr-code-generator', label: 'Map Location QR Guide' },
+                  { to: '/google-review-qr-code-generator', label: 'Google Review QR Guide' },
+                  { to: '/instagram-qr-code-generator', label: 'Instagram Profile QR Guide' },
+                  { to: '/youtube-qr-code-generator', label: 'YouTube Video QR Guide' },
+                  { to: '/app-store-qr-code-generator', label: 'App Store Download QR Guide' },
+                  { to: '/pdf-menu-qr-code-generator', label: 'PDF & Menu QR Guide' },
+                ].map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="inline-flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 hover:border-blue-400 dark:hover:border-blue-600 font-medium text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
+                  >
+                    <span className="truncate">{item.label}</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Original Home SEO Guide (400-500 words, matching index.html static fallback) */}
           {!embedded && (
             <article
-              aria-label="About QRBloom Free QR Code Generator"
+              aria-label="About QRBloom QR Code Generator"
               className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed"
             >
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-                What Is QRBloom and Why Is Our Free QR Code Generator Open Without Login?
+                What Is QRBloom and Why Is Our QR Code Generator Open Without Login?
               </h2>
               <p>
-                QRBloom is a fast, privacy-first Free QR Code Generator and online customizer built to create permanent static matrix barcodes directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, the QRBloom customizer runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
+                QRBloom is a fast, privacy-first online QR code generator and customizer built to create permanent static matrix barcodes for free directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, the QRBloom customizer runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
               </p>
               <p>
                 Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the{' '}

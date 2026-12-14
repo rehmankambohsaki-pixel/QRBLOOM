@@ -3,34 +3,46 @@ import {
   OLDER_POST_RELATED_SLUGS,
 } from './blogArticlesExtended.js';
 import { ROMAN_URDU_BLOG_ARTICLES } from './blogArticlesRomanUrdu.js';
+import { NEW_QR_LANDING_DATA } from './data/qrTypeLandingData.js';
 
 export const SITE_URL = 'https://qrbloom.online';
 export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 
 export const FALLBACK_NAV_LINKS = [
-  { href: '/', label: 'Home – QR Code Generator' },
-  { href: '/wifi-qr-code-generator', label: 'WiFi QR Code Generator' },
-  { href: '/whatsapp-qr-code-generator', label: 'WhatsApp QR Code Generator' },
-  { href: '/upi-qr-code-generator', label: 'UPI QR Code Generator' },
-  { href: '/vcard-qr-code-generator', label: 'vCard QR Code Generator' },
-  { href: '/url-qr-code-generator', label: 'URL QR Code Generator' },
-  { href: '/templates', label: 'QR Code Templates' },
-  { href: '/tools', label: 'QR Scanner, Bulk QR & Barcode Tools' },
-  { href: '/utm-link-builder', label: 'UTM Link Builder' },
-  { href: '/qr-code-size-calculator', label: 'QR Code Size Calculator' },
-  { href: '/blog', label: 'QR Code Blog' },
-  { href: '/about', label: 'About QRBloom' },
-  { href: '/faq', label: 'FAQ' },
-  { href: '/contact', label: 'Contact' },
+  { href: '/', label: 'Home – QR Code Studio' },
+  { href: '/qr-code-types', label: 'Directory: All QR Types' },
+  { href: '/url-qr-code-generator', label: 'Page: URL QR Maker' },
+  { href: '/text-qr-code-generator', label: 'Page: Text QR Maker' },
+  { href: '/wifi-qr-code-generator', label: 'Page: WiFi QR Maker' },
+  { href: '/whatsapp-qr-code-generator', label: 'Page: WhatsApp QR Maker' },
+  { href: '/upi-qr-code-generator', label: 'Page: UPI Payment QR Maker' },
+  { href: '/vcard-qr-code-generator', label: 'Page: vCard Contact QR Maker' },
+  { href: '/email-qr-code-generator', label: 'Page: Email QR Maker' },
+  { href: '/phone-qr-code-generator', label: 'Page: Phone Call QR Maker' },
+  { href: '/sms-qr-code-generator', label: 'Page: SMS Message QR Maker' },
+  { href: '/location-qr-code-generator', label: 'Page: Location Map QR Maker' },
+  { href: '/google-review-qr-code-generator', label: 'Page: Google Review QR Maker' },
+  { href: '/instagram-qr-code-generator', label: 'Page: Instagram QR Maker' },
+  { href: '/youtube-qr-code-generator', label: 'Page: YouTube Video QR Maker' },
+  { href: '/app-store-qr-code-generator', label: 'Page: App Store QR Maker' },
+  { href: '/pdf-menu-qr-code-generator', label: 'Page: PDF & Menu QR Maker' },
+  { href: '/templates', label: 'Gallery: QR Code Templates' },
+  { href: '/tools', label: 'Suite: QR Scanner, Bulk & Barcode' },
+  { href: '/utm-link-builder', label: 'Utility: UTM Link Builder' },
+  { href: '/qr-code-size-calculator', label: 'Utility: QR Size Calculator' },
+  { href: '/blog', label: 'Guides: QR Code Blog' },
+  { href: '/about', label: 'Info: About QRBloom' },
+  { href: '/faq', label: 'Help: Frequently Asked Questions' },
+  { href: '/contact', label: 'Support: Contact QRBloom' },
 ];
 
 export const HOME_SEO_GUIDE_HTML = `
-        <section aria-label="About QRBloom Free QR Code Generator" class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-5 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+        <section aria-label="About QRBloom QR Code Generator" class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-5 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-            What Is QRBloom and Why Is Our Free QR Code Generator Open Without Login?
+            What Is QRBloom and Why Is Our QR Code Generator Open Without Login?
           </h2>
           <p>
-            QRBloom is a fast, privacy-first Free QR Code Generator and online customizer built to create permanent static matrix barcodes directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, the QRBloom customizer runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
+            QRBloom is a fast, privacy-first online QR code generator and customizer built to create permanent static matrix barcodes for free directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, the QRBloom customizer runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
           </p>
           <p>
             Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the <a href="https://en.wikipedia.org/wiki/QR_code" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 underline font-medium">Wikipedia QR code overview</a>. QRBloom stays 100% free with no watermarks or scan limits because lightweight browser execution removes expensive backend hosting overhead.
@@ -213,9 +225,19 @@ export const CORE_SEO_PAGES = {
     description:
       'Create custom QR codes with dot shapes, gradients, logos, and frames for free. Download print-ready PNG, SVG, or PDF instantly with zero login.',
     ogType: 'website',
-    h1: 'Free QR Code Generator and Customizer – QRBloom',
+    h1: 'QR Code Generator and Customizer – QRBloom',
     intro:
       'Paste any link, WiFi network, WhatsApp chat, UPI payment link, contact card, social profile, or menu to generate a permanent custom QR code directly in your browser. Customize dot shapes, corner eyes, gradients, center logos, and frames—then export crisp PNG, SVG, or PDF free without signing up.',
+  },
+  '/qr-code-types': {
+    path: '/qr-code-types',
+    title: 'All Free QR Code Types & Generators | QRBloom',
+    description:
+      'Explore 25 free QR code types on QRBloom: URL, WiFi, WhatsApp, UPI, vCard, Email, Phone, SMS, Location, Google Review, Instagram, YouTube, App Store, PDF.',
+    ogType: 'website',
+    h1: 'All QR Code Types & Generators',
+    intro:
+      'Explore every QR format supported in QRBloom—from dedicated step-by-step generator workspaces to social channels, payment links, and calendar invites. Every code is built statically inside your browser for free with zero expiration or login.',
   },
   '/wifi-qr-code-generator': {
     path: '/wifi-qr-code-generator',
@@ -223,7 +245,7 @@ export const CORE_SEO_PAGES = {
     description:
       'Create a free WiFi QR code so guests connect to WPA, WPA2, or WPA3 networks in one scan without typing passwords. Download PNG, SVG, or PDF.',
     ogType: 'website',
-    h1: 'Free WiFi QR Code Generator',
+    h1: 'WiFi QR Code Generator',
     intro:
       'Create a scannable WiFi QR code so guests, café visitors, and clients join your wireless network in one camera scan without typing long passwords. QRBloom encodes your WPA, WPA2, WPA3, or WEP credentials locally in your browser for complete privacy and instant PNG, SVG, or PDF export.',
   },
@@ -233,7 +255,7 @@ export const CORE_SEO_PAGES = {
     description:
       'Generate a free WhatsApp QR code with your phone number and a custom pre-filled message so customers start chatting in one scan.',
     ogType: 'website',
-    h1: 'Free WhatsApp QR Code Generator',
+    h1: 'WhatsApp QR Code Generator',
     intro:
       'Turn storefront signs, flyers, business cards, and product packaging into instant WhatsApp conversations with a custom pre-filled welcome message. Enter your phone number with country code, style your QR code with a WhatsApp logo and frame, and export free without login.',
   },
@@ -243,7 +265,7 @@ export const CORE_SEO_PAGES = {
     description:
       'Create a custom UPI payment QR code for GPay, PhonePe, Paytm, and BHIM with payee name, amount, and note. Free PNG, SVG, and PDF exports.',
     ogType: 'website',
-    h1: 'Free UPI QR Code Generator',
+    h1: 'UPI QR Code Generator',
     intro:
       'Generate custom branded UPI payment QR codes compatible with Google Pay, PhonePe, Paytm, BHIM, and all Indian banking apps—with optional fixed amount and note. Export high-DPI PNGs, vector SVGs for counter standees, or print-ready A4 PDFs locally in your browser.',
   },
@@ -253,7 +275,7 @@ export const CORE_SEO_PAGES = {
     description:
       'Build a custom vCard QR code for business cards so contacts save your phone, email, company, and website in one tap. Export SVG, PNG, or PDF.',
     ogType: 'website',
-    h1: 'Free vCard QR Code Generator',
+    h1: 'vCard QR Code Generator',
     intro:
       'Create a digital business card QR code with your name, phone number, email, job title, company, and website so contacts save your details in one scan. Your static vCard payload works offline anywhere with no subscription fees or expiring profile links.',
   },
@@ -263,10 +285,24 @@ export const CORE_SEO_PAGES = {
     description:
       'Turn any website link into a custom URL QR code with colors, logos, frames, and high-res PNG, SVG, or PDF downloads. Permanent static codes.',
     ogType: 'website',
-    h1: 'Free URL QR Code Generator',
+    h1: 'URL QR Code Generator',
     intro:
       'Turn any website, landing page, menu, Google Form, or product link into a custom branded URL QR code that never expires and requires zero login. Style dots, finder eyes, gradients, and call-to-action frames with crisp vector SVG, PNG, and PDF downloads.',
   },
+  ...Object.fromEntries(
+    NEW_QR_LANDING_DATA.map((item) => [
+      item.path,
+      {
+        path: item.path,
+        title: item.seoTitle,
+        description: item.metaDescription,
+        ogType: 'website',
+        h1: item.h1,
+        intro: item.subtitle,
+        isNewLanding: true,
+      },
+    ])
+  ),
   '/templates': {
     path: '/templates',
     title: 'Free QR Code Templates for Business & Menus | QRBloom',
@@ -293,7 +329,7 @@ export const CORE_SEO_PAGES = {
     description:
       'Build campaign-tracked UTM URLs with source, medium, and campaign tags, then generate a downloadable QR code in seconds.',
     ogType: 'website',
-    h1: 'Free UTM Link Builder & QR Generator',
+    h1: 'UTM Link Builder & QR Generator',
     intro:
       'Create clean Google Analytics UTM campaign tracking links by combining your destination URL with utm_source, utm_medium, utm_campaign, utm_term, and utm_content parameters, then download a print-ready QR code instantly in your browser.',
   },
@@ -440,11 +476,13 @@ export const SEO_CONFIG = {
 
 export const PRERENDER_ROUTES = [
   '/',
+  '/qr-code-types',
   '/wifi-qr-code-generator',
   '/whatsapp-qr-code-generator',
   '/upi-qr-code-generator',
   '/vcard-qr-code-generator',
   '/url-qr-code-generator',
+  ...NEW_QR_LANDING_DATA.map((d) => d.path),
   '/templates',
   '/tools',
   '/utm-link-builder',
@@ -592,6 +630,63 @@ export function buildJsonLdForSeoPath(pathname, page) {
             price: '0',
             priceCurrency: 'USD',
           },
+        },
+      ],
+    };
+  }
+
+  const newLandingMatch = NEW_QR_LANDING_DATA.find((d) => d.path === route);
+
+  if (newLandingMatch) {
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebApplication',
+          name: page.title.split('|')[0].trim(),
+          url: canonicalUrl,
+          applicationCategory: 'UtilitiesApplication',
+          operatingSystem: 'All',
+          description: page.description,
+          offers: {
+            '@type': 'Offer',
+            price: '0',
+            priceCurrency: 'USD',
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Home',
+              item: `${SITE_URL}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'QR Code Types',
+              item: `${SITE_URL}/qr-code-types`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: newLandingMatch.h1,
+              item: canonicalUrl,
+            },
+          ],
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: newLandingMatch.faqs.map((item) => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.a,
+            },
+          })),
         },
       ],
     };

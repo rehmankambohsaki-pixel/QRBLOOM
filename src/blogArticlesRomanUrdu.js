@@ -146,7 +146,7 @@ export const ROMAN_URDU_BLOG_ARTICLES = [
     cta: {
       heading: 'Apna pehla free QR code abhi banayein',
       description: 'Bina sign-up aur bina expiry ke custom QR code banayein aur PNG, SVG ya PDF download karein.',
-      buttonLabel: 'Free QR Generator Kholein',
+      buttonLabel: 'QR Generator Kholein',
       to: '/',
     },
     faqs: [

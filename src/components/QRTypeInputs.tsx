@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Link as LinkIcon,
   AlignLeft,
@@ -130,6 +131,47 @@ const SOCIAL_TABS: {
 ];
 
 const SOCIAL_IDS = new Set<string>(SOCIAL_TABS.map((s) => s.id));
+
+const CORE_GUIDE_ROUTES: Partial<Record<QRType, { to: string; label: string }>> = {
+  url: { to: '/url-qr-code-generator', label: 'Read the guide: URL QR' },
+  text: { to: '/text-qr-code-generator', label: 'Read the guide: Text QR' },
+  wifi: { to: '/wifi-qr-code-generator', label: 'Read the guide: WiFi QR' },
+  whatsapp: { to: '/whatsapp-qr-code-generator', label: 'Read the guide: WhatsApp QR' },
+  sms: { to: '/sms-qr-code-generator', label: 'Read the guide: SMS QR' },
+  email: { to: '/email-qr-code-generator', label: 'Read the guide: Email QR' },
+  phone: { to: '/phone-qr-code-generator', label: 'Read the guide: Phone QR' },
+  vcard: { to: '/vcard-qr-code-generator', label: 'Read the guide: vCard QR' },
+  upi: { to: '/upi-qr-code-generator', label: 'Read the guide: UPI QR' },
+  geo: { to: '/location-qr-code-generator', label: 'Read the guide: Location QR' },
+  googlemaps: {
+    to: '/google-review-qr-code-generator',
+    label: 'Read the guide: Google Review QR',
+  },
+  appstore: { to: '/app-store-qr-code-generator', label: 'Read the guide: App Store QR' },
+  pdfmenu: { to: '/pdf-menu-qr-code-generator', label: 'Read the guide: PDF & Menu QR' },
+};
+
+function getCoreGuideLink(activeType: QRType): { to: string; label: string } {
+  return (
+    CORE_GUIDE_ROUTES[activeType] ?? {
+      to: '/qr-code-types',
+      label: 'Read the guide: All QR Formats',
+    }
+  );
+}
+
+function getSocialGuideLink(activeType: QRType): { to: string; label: string } {
+  if (activeType === 'instagram') {
+    return { to: '/instagram-qr-code-generator', label: 'Read the guide: Instagram QR' };
+  }
+  if (activeType === 'youtube') {
+    return { to: '/youtube-qr-code-generator', label: 'Read the guide: YouTube QR' };
+  }
+  return {
+    to: '/blog/qr-code-for-social-media-profiles',
+    label: 'Read the guide: Social Media QR',
+  };
+}
 
 async function compressImageToDataUrl(file: File): Promise<string> {
   const rawUrl = await new Promise<string>((resolve, reject) => {
@@ -569,6 +611,16 @@ export function QRTypeInputs({
           })}
         </div>
 
+        <div className="flex items-center justify-end">
+          <Link
+            to={getCoreGuideLink(activeType).to}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline"
+          >
+            {getCoreGuideLink(activeType).label} &rarr;
+          </Link>
+        </div>
+
         {/* Dedicated Social Media Tabs */}
         <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80">
           <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
@@ -600,6 +652,15 @@ export function QRTypeInputs({
                 </button>
               );
             })}
+          </div>
+          <div className="mt-2 flex items-center justify-end">
+            <Link
+              to={getSocialGuideLink(activeType).to}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline"
+            >
+              {getSocialGuideLink(activeType).label} &rarr;
+            </Link>
           </div>
         </div>
       </div>

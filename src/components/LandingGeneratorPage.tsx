@@ -1,6 +1,14 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  HelpCircle,
+  LayoutTemplate,
+  Sparkles,
+} from 'lucide-react';
 import { QRLandingPageConfig, QR_LANDING_PAGES } from '../data/landingPages';
 import {
   QRHistoryItem,
@@ -66,7 +74,14 @@ export function LandingGeneratorPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.path]);
 
-  const otherLandingPages = QR_LANDING_PAGES.filter((p) => p.path !== config.path);
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const relatedItems =
+    config.relatedLinks && config.relatedLinks.length > 0
+      ? config.relatedLinks
+      : QR_LANDING_PAGES.filter((p) => p.path !== config.path)
+          .slice(0, 4)
+          .map((p) => ({ to: p.path, label: p.shortLabel }));
 
   return (
     <div>
@@ -87,7 +102,7 @@ export function LandingGeneratorPage({
               <span>PNG, SVG &amp; PDF</span>
               <span aria-hidden="true">·</span>
               <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                100% Free Forever
+                No Login Required
               </span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance leading-[1.12]">
@@ -122,75 +137,262 @@ export function LandingGeneratorPage({
         t={t}
       />
 
-      {/* Rich Educational Guide & Tips (300+ words) */}
+      {/* Rich Educational Guide, FAQs & Internal Links */}
       <section className="py-12 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-950">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="space-y-8">
-            {config.sections.map((section) => (
-              <div key={section.heading} className="space-y-3.5">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                  {section.heading}
-                </h2>
-                {section.paragraphs.map((paragraph, idx) => (
-                  <p
-                    key={idx}
-                    className="text-base text-slate-600 dark:text-slate-300 leading-relaxed"
+          {/* Structured 10-page guide layout */}
+          {config.howTo && (
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                {config.howTo.heading}
+              </h2>
+              <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                {config.howTo.intro}
+              </p>
+              <ol className="space-y-3 pt-1">
+                {config.howTo.steps.map((step, index) => (
+                  <li
+                    key={index}
+                    className="flex items-start gap-3 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed"
                   >
-                    {paragraph}
-                  </p>
+                    <span className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                      {index + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
                 ))}
-                {section.bullets && (
-                  <ul className="space-y-2 pt-1">
-                    {section.bullets.map((bullet, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-2.5 text-sm sm:text-base text-slate-700 dark:text-slate-300"
-                      >
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-1" />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
+              </ol>
+            </div>
+          )}
 
-          <div className="space-y-5">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              {config.tipsHeading}
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {config.tips.map((tip) => (
-                <div
-                  key={tip.title}
-                  className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 space-y-2"
-                >
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    {tip.title}
-                  </h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {tip.description}
-                  </p>
+          {config.whereToUse && (
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                {config.whereToUse.heading}
+              </h2>
+              <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                {config.whereToUse.intro}
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                {config.whereToUse.examples.map((ex) => (
+                  <div
+                    key={ex.title}
+                    className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 space-y-1.5"
+                  >
+                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      {ex.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {ex.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {config.structuredTips && (
+            <div className="space-y-5">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                {config.structuredTips.heading}
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {config.structuredTips.items.map((tip) => (
+                  <div
+                    key={tip.title}
+                    className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 space-y-2"
+                  >
+                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      {tip.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {tip.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {config.mistakes && (
+            <div className="p-6 rounded-2xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/20 space-y-4">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>{config.mistakes.heading}</span>
+              </h2>
+              <ul className="space-y-2.5">
+                {config.mistakes.items.map((mistake, i) => (
+                  <li
+                    key={i}
+                    className="flex items-start gap-2.5 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400 shrink-0 mt-2.5" />
+                    <span>{mistake}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Legacy existing 5-page prose layout */}
+          {config.sections && config.sections.length > 0 && (
+            <div className="space-y-8">
+              {config.sections.map((section) => (
+                <div key={section.heading} className="space-y-3.5">
+                  <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                    {section.heading}
+                  </h2>
+                  {section.paragraphs.map((paragraph, idx) => (
+                    <p
+                      key={idx}
+                      className="text-base text-slate-600 dark:text-slate-300 leading-relaxed"
+                    >
+                      {paragraph}
+                    </p>
+                  ))}
+                  {section.bullets && (
+                    <ul className="space-y-2 pt-1">
+                      {section.bullets.map((bullet, i) => (
+                        <li
+                          key={i}
+                          className="flex items-start gap-2.5 text-sm sm:text-base text-slate-700 dark:text-slate-300"
+                        >
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-1" />
+                          <span>{bullet}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               ))}
             </div>
-          </div>
+          )}
 
-          {/* Internal Links to Other Dedicated QR Generators */}
+          {config.tips && config.tips.length > 0 && (
+            <div className="space-y-5">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                {config.tipsHeading}
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {config.tips.map((tip) => (
+                  <div
+                    key={tip.title}
+                    className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 space-y-2"
+                  >
+                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      {tip.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {tip.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 4-Question FAQ section */}
+          {config.faqs && config.faqs.length > 0 && (
+            <div className="space-y-5">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <HelpCircle className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
+                <span>Frequently Asked Questions</span>
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {config.faqs.map((faq) => (
+                  <div
+                    key={faq.q}
+                    className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
+                  >
+                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      {faq.q}
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {faq.a}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Templates CTA + Related Blog Link */}
+          {(config.templatesCta || config.relatedBlog) && (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+              {config.templatesCta && enableTemplates && (
+                <div className="md:col-span-7 p-6 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/70 flex flex-col justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      <LayoutTemplate className="w-4 h-4" />
+                      <span>Design Templates</span>
+                    </div>
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                      {config.templatesCta.heading}
+                    </h2>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {config.templatesCta.description}
+                    </p>
+                  </div>
+                  <div>
+                    <Link
+                      to={config.templatesCta.to}
+                      onClick={scrollToTop}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors"
+                    >
+                      <span>{config.templatesCta.buttonLabel}</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </Link>
+                  </div>
+                </div>
+              )}
+
+              {config.relatedBlog && (
+                <div
+                  className={`${
+                    config.templatesCta && enableTemplates ? 'md:col-span-5' : 'md:col-span-12'
+                  } p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 flex flex-col justify-between gap-4`}
+                >
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-blue-400">
+                      <BookOpen className="w-4 h-4" />
+                      <span>In-Depth Guide</span>
+                    </div>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      Learn Print &amp; Scanning Best Practices
+                    </h2>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Read our full tutorial with sizing charts, logo spacing tips, and print exports.
+                    </p>
+                  </div>
+                  <div>
+                    <Link
+                      to={`/blog/${config.relatedBlog.slug}`}
+                      onClick={scrollToTop}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+                    >
+                      <span>{config.relatedBlog.label}</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Related QR Types Block */}
           <div className="p-6 sm:p-7 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/70 space-y-4">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              Explore Other Specialized QR Code Generators
+              Related QR Types
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {otherLandingPages.map((page) => (
+              {relatedItems.map((rel) => (
                 <Link
-                  key={page.path}
-                  to={page.path}
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  key={rel.to}
+                  to={rel.to}
+                  onClick={scrollToTop}
                   className="inline-flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-slate-800 border border-blue-200/80 dark:border-blue-900 rounded-xl transition-colors"
                 >
-                  <span className="truncate">{page.shortLabel}</span>
+                  <span className="truncate">{rel.label}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
               ))}

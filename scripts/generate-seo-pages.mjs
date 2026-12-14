@@ -10,6 +10,7 @@ import {
   buildJsonLdForSeoPath,
   getSeoPageForPath,
 } from '../src/seoData.js';
+import { NEW_QR_LANDING_DATA } from '../src/data/qrTypeLandingData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -331,11 +332,22 @@ function renderHtmlSitemapFallbackHtml() {
       <h2 class="text-lg font-bold">QR Generators &amp; Tools</h2>
       <ul class="list-disc pl-5 space-y-1">
         <li><a href="/" class="text-blue-700 underline">Main Browser QR Code Studio &amp; Customizer</a></li>
+        <li><a href="/qr-code-types" class="text-blue-700 underline">All 25 QR Code Types &amp; Generators Hub</a></li>
+        <li><a href="/url-qr-code-generator" class="text-blue-700 underline">Website Link &amp; URL QR Generator</a></li>
+        <li><a href="/text-qr-code-generator" class="text-blue-700 underline">Offline Plain Text QR Generator</a></li>
         <li><a href="/wifi-qr-code-generator" class="text-blue-700 underline">WiFi Network QR Code Generator</a></li>
         <li><a href="/whatsapp-qr-code-generator" class="text-blue-700 underline">WhatsApp Chat &amp; Message QR Generator</a></li>
         <li><a href="/upi-qr-code-generator" class="text-blue-700 underline">UPI Payment Standee QR Generator</a></li>
         <li><a href="/vcard-qr-code-generator" class="text-blue-700 underline">vCard Digital Business Card Generator</a></li>
-        <li><a href="/url-qr-code-generator" class="text-blue-700 underline">Website Link &amp; URL QR Generator</a></li>
+        <li><a href="/email-qr-code-generator" class="text-blue-700 underline">Pre-Filled Email QR Code Generator</a></li>
+        <li><a href="/phone-qr-code-generator" class="text-blue-700 underline">Direct Phone Call Dialer QR Generator</a></li>
+        <li><a href="/sms-qr-code-generator" class="text-blue-700 underline">Pre-Filled SMS Text Message QR Generator</a></li>
+        <li><a href="/location-qr-code-generator" class="text-blue-700 underline">Google Maps GPS Location Pin QR Generator</a></li>
+        <li><a href="/google-review-qr-code-generator" class="text-blue-700 underline">Google Business Review QR Code Generator</a></li>
+        <li><a href="/instagram-qr-code-generator" class="text-blue-700 underline">Instagram Handle &amp; Reel QR Generator</a></li>
+        <li><a href="/youtube-qr-code-generator" class="text-blue-700 underline">YouTube Channel &amp; Video QR Generator</a></li>
+        <li><a href="/app-store-qr-code-generator" class="text-blue-700 underline">Apple App Store &amp; Google Play QR Generator</a></li>
+        <li><a href="/pdf-menu-qr-code-generator" class="text-blue-700 underline">PDF Document &amp; Restaurant Menu QR Generator</a></li>
         <li><a href="/templates" class="text-blue-700 underline">Pre-Designed QR Style Templates</a></li>
         <li><a href="/tools" class="text-blue-700 underline">QR Image Scanner, CSV Bulk &amp; Barcode Suite</a></li>
         <li><a href="/utm-link-builder" class="text-blue-700 underline">Analytics UTM Campaign Link Builder</a></li>
@@ -367,14 +379,145 @@ function renderHtmlSitemapFallbackHtml() {
   </section>`;
 }
 
+function renderNewQrLandingFallbackHtml(item) {
+  const stepsHtml = item.howTo.steps.map((st) => `<li>${escapeHtml(st)}</li>`).join('\n');
+  const examplesHtml = item.whereToUse.examples
+    .map(
+      (ex) => `<div class="space-y-1">
+        <h3 class="text-base font-bold">${escapeHtml(ex.title)}</h3>
+        <p>${escapeHtml(ex.description)}</p>
+      </div>`
+    )
+    .join('\n');
+  const tipsHtml = item.tips.items
+    .map(
+      (tip) => `<div class="space-y-1">
+        <h3 class="text-base font-bold">${escapeHtml(tip.title)}</h3>
+        <p>${escapeHtml(tip.description)}</p>
+      </div>`
+    )
+    .join('\n');
+  const mistakesHtml = item.mistakes.items.map((m) => `<li>${escapeHtml(m)}</li>`).join('\n');
+  const faqsHtml = item.faqs
+    .map(
+      (faq) => `<div class="space-y-1">
+        <h3 class="text-base font-bold">${escapeHtml(faq.q)}</h3>
+        <p>${escapeHtml(faq.a)}</p>
+      </div>`
+    )
+    .join('\n');
+  const relatedHtml = item.relatedLinks
+    .map(
+      (rel) =>
+        `<li><a href="${escapeHtml(rel.to)}" class="text-blue-700 underline font-medium">${escapeHtml(
+          rel.label
+        )}</a></li>`
+    )
+    .join('\n');
+
+  return `<article class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-6 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">${escapeHtml(item.howTo.heading)}</h2>
+      <p>${escapeHtml(item.howTo.intro)}</p>
+      <ol class="list-decimal pl-5 space-y-2">${stepsHtml}</ol>
+    </section>
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">${escapeHtml(item.whereToUse.heading)}</h2>
+      <p>${escapeHtml(item.whereToUse.intro)}</p>
+      ${examplesHtml}
+    </section>
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">${escapeHtml(item.tips.heading)}</h2>
+      ${tipsHtml}
+    </section>
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">${escapeHtml(item.mistakes.heading)}</h2>
+      <ul class="list-disc pl-5 space-y-2">${mistakesHtml}</ul>
+    </section>
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Frequently Asked Questions</h2>
+      ${faqsHtml}
+    </section>
+    <section class="space-y-2">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">${escapeHtml(item.templatesCta.heading)}</h2>
+      <p>${escapeHtml(item.templatesCta.description)}</p>
+      <p><a href="${escapeHtml(item.templatesCta.to)}" class="text-blue-700 underline font-semibold">${escapeHtml(item.templatesCta.buttonLabel)}</a></p>
+      <p><a href="/blog/${escapeHtml(item.relatedBlog.slug)}" class="text-blue-700 underline font-semibold">${escapeHtml(item.relatedBlog.label)}</a></p>
+    </section>
+    <section class="space-y-2">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">Related QR Types</h2>
+      <ul class="list-disc pl-5 space-y-1">${relatedHtml}</ul>
+    </section>
+  </article>`;
+}
+
+function renderQrCodeTypesFallbackHtml() {
+  const dedicatedLinks = [
+    { to: '/url-qr-code-generator', label: 'Open URL QR Guide & Tool' },
+    { to: '/text-qr-code-generator', label: 'Open Text QR Guide & Tool' },
+    { to: '/wifi-qr-code-generator', label: 'Open WiFi QR Guide & Tool' },
+    { to: '/whatsapp-qr-code-generator', label: 'Open WhatsApp QR Guide & Tool' },
+    { to: '/upi-qr-code-generator', label: 'Open UPI QR Guide & Tool' },
+    { to: '/vcard-qr-code-generator', label: 'Open vCard QR Guide & Tool' },
+    { to: '/email-qr-code-generator', label: 'Open Email QR Guide & Tool' },
+    { to: '/phone-qr-code-generator', label: 'Open Phone QR Guide & Tool' },
+    { to: '/sms-qr-code-generator', label: 'Open SMS QR Guide & Tool' },
+    { to: '/location-qr-code-generator', label: 'Open Location QR Guide & Tool' },
+    { to: '/google-review-qr-code-generator', label: 'Open Google Review QR Guide & Tool' },
+    { to: '/instagram-qr-code-generator', label: 'Open Instagram QR Guide & Tool' },
+    { to: '/youtube-qr-code-generator', label: 'Open YouTube QR Guide & Tool' },
+    { to: '/app-store-qr-code-generator', label: 'Open App Store QR Guide & Tool' },
+    { to: '/pdf-menu-qr-code-generator', label: 'Open PDF & Menu QR Guide & Tool' },
+  ];
+  const studioLinks = [
+    { to: '/?type=telegram', label: 'Launch Telegram QR in Studio' },
+    { to: '/?type=meeting', label: 'Launch Meeting QR in Studio' },
+    { to: '/?type=paypal', label: 'Launch PayPal QR in Studio' },
+    { to: '/?type=crypto', label: 'Launch Crypto QR in Studio' },
+    { to: '/?type=event', label: 'Launch Event QR in Studio' },
+    { to: '/?type=facebook', label: 'Launch Facebook QR in Studio' },
+    { to: '/?type=tiktok', label: 'Launch TikTok QR in Studio' },
+    { to: '/?type=twitter', label: 'Launch X Profile QR in Studio' },
+    { to: '/?type=linkedin', label: 'Launch LinkedIn QR in Studio' },
+    { to: '/?type=snapchat', label: 'Launch Snapchat QR in Studio' },
+  ];
+
+  const renderLis = (arr) =>
+    arr
+      .map(
+        (item) =>
+          `<li><a href="${escapeHtml(item.to)}" class="text-blue-700 underline font-medium">${escapeHtml(
+            item.label
+          )}</a></li>`
+      )
+      .join('\n');
+
+  return `<section aria-label="All QR Code Types" class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-6 text-sm sm:text-base">
+    <div class="space-y-2">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Dedicated QR Generators &amp; Full Guides</h2>
+      <ul class="list-disc pl-5 space-y-1.5">${renderLis(dedicatedLinks)}</ul>
+    </div>
+    <div class="space-y-2">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Additional Formats in QRBloom Studio</h2>
+      <ul class="list-disc pl-5 space-y-1.5">${renderLis(studioLinks)}</ul>
+    </div>
+  </section>`;
+}
+
 function renderFallbackHtml(page, canonicalUrl) {
   const navLinksHtml = FALLBACK_NAV_LINKS.map(
     (item) => `          <a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`
   ).join('\n');
 
+  const newLandingItem = NEW_QR_LANDING_DATA.find((d) => d.path === page.path);
+
   let extraSection = '';
   if (page.path === '/') {
     extraSection = HOME_SEO_GUIDE_HTML;
+  } else if (page.path === '/qr-code-types') {
+    extraSection = `\n${renderQrCodeTypesFallbackHtml()}`;
+  } else if (newLandingItem) {
+    extraSection = `\n${renderNewQrLandingFallbackHtml(newLandingItem)}`;
   } else if (page.path === '/blog') {
     extraSection = `\n${renderBlogIndexFallbackHtml()}`;
   } else if (page.path === '/about') {
@@ -428,12 +571,13 @@ function renderFallbackHtml(page, canonicalUrl) {
   const footerHtml = `<footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
           <div class="flex flex-wrap items-center gap-3">
             <span>Share QRBloom:</span>
-            <a href="https://wa.me/?text=${shareTitleEncoded}%3A%20${shareUrlEncoded}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-            <a href="https://t.me/share/url?url=${shareUrlEncoded}&amp;text=${shareTitleEncoded}" target="_blank" rel="noopener noreferrer">Telegram</a>
-            <a href="https://twitter.com/intent/tweet?url=${shareUrlEncoded}&amp;text=${shareTitleEncoded}" target="_blank" rel="noopener noreferrer">X</a>
-            <a href="https://www.facebook.com/sharer/sharer.php?u=${shareUrlEncoded}" target="_blank" rel="noopener noreferrer">Facebook</a>
+            <a href="https://wa.me/?text=${shareTitleEncoded}%3A%20${shareUrlEncoded}" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+            <a href="https://t.me/share/url?url=${shareUrlEncoded}&amp;text=${shareTitleEncoded}" target="_blank" rel="noopener noreferrer">Share on Telegram</a>
+            <a href="https://twitter.com/intent/tweet?url=${shareUrlEncoded}&amp;text=${shareTitleEncoded}" target="_blank" rel="noopener noreferrer">Share on X</a>
+            <a href="https://www.facebook.com/sharer/sharer.php?u=${shareUrlEncoded}" target="_blank" rel="noopener noreferrer">Share on Facebook</a>
           </div>
           <div class="flex flex-wrap items-center gap-3">
+            <a href="/qr-code-types">Explore All QR Types</a>
             <a href="/blog?lang=roman-urdu">Roman Urdu Guides</a>
             <a href="/privacy-policy">Privacy Policy</a>
             <a href="/cookie-policy">Cookie Policy</a>

@@ -855,7 +855,7 @@ export function BlogPage({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 rounded-lg transition-colors"
               >
                 <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Share on Facebook</span>
+                <span>Post on Facebook</span>
               </a>
               <button
                 type="button"

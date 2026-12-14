@@ -15,11 +15,22 @@ export type RoutePath =
   | '/terms'
   | '/site-map'
   | '/admin'
+  | '/qr-code-types'
   | '/wifi-qr-code-generator'
   | '/whatsapp-qr-code-generator'
   | '/upi-qr-code-generator'
   | '/vcard-qr-code-generator'
-  | '/url-qr-code-generator';
+  | '/url-qr-code-generator'
+  | '/text-qr-code-generator'
+  | '/email-qr-code-generator'
+  | '/phone-qr-code-generator'
+  | '/sms-qr-code-generator'
+  | '/location-qr-code-generator'
+  | '/google-review-qr-code-generator'
+  | '/instagram-qr-code-generator'
+  | '/youtube-qr-code-generator'
+  | '/app-store-qr-code-generator'
+  | '/pdf-menu-qr-code-generator';
 
 export type QRType =
   | 'url'

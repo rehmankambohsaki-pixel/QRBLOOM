@@ -90,6 +90,7 @@ export interface SeoPageEntry {
   h1: string;
   intro: string;
   articleSlug?: string;
+  isNewLanding?: boolean;
 }
 
 export declare const SITE_URL: string;

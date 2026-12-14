@@ -95,6 +95,39 @@ const QrSizeCalculatorPage = lazy(() =>
     default: m.QrSizeCalculatorPage,
   }))
 );
+const QrCodeTypesPage = lazy(() =>
+  import('./components/QrCodeTypesPage').then((m) => ({
+    default: m.QrCodeTypesPage,
+  }))
+);
+
+const VALID_QR_TYPES: ReadonlySet<string> = new Set<QRType>([
+  'url',
+  'text',
+  'wifi',
+  'whatsapp',
+  'telegram',
+  'sms',
+  'email',
+  'phone',
+  'vcard',
+  'upi',
+  'geo',
+  'googlemaps',
+  'meeting',
+  'paypal',
+  'crypto',
+  'appstore',
+  'pdfmenu',
+  'event',
+  'instagram',
+  'youtube',
+  'facebook',
+  'tiktok',
+  'twitter',
+  'linkedin',
+  'snapchat',
+]);
 
 function RouteLoadingFallback() {
   return (
@@ -163,11 +196,24 @@ export default function App() {
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() =>
     getCachedSiteSettings()
   );
-  const [activeType, setActiveType] = useState<QRType>('url');
+  const [activeType, setActiveType] = useState<QRType>(() => {
+    const typeParam = new URLSearchParams(window.location.search).get('type');
+    return typeParam && VALID_QR_TYPES.has(typeParam) ? (typeParam as QRType) : 'url';
+  });
   const [inputs, setInputs] = useState<QRInputState>(INITIAL_QR_INPUTS);
   const [style, setStyle] = useState<QRStyleConfig>(DEFAULT_QR_STYLE);
   const [history, setHistory] = useState<QRHistoryItem[]>(() => loadQRHistory());
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
+
+  // Sync /?type=<qrType> when arriving from hub or menu links
+  useEffect(() => {
+    if (route === '/') {
+      const typeParam = new URLSearchParams(location.search).get('type');
+      if (typeParam && VALID_QR_TYPES.has(typeParam) && typeParam !== activeType) {
+        setActiveType(typeParam as QRType);
+      }
+    }
+  }, [route, location.search, activeType]);
 
   const [localMenuDoc, setLocalMenuDoc] = useState<{
     fileName: string;
@@ -369,6 +415,7 @@ export default function App() {
 
       <Navbar
         currentRoute={route}
+        currentSearch={location.search}
         onNavigate={navigate}
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
@@ -474,6 +521,7 @@ export default function App() {
                 />
               ))}
 
+              <Route path="/qr-code-types" element={<QrCodeTypesPage />} />
               <Route
                 path="/templates"
                 element={
