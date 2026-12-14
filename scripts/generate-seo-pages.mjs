@@ -257,7 +257,7 @@ function renderAboutFallbackHtml() {
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Why QRBloom Was Built &amp; What Makes It Different</h2>
     <p>Every matrix calculation, scannability contrast check, SVG vector path, high-resolution PNG up to 4000px, printable A4 PDF, CSV bulk ZIP archive, and image QR scan executes locally inside your browser. Sensitive WiFi passwords, personal phone numbers, vCards, and UPI Virtual Payment Addresses never leave your device.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Contact QRBloom Team</h2>
-    <p>Questions or feedback? Reach us via <a href="mailto:support@qrbloom.app" class="text-blue-700 underline font-medium">Write to support@qrbloom.app</a> or visit the <a href="/contact" class="text-blue-700 underline font-medium">QRBloom Contact &amp; Feedback Form</a>.</p>
+    <p>Questions or feedback? Reach us via <a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline font-medium">Write to qrbloom.contact@gmail.com</a> or visit the <a href="/contact" class="text-blue-700 underline font-medium">QRBloom Contact &amp; Feedback Form</a>.</p>
   </section>`;
 }
 
@@ -268,7 +268,7 @@ function renderPrivacyFallbackHtml() {
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 &amp; Google AdSense</h2>
     <p>QRBloom uses Google Analytics 4 (G-21ZD47Z89B) to understand aggregate site traffic and Google AdSense to keep tools free. Google and partners may use cookies for ad serving and personalization, which you can manage in <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ads Personalization Settings</a> or review in our <a href="/cookie-policy" class="text-blue-700 underline">QRBloom Cookie Policy page</a>.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Support &amp; Privacy Contact</h2>
-    <p>Write to <a href="mailto:support@qrbloom.app" class="text-blue-700 underline">Privacy Support (support@qrbloom.app)</a> with any privacy inquiry.</p>
+    <p>Write to <a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline">Privacy Support (qrbloom.contact@gmail.com)</a> with any privacy inquiry.</p>
   </section>`;
 }
 
@@ -279,7 +279,7 @@ function renderCookieFallbackHtml() {
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 &amp; AdSense Cookies</h2>
     <p>Google Analytics 4 measures overall site traffic anonymously. Google AdSense and third-party vendors use cookies to display and personalize ads. You can adjust ad personalization anytime via <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ad Controls</a> or opt out through browser settings.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Managing Cookies &amp; Contact</h2>
-    <p>Clear or block cookies anytime in browser privacy controls, or write to <a href="mailto:support@qrbloom.app" class="text-blue-700 underline">Cookie Inquiries (support@qrbloom.app)</a>.</p>
+    <p>Clear or block cookies anytime in browser privacy controls, or write to <a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline">Cookie Inquiries (qrbloom.contact@gmail.com)</a>.</p>
   </section>`;
 }
 
@@ -289,8 +289,27 @@ function renderDisclaimerFallbackHtml() {
     <p>Static QR codes created on QRBloom encode your data permanently inside the square matrix and cannot be edited remotely after printing. You are solely responsible for verifying destination links, WiFi credentials, and payment addresses.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Mandatory Print &amp; Scan Verification</h2>
     <p>Always test exported PNG, SVG, and PDF files on multiple smartphones before bulk printing. Use our <a href="/qr-code-size-calculator" class="text-blue-700 underline">Print Size Verification Calculator</a> to verify print scale.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. External Links, Payments &amp; Ads</h2>
-    <p>QRBloom does not verify merchant accounts or process payments for UPI, PayPal, or crypto addresses, and is not responsible for external third-party links or advertisements.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Limitation of Liability &amp; Contact</h2>
+    <p>QRBloom does not verify merchant accounts or process payments for UPI, PayPal, or crypto addresses, and is not responsible for external third-party links or advertisements. Review our <a href="/terms" class="text-blue-700 underline">Full Terms of Service</a> or contact <a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline">Legal Inquiries (qrbloom.contact@gmail.com)</a>.</p>
+  </section>`;
+}
+
+function renderTermsFallbackHtml() {
+  return `<section aria-label="Terms and Conditions Sections" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Free Personal &amp; Commercial License</h2>
+    <p>QRBloom grants you a worldwide, royalty-free license to generate, customize, download, print, and distribute static QR codes and 1D barcodes created on our platform for lawful personal, educational, or commercial use with zero watermarks.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Acceptable Use &amp; Print Verification</h2>
+    <p>You retain full ownership and responsibility for the URLs, contact cards, WiFi credentials, and brand logos you encode, and must test-scan exported PNG, SVG, or PDF files before bulk printing.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Updates &amp; Contact</h2>
+    <p>Questions about these Terms and Conditions may be sent to <a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline">QRBloom Support (qrbloom.contact@gmail.com)</a>.</p>
+  </section>`;
+}
+
+function renderContactFallbackHtml() {
+  return `<section aria-label="Contact QRBloom Details" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Support Email</h2>
+    <p><a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline font-semibold">qrbloom.contact@gmail.com</a></p>
+    <p class="text-xs text-slate-500 dark:text-slate-400">We usually reply within 2 to 3 days.</p>
   </section>`;
 }
 
@@ -366,6 +385,10 @@ function renderFallbackHtml(page, canonicalUrl) {
     extraSection = `\n${renderCookieFallbackHtml()}`;
   } else if (page.path === '/disclaimer') {
     extraSection = `\n${renderDisclaimerFallbackHtml()}`;
+  } else if (page.path === '/terms') {
+    extraSection = `\n${renderTermsFallbackHtml()}`;
+  } else if (page.path === '/contact') {
+    extraSection = `\n${renderContactFallbackHtml()}`;
   } else if (page.path === '/site-map') {
     extraSection = `\n${renderHtmlSitemapFallbackHtml()}`;
   } else if (page.articleSlug) {
@@ -418,6 +441,7 @@ function renderFallbackHtml(page, canonicalUrl) {
             <a href="/terms">Terms and Conditions</a>
             <a href="/site-map">HTML Sitemap</a>
             <a href="/contact">Report a problem / give feedback</a>
+            <a href="mailto:qrbloom.contact@gmail.com">Email: qrbloom.contact@gmail.com</a>
           </div>
         </footer>`;
 

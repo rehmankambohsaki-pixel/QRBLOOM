@@ -5,7 +5,7 @@ interface ContactPageProps {
   supportEmail?: string;
 }
 
-export function ContactPage({ supportEmail = 'support@qrbloom.app' }: ContactPageProps) {
+export function ContactPage({ supportEmail = 'qrbloom.contact@gmail.com' }: ContactPageProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -79,7 +79,7 @@ export function ContactPage({ supportEmail = 'support@qrbloom.app' }: ContactPag
                 </a>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Typical response time: 1–2 business days.
+                We usually reply within 2 to 3 days.
               </p>
             </div>
           </div>

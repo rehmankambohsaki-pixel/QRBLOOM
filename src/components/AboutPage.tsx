@@ -9,7 +9,7 @@ interface AboutPageProps {
 
 export function AboutPage({
   onNavigate,
-  supportEmail = 'support@qrbloom.app',
+  supportEmail = 'qrbloom.contact@gmail.com',
 }: AboutPageProps) {
   return (
     <div className="py-12 sm:py-16">

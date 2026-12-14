@@ -26,10 +26,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultErrorCorrection: 'M',
   defaultExportSize: 1024,
   maxBulkItems: 200,
-  supportEmail: 'support@qrbloom.app',
+  supportEmail: 'qrbloom.contact@gmail.com',
 };
 
-const SITE_SETTINGS_CACHE_KEY = 'qrbloom_site_settings_v1';
+const SITE_SETTINGS_CACHE_KEY = 'qrbloom_site_settings_v2';
 const SITE_SETTINGS_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function parseSiteSettings(data: Record<string, unknown>): SiteSettings {
@@ -60,9 +60,11 @@ export function parseSiteSettings(data: Record<string, unknown>): SiteSettings {
         ? data.maxBulkItems
         : 200,
     supportEmail:
-      typeof data.supportEmail === 'string' && data.supportEmail.includes('@')
+      typeof data.supportEmail === 'string' &&
+      data.supportEmail.includes('@') &&
+      data.supportEmail.trim().toLowerCase() !== 'support@qrbloom.app'
         ? data.supportEmail
-        : 'support@qrbloom.app',
+        : 'qrbloom.contact@gmail.com',
   };
 }
 

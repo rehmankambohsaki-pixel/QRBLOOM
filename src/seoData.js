@@ -525,6 +525,7 @@ export function buildJsonLdForSeoPath(pathname, page) {
             '@type': 'Organization',
             name: 'QRBloom',
             url: `${SITE_URL}/`,
+            email: 'qrbloom.contact@gmail.com',
             logo: {
               '@type': 'ImageObject',
               url: `${SITE_URL}/logo-v2.png`,
@@ -567,6 +568,7 @@ export function buildJsonLdForSeoPath(pathname, page) {
           '@type': 'Organization',
           name: 'QRBloom',
           url: SITE_URL,
+          email: 'qrbloom.contact@gmail.com',
           logo: `${SITE_URL}/logo-v2.png`,
         },
         {
