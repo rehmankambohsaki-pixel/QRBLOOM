@@ -14,10 +14,25 @@ export function AboutPage({
   return (
     <div className="py-12 sm:py-16">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="space-y-4">
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
-            Built to make custom QR codes fast, free, and genuinely private
-          </h1>
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+            <div className="inline-block w-fit rounded-2xl bg-black p-1.5 border border-[#F5B800]/60 shadow-md shrink-0">
+              <picture>
+                <source srcSet="/logo-v2.webp" type="image/webp" />
+                <img
+                  src="/logo-v2.png"
+                  alt="QRBloom logo"
+                  width={120}
+                  height={120}
+                  decoding="async"
+                  className="w-[120px] h-[120px] rounded-xl object-contain block"
+                />
+              </picture>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
+              Built to make custom QR codes fast, free, and genuinely private
+            </h1>
+          </div>
           <p className="text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
             QRBloom is an independent, browser-first QR code and barcode studio designed for small businesses, creators, educators, shops, and everyday users. Whether you are sharing café WiFi, printing wedding invitations, preparing retail packaging, collecting UPI payments, or formatting digital business cards, you should never need an account or an ongoing monthly subscription simply to keep a static QR code working.
           </p>

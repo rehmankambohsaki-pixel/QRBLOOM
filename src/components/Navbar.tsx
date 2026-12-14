@@ -53,28 +53,17 @@ export function Navbar({
         <Link
           to="/"
           onClick={() => setMobileOpen(false)}
-          className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg"
+          className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B800] rounded-xl"
         >
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 32 32"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect width="32" height="32" rx="8" fill="#1D4ED8" />
-            <rect x="6" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" strokeWidth="2.2" />
-            <rect x="8.8" y="8.8" width="2.4" height="2.4" rx="0.6" fill="#22C55E" />
-            <rect x="18" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" strokeWidth="2.2" />
-            <rect x="20.8" y="8.8" width="2.4" height="2.4" rx="0.6" fill="#FFFFFF" />
-            <rect x="6" y="18" width="8" height="8" rx="2" stroke="#FFFFFF" strokeWidth="2.2" />
-            <rect x="8.8" y="20.8" width="2.4" height="2.4" rx="0.6" fill="#FFFFFF" />
-            <rect x="18" y="18" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
-            <rect x="22.8" y="18" width="3.2" height="3.2" rx="1" fill="#22C55E" />
-            <rect x="18" y="22.8" width="3.2" height="3.2" rx="1" fill="#22C55E" />
-            <rect x="22.8" y="22.8" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
-          </svg>
+          <img
+            src="/favicon-v2.svg"
+            alt="QRBloom logo"
+            width={40}
+            height={40}
+            decoding="sync"
+            fetchPriority="high"
+            className="w-10 h-10 rounded-xl bg-[#090B10] border border-[#F5B800]/65 shadow-xs shrink-0"
+          />
           <span className="font-display">QRBloom</span>
         </Link>
 

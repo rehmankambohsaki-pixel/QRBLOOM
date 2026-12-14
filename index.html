@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function(){try{var t=localStorage.getItem('qrbloom_theme');if(t==='dark')document.documentElement.classList.add('dark');var l=localStorage.getItem('qrbloom_lang');if(l==='ur'||l==='ar'){document.documentElement.dir='rtl';document.documentElement.lang=l;}else if(l==='hi'){document.documentElement.lang='hi';}}catch(e){}})();
+    </script>
     <meta name="google-adsense-account" content="ca-pub-7978457689916761" />
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -94,36 +97,26 @@
       content="Create custom QR codes with dot shapes, gradients, logos, and frames for free. Download print-ready PNG, SVG, or PDF instantly with zero login."
     />
     <meta data-rh="true" name="twitter:image" content="https://qrbloom.online/og-image.png" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      />
-    </noscript>
+    <link rel="icon" type="image/svg+xml" href="/favicon-v2.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-v2-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans-latin.woff2" crossorigin />
     <style id="critical-css">
+      @font-face{font-family:"DM Sans";font-style:normal;font-weight:400 800;font-display:swap;src:url("/fonts/dm-sans-latin.woff2") format("woff2")}
       @font-face{font-family:"DM Sans Fallback";src:local("Arial"),local("Roboto"),local("Helvetica Neue"),local("Segoe UI");size-adjust:100.5%;ascent-override:96%;descent-override:24%;line-gap-override:0%}
       *,::before,::after{box-sizing:border-box}
       html{font-family:"DM Sans","DM Sans Fallback",ui-sans-serif,system-ui,-apple-system,sans-serif;line-height:1.5;-webkit-text-size-adjust:100%;background:#fff;color:#0f172a}
       html.dark{background:#020617;color:#f8fafc}
       body{margin:0;min-height:100vh}
+      #root{min-height:100vh}
       .qrb-header{position:sticky;top:0;z-index:40;height:64px;border-bottom:1px solid #e2e8f0;background:rgba(255,255,255,.95)}
       html.dark .qrb-header{border-bottom-color:#1e293b;background:rgba(2,6,23,.95)}
       .qrb-container{max-width:80rem;margin:0 auto;padding:0 1rem}
       @media(min-width:640px){.qrb-container{padding:0 1.5rem}}
       @media(min-width:1024px){.qrb-container{padding:0 2rem}}
-      .qrb-ad-top{min-height:58px}
-      @media(min-width:640px){.qrb-ad-top{min-height:90px}}
+      .qrb-ad-top{height:60px;overflow:hidden}
+      @media(min-width:640px){.qrb-ad-top{height:90px}}
       .qrb-hero{padding:2rem 0 1.75rem;border-bottom:1px solid rgba(241,245,249,.8);background:linear-gradient(to bottom,rgba(239,246,255,.7),#fff,#fff)}
       html.dark .qrb-hero{border-bottom-color:#0f172a;background:linear-gradient(to bottom,rgba(15,23,42,.9),#020617,#020617)}
       @media(min-width:640px){.qrb-hero{padding:2.75rem 0 2.25rem}}
@@ -139,12 +132,13 @@
             "@type": "Organization",
             "name": "QRBloom",
             "url": "https://qrbloom.online",
-            "logo": "https://qrbloom.online/og-image.png"
+            "logo": "https://qrbloom.online/logo-v2.png"
           },
           {
             "@type": "WebSite",
             "name": "QRBloom",
             "url": "https://qrbloom.online/",
+            "logo": "https://qrbloom.online/logo-v2.png",
             "description": "Free online custom QR code generator, templates, QR scanner, bulk ZIP exporter, and barcode studio."
           },
           {
@@ -166,56 +160,70 @@
     </script>
   </head>
   <body class="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900 dark:selection:text-blue-100">
-    <div id="root">
+    <div id="root" style="min-height:100vh">
       <!--SEO_FALLBACK_START-->
       <div class="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
         <header class="qrb-header sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 border-b border-slate-200 dark:border-slate-800">
-          <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            <div class="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap">
-              <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                <rect width="32" height="32" rx="8" fill="#1D4ED8" />
-                <rect x="6" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
-                <rect x="8.8" y="8.8" width="2.4" height="2.4" rx="0.6" fill="#22C55E" />
-                <rect x="18" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
-                <rect x="20.8" y="8.8" width="2.4" height="2.4" rx="0.6" fill="#FFFFFF" />
-                <rect x="6" y="18" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
-                <rect x="8.8" y="20.8" width="2.4" height="2.4" rx="0.6" fill="#FFFFFF" />
-                <rect x="18" y="18" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
-                <rect x="22.8" y="18" width="3.2" height="3.2" rx="1" fill="#22C55E" />
-                <rect x="18" y="22.8" width="3.2" height="3.2" rx="1" fill="#22C55E" />
-                <rect x="22.8" y="22.8" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
-              </svg>
+          <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
+            <div class="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0">
+              <img
+                src="/favicon-v2.svg"
+                alt="QRBloom logo"
+                width="40"
+                height="40"
+                decoding="sync"
+                fetchpriority="high"
+                class="w-10 h-10 rounded-xl bg-[#090B10] border border-[#F5B800]/65 shadow-xs shrink-0"
+              />
               <span>QRBloom</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0" aria-hidden="true">
+              <div class="w-20 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"></div>
+              <div class="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"></div>
+              <div class="lg:hidden w-10 h-10 rounded-lg"></div>
             </div>
           </div>
         </header>
         <div class="qrb-container max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2">
-          <div class="qrb-ad-top w-full min-h-[58px] sm:min-h-[90px]" aria-hidden="true"></div>
+          <div class="qrb-ad-top w-full h-[60px] sm:h-[90px]" aria-hidden="true"></div>
         </div>
         <main class="flex-1">
           <section class="qrb-hero relative pt-8 pb-7 sm:pt-11 sm:pb-9 bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
             <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div class="max-w-3xl space-y-3">
-                <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                  <span class="text-blue-700 dark:text-blue-400 font-semibold">25 QR Formats</span>
-                  <span aria-hidden="true">·</span>
-                  <span>PNG up to 4000px, SVG &amp; PDF</span>
-                  <span aria-hidden="true">·</span>
-                  <span class="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
+              <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                <div class="max-w-3xl space-y-3">
+                  <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <span class="text-blue-700 dark:text-blue-400 font-semibold">25 QR Formats</span>
+                    <span aria-hidden="true">·</span>
+                    <span>PNG up to 4000px, SVG &amp; PDF</span>
+                    <span aria-hidden="true">·</span>
+                    <span class="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
+                  </div>
+                  <h1 class="qrb-h1 text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.12]">
+                    Free QR Code Generator and Customizer – QRBloom
+                  </h1>
+                  <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                    Paste any link, WiFi network, social profile, contact card, or menu. Customize dot shapes, corner eyes, gradients, logos, and frames—then export crisp PNG, SVG, or PDF free without signing up.
+                  </p>
                 </div>
-                <h1 class="qrb-h1 text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.12]">
-                  Free QR Code Generator and Customizer – QRBloom
-                </h1>
-                <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                  Paste any link, WiFi network, WhatsApp chat, UPI payment link, contact card, social profile, or menu to generate a permanent custom QR code directly in your browser. Customize dot shapes, corner eyes, gradients, center logos, and frames—then export crisp PNG, SVG, or PDF free without signing up.
-                </p>
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0" aria-hidden="true">
+                  <span class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800 rounded-xl whitespace-nowrap">
+                    Browse Templates
+                  </span>
+                  <span class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl whitespace-nowrap tabular-nums">
+                    QR History (0)
+                  </span>
+                </div>
               </div>
             </div>
           </section>
           <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 space-y-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" aria-hidden="true">
-              <div class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[420px]"></div>
-              <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[344px] sm:min-h-[380px]"></div>
+              <div class="lg:col-span-7 space-y-6">
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[480px] sm:min-h-[430px]"></div>
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[340px]"></div>
+              </div>
+              <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[680px]"></div>
             </div>
             <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
               <a href="/">Home – QR Code Generator</a>

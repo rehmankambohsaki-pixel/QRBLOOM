@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Download,
@@ -47,8 +47,11 @@ import {
 import { TranslationDict } from '../utils/i18n';
 import { QRTypeInputs } from './QRTypeInputs';
 import { QRCustomizationPanel } from './QRCustomizationPanel';
-import { QRHistorySection } from './QRHistorySection';
 import { AdBanner } from './AdBanner';
+
+const QRHistorySection = lazy(() =>
+  import('./QRHistorySection').then((m) => ({ default: m.QRHistorySection }))
+);
 
 interface QRGeneratorHomeProps {
   activeType: QRType;
@@ -528,7 +531,7 @@ export function QRGeneratorHome({
 
             {/* Right Column: Live Preview & Downloads */}
             <div className="lg:col-span-5 lg:sticky lg:top-24">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/50 dark:shadow-black/30 overflow-hidden">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/50 dark:shadow-black/30 overflow-hidden min-h-[680px]">
                 {/* Preview Header */}
                 <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
                   <div>
@@ -638,7 +641,7 @@ export function QRGeneratorHome({
                       type="button"
                       disabled={Boolean(renderError)}
                       onClick={handleDownloadPng}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 rounded-xl shadow-xs transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 border border-transparent hover:border-[#F5B800] hover:ring-2 hover:ring-[#F5B800]/65 disabled:opacity-50 rounded-xl shadow-xs transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B800] focus-visible:ring-offset-2"
                     >
                       <ImageIcon className="w-4 h-4 shrink-0" />
                       <span>PNG</span>
@@ -668,7 +671,7 @@ export function QRGeneratorHome({
                   {/* Scannability Safety & Live jsQR Decode Test */}
                   {!renderError && (
                     <div
-                      className={`p-3.5 rounded-xl border text-xs space-y-2 min-h-[112px] ${
+                      className={`p-3.5 rounded-xl border text-xs space-y-2 min-h-[124px] ${
                         scannability.rating === 'Risky' || (scanTestState.result && !scanTestState.result.matches)
                           ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/80 text-amber-900 dark:text-amber-200'
                           : 'bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-900/70 text-emerald-900 dark:text-emerald-200'
@@ -690,11 +693,11 @@ export function QRGeneratorHome({
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-current/15">
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-current/15 min-h-[22px]">
                         <span className="opacity-85">Live Auto-Scan Check:</span>
-                        {scanTestState.testing ? (
-                          <span className="font-medium opacity-80">Testing scan...</span>
-                        ) : scanTestState.result?.matches ? (
+                        {scanTestState.testing || !scanTestState.result ? (
+                          <span className="font-medium opacity-80">Checking scan...</span>
+                        ) : scanTestState.result.matches ? (
                           <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Scan test passed</span>
@@ -872,14 +875,26 @@ export function QRGeneratorHome({
         <AdBanner slotId="home-below-generator" placement="below-generator" enabled={adsenseEnabled} />
       </div>
 
-      {/* QR History Section (Last 20) */}
+      {/* QR History Section (Last 20) — lazy-loaded below the fold with exact height reservation */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-        <QRHistorySection
-          items={history}
-          onReopen={onReopenHistory}
-          onDelete={onDeleteHistory}
-          onClearAll={onClearHistory}
-        />
+        <Suspense
+          fallback={
+            <div
+              aria-hidden="true"
+              style={{
+                minHeight: history.length === 0 ? 184 : 80 + history.length * 88,
+              }}
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm"
+            />
+          }
+        >
+          <QRHistorySection
+            items={history}
+            onReopen={onReopenHistory}
+            onDelete={onDeleteHistory}
+            onClearAll={onClearHistory}
+          />
+        </Suspense>
       </div>
 
       {/* Value Pillars & Quick Link to Bulk / Scanner / Barcode */}

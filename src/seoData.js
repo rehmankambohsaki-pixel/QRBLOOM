@@ -521,16 +521,16 @@ export function buildJsonLdForSeoPath(pathname, page) {
           name: post.author || 'QRBloom Editorial Team',
           url: `${SITE_URL}/`,
         },
-        publisher: {
-          '@type': 'Organization',
-          name: 'QRBloom',
-          url: `${SITE_URL}/`,
-          logo: {
-            '@type': 'ImageObject',
-            url: `${SITE_URL}/apple-touch-icon.png`,
+          publisher: {
+            '@type': 'Organization',
+            name: 'QRBloom',
+            url: `${SITE_URL}/`,
+            logo: {
+              '@type': 'ImageObject',
+              url: `${SITE_URL}/logo-v2.png`,
+            },
           },
-        },
-      };
+        };
 
       if (Array.isArray(post.faqs) && post.faqs.length > 0) {
         return {
@@ -567,12 +567,13 @@ export function buildJsonLdForSeoPath(pathname, page) {
           '@type': 'Organization',
           name: 'QRBloom',
           url: SITE_URL,
-          logo: OG_IMAGE_URL,
+          logo: `${SITE_URL}/logo-v2.png`,
         },
         {
           '@type': 'WebSite',
           name: 'QRBloom',
           url: `${SITE_URL}/`,
+          logo: `${SITE_URL}/logo-v2.png`,
           description: page.description,
         },
         {

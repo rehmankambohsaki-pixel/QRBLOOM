@@ -1,0 +1,28 @@
+{
+  "name": "QRBloom – Free QR Code Generator & Customizer",
+  "short_name": "QRBloom",
+  "description": "Create custom QR codes with dot shapes, gradients, logos, and frames for free. Download print-ready PNG, SVG, or PDF instantly with zero login.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090B10",
+  "theme_color": "#1D4ED8",
+  "icons": [
+    {
+      "src": "/icon-192-v2.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512-v2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon-v2.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

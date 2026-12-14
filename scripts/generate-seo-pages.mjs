@@ -378,27 +378,28 @@ function renderFallbackHtml(page, canonicalUrl) {
   const isHome = page.path === '/';
 
   const headerAndTopAdHtml = `<header class="qrb-header sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 border-b border-slate-200 dark:border-slate-800">
-          <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            <div class="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap">
-              <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                <rect width="32" height="32" rx="8" fill="#1D4ED8" />
-                <rect x="6" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
-                <rect x="8.8" y="8.8" width="2.4" height="2.4" rx="0.6" fill="#22C55E" />
-                <rect x="18" y="6" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
-                <rect x="20.8" y="8.8" width="2.4" height="2.4" rx="0.6" fill="#FFFFFF" />
-                <rect x="6" y="18" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2.2" />
-                <rect x="8.8" y="20.8" width="2.4" height="2.4" rx="0.6" fill="#FFFFFF" />
-                <rect x="18" y="18" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
-                <rect x="22.8" y="18" width="3.2" height="3.2" rx="1" fill="#22C55E" />
-                <rect x="18" y="22.8" width="3.2" height="3.2" rx="1" fill="#22C55E" />
-                <rect x="22.8" y="22.8" width="3.2" height="3.2" rx="1" fill="#FFFFFF" />
-              </svg>
+          <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
+            <div class="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0">
+              <img
+                src="/favicon-v2.svg"
+                alt="QRBloom logo"
+                width="40"
+                height="40"
+                decoding="sync"
+                fetchpriority="high"
+                class="w-10 h-10 rounded-xl bg-[#090B10] border border-[#F5B800]/65 shadow-xs shrink-0"
+              />
               <span>QRBloom</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0" aria-hidden="true">
+              <div class="w-20 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"></div>
+              <div class="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"></div>
+              <div class="lg:hidden w-10 h-10 rounded-lg"></div>
             </div>
           </div>
         </header>
         <div class="qrb-container max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2">
-          <div class="qrb-ad-top w-full min-h-[58px] sm:min-h-[90px]" aria-hidden="true"></div>
+          <div class="qrb-ad-top w-full h-[60px] sm:h-[90px]" aria-hidden="true"></div>
         </div>`;
 
   const footerHtml = `<footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
@@ -427,27 +428,40 @@ function renderFallbackHtml(page, canonicalUrl) {
         <main class="flex-1">
           <section class="qrb-hero relative pt-8 pb-7 sm:pt-11 sm:pb-9 bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
             <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div class="max-w-3xl space-y-3">
-                <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                  <span class="text-blue-700 dark:text-blue-400 font-semibold">25 QR Formats</span>
-                  <span aria-hidden="true">·</span>
-                  <span>PNG up to 4000px, SVG &amp; PDF</span>
-                  <span aria-hidden="true">·</span>
-                  <span class="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
+              <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                <div class="max-w-3xl space-y-3">
+                  <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <span class="text-blue-700 dark:text-blue-400 font-semibold">25 QR Formats</span>
+                    <span aria-hidden="true">·</span>
+                    <span>PNG up to 4000px, SVG &amp; PDF</span>
+                    <span aria-hidden="true">·</span>
+                    <span class="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
+                  </div>
+                  <h1 class="qrb-h1 text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.12]">
+                    ${escapeHtml(page.h1)}
+                  </h1>
+                  <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                    Paste any link, WiFi network, social profile, contact card, or menu. Customize dot shapes, corner eyes, gradients, logos, and frames—then export crisp PNG, SVG, or PDF free without signing up.
+                  </p>
                 </div>
-                <h1 class="qrb-h1 text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.12]">
-                  ${escapeHtml(page.h1)}
-                </h1>
-                <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                  ${escapeHtml(page.intro)}
-                </p>
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0" aria-hidden="true">
+                  <span class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800 rounded-xl whitespace-nowrap">
+                    Browse Templates
+                  </span>
+                  <span class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl whitespace-nowrap tabular-nums">
+                    QR History (0)
+                  </span>
+                </div>
               </div>
             </div>
           </section>
           <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 space-y-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" aria-hidden="true">
-              <div class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[420px]"></div>
-              <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[344px] sm:min-h-[380px]"></div>
+              <div class="lg:col-span-7 space-y-6">
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[480px] sm:min-h-[430px]"></div>
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[340px]"></div>
+              </div>
+              <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[680px]"></div>
             </div>
             <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
 ${navLinksHtml}

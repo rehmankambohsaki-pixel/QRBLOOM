@@ -98,11 +98,11 @@ const QrSizeCalculatorPage = lazy(() =>
 
 function RouteLoadingFallback() {
   return (
-    <div className="py-16 px-4">
-      <div className="max-w-4xl mx-auto space-y-4">
-        <div className="h-8 w-56 rounded-lg bg-slate-100 dark:bg-slate-800 animate-pulse" />
-        <div className="h-4 w-full max-w-xl rounded bg-slate-100 dark:bg-slate-800 animate-pulse" />
-        <div className="h-64 w-full rounded-2xl bg-slate-100 dark:bg-slate-900 animate-pulse" />
+    <div className="py-12 px-4 sm:px-6 lg:px-8 min-h-[70vh]">
+      <div className="max-w-7xl mx-auto space-y-4">
+        <div className="h-9 w-64 rounded-lg bg-slate-100 dark:bg-slate-800" />
+        <div className="h-5 w-full max-w-2xl rounded bg-slate-100 dark:bg-slate-800" />
+        <div className="h-72 w-full rounded-2xl bg-slate-100 dark:bg-slate-900" />
       </div>
     </div>
   );
@@ -167,6 +167,7 @@ export default function App() {
   const [inputs, setInputs] = useState<QRInputState>(INITIAL_QR_INPUTS);
   const [style, setStyle] = useState<QRStyleConfig>(DEFAULT_QR_STYLE);
   const [history, setHistory] = useState<QRHistoryItem[]>(() => loadQRHistory());
+  const [announcementDismissed, setAnnouncementDismissed] = useState(false);
 
   const [localMenuDoc, setLocalMenuDoc] = useState<{
     fileName: string;
@@ -366,14 +367,6 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <PageSEO pathname={location.pathname} />
 
-      {siteSettings.announcementEnabled &&
-        siteSettings.announcementText.trim().length > 0 &&
-        route !== '/admin' && (
-          <div className="bg-blue-600 text-white text-xs sm:text-sm font-medium py-2 px-4 text-center">
-            {siteSettings.announcementText}
-          </div>
-        )}
-
       <Navbar
         currentRoute={route}
         onNavigate={navigate}
@@ -387,14 +380,18 @@ export default function App() {
         t={t.nav}
       />
 
-      {/* Top-of-page Responsive AdSense Space (collapses cleanly when disabled or unfilled) */}
-      {route !== '/admin' && siteSettings.adsenseEnabled && !isMaintenanceBlocked && (
+      {/* Top-of-page Fixed-Height AdSense Container (reserved height prevents layout shift) */}
+      {route !== '/admin' && !isMaintenanceBlocked && (
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2">
-          <AdBanner
-            slotId="top-leaderboard"
-            placement="top"
-            enabled={siteSettings.adsenseEnabled}
-          />
+          {siteSettings.adsenseEnabled ? (
+            <AdBanner
+              slotId="top-leaderboard"
+              placement="top"
+              enabled={siteSettings.adsenseEnabled}
+            />
+          ) : (
+            <div className="h-[60px] sm:h-[90px]" aria-hidden="true" />
+          )}
         </div>
       )}
 
@@ -597,6 +594,27 @@ export default function App() {
         enableBlog={siteSettings.enableBlog}
         t={t}
       />
+
+      {/* Non-shifting bottom floating announcement notice */}
+      {!announcementDismissed &&
+        siteSettings.announcementEnabled &&
+        siteSettings.announcementText.trim().length > 0 &&
+        route !== '/admin' && (
+          <div
+            role="status"
+            className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-md z-40 bg-slate-900 text-white border border-[#F5B800]/60 rounded-xl shadow-xl px-4 py-3 flex items-center justify-between gap-3 text-xs sm:text-sm font-medium"
+          >
+            <span>{siteSettings.announcementText}</span>
+            <button
+              type="button"
+              onClick={() => setAnnouncementDismissed(true)}
+              aria-label="Dismiss announcement"
+              className="p-1 text-slate-300 hover:text-white rounded-md cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
       {/* Local PDF/Menu Viewer Modal if opened via ?menu=<id> */}
       {localMenuDoc && (

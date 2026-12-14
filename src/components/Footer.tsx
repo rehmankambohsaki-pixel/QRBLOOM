@@ -42,13 +42,21 @@ export function Footer({
             <Link
               to="/"
               onClick={scrollToTop}
-              className="inline-flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-slate-50"
+              className="inline-flex flex-col items-start gap-2 text-lg font-bold text-slate-900 dark:text-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B800] rounded-xl"
             >
-              <span
-                aria-hidden="true"
-                className="w-6 h-6 rounded-md bg-blue-600 inline-flex items-center justify-center text-white text-xs font-extrabold"
-              >
-                Q
+              <span className="inline-block rounded-2xl bg-black p-1 border border-[#F5B800]/55 shadow-sm">
+                <picture>
+                  <source srcSet="/logo-v2.webp" type="image/webp" />
+                  <img
+                    src="/logo-v2.png"
+                    alt="QRBloom logo"
+                    width={120}
+                    height={120}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-[120px] h-[120px] rounded-xl object-contain block"
+                  />
+                </picture>
               </span>
               <span className="font-display">QRBloom Studio</span>
             </Link>

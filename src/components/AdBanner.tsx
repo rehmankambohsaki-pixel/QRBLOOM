@@ -26,12 +26,10 @@ export function AdBanner({
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
 
-  const slotMinHeightClass =
+  const slotFixedHeightClass =
     placement === 'top'
-      ? 'min-h-[58px] sm:min-h-[90px]'
-      : 'min-h-[100px] sm:min-h-[120px]';
-
-  const insMinHeightPx = placement === 'top' ? 58 : 100;
+      ? 'h-[60px] sm:h-[90px]'
+      : 'h-[100px] sm:h-[120px]';
 
   useEffect(() => {
     if (!enabled || pushedRef.current) return;
@@ -54,17 +52,17 @@ export function AdBanner({
     <aside
       aria-label="Advertisement"
       data-ad-placement={slotId}
-      className={`w-full overflow-hidden ${slotMinHeightClass} ${className}`}
+      className={`w-full overflow-hidden ${slotFixedHeightClass} ${className}`}
     >
-      <div className={`w-full flex items-center justify-center rounded-xl ${slotMinHeightClass}`}>
+      <div className={`w-full flex items-center justify-center rounded-xl overflow-hidden ${slotFixedHeightClass}`}>
         <ins
           ref={insRef}
-          className="adsbygoogle block w-full text-center"
-          style={{ display: 'block', width: '100%', minHeight: `${insMinHeightPx}px` }}
+          className="adsbygoogle block w-full h-full text-center"
+          style={{ display: 'block', width: '100%', height: '100%' }}
           data-ad-client={ADSENSE_CLIENT_ID}
           {...(adSlot ? { 'data-ad-slot': adSlot } : {})}
-          data-ad-format="auto"
-          data-full-width-responsive="true"
+          data-ad-format="horizontal"
+          data-full-width-responsive="false"
         />
       </div>
     </aside>
