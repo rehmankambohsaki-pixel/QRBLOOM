@@ -1,0 +1,321 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AlignLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Grid2x2,
+  Link as LinkIcon,
+  RotateCcw,
+  Sparkles,
+  Wifi,
+} from 'lucide-react';
+import { QRInputState, QRType } from '../../types/qr';
+
+export type HomeCoreQRType = 'url' | 'text' | 'wifi';
+
+interface HomeCoreInputsProps {
+  activeType: QRType;
+  onTypeChange: (type: HomeCoreQRType) => void;
+  inputs: QRInputState;
+  onChange: (next: QRInputState) => void;
+}
+
+const HOME_TABS: {
+  id: HomeCoreQRType;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  guideTo: string;
+  guideLabel: string;
+}[] = [
+  {
+    id: 'url',
+    label: 'URL',
+    icon: LinkIcon,
+    guideTo: '/url-qr-code-generator',
+    guideLabel: 'Read the guide: URL QR',
+  },
+  {
+    id: 'text',
+    label: 'Text',
+    icon: AlignLeft,
+    guideTo: '/text-qr-code-generator',
+    guideLabel: 'Read the guide: Text QR',
+  },
+  {
+    id: 'wifi',
+    label: 'WiFi',
+    icon: Wifi,
+    guideTo: '/wifi-qr-code-generator',
+    guideLabel: 'Read the guide: WiFi QR',
+  },
+];
+
+export function HomeCoreInputs({
+  activeType,
+  onTypeChange,
+  inputs,
+  onChange,
+}: HomeCoreInputsProps) {
+  const [showWifiPass, setShowWifiPass] = useState(false);
+
+  const currentTab: HomeCoreQRType =
+    activeType === 'text' || activeType === 'wifi' ? activeType : 'url';
+  const currentMeta = HOME_TABS.find((t) => t.id === currentTab) ?? HOME_TABS[0];
+
+  const loadSample = () => {
+    if (currentTab === 'url') {
+      onChange({ ...inputs, url: 'https://qrbloom.online' });
+    } else if (currentTab === 'text') {
+      onChange({
+        ...inputs,
+        text: 'Welcome to our Spring Design Showcase! Scan for event schedule and booth map.',
+      });
+    } else {
+      onChange({
+        ...inputs,
+        wifi: {
+          ssid: 'StudioGuest_5G',
+          password: 'BloomConnect2026',
+          encryption: 'WPA',
+          hidden: false,
+        },
+      });
+    }
+  };
+
+  const clearCurrent = () => {
+    if (currentTab === 'url') {
+      onChange({ ...inputs, url: '' });
+    } else if (currentTab === 'text') {
+      onChange({ ...inputs, text: '' });
+    } else {
+      onChange({
+        ...inputs,
+        wifi: { ssid: '', password: '', encryption: 'WPA', hidden: false },
+      });
+    }
+  };
+
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 min-h-[340px]">
+      {/* Home 3-Tab Switcher + More QR Types Hub Link */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div
+          role="tablist"
+          aria-label="Core QR Code Types"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {HOME_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = currentTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onTypeChange(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                  active
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-700 dark:hover:text-blue-300'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <Link
+          to="/qr-code-types"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 transition-colors whitespace-nowrap shrink-0"
+        >
+          <Grid2x2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>More QR types</span>
+          <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        </Link>
+      </div>
+
+      {/* Header bar with sample / clear actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 pb-3">
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          {currentTab === 'url' && 'Website URL or Link'}
+          {currentTab === 'text' && 'Plain Text or Prompt'}
+          {currentTab === 'wifi' && 'WiFi Network Credentials'}
+        </span>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={loadSample}
+            className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Fill example</span>
+          </button>
+          <button
+            type="button"
+            onClick={clearCurrent}
+            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Clear</span>
+          </button>
+        </div>
+      </div>
+
+      {/* URL INPUT */}
+      {currentTab === 'url' && (
+        <div>
+          <label htmlFor="home-qr-url-input" className="sr-only">
+            Paste any link, URL, or prompt
+          </label>
+          <input
+            id="home-qr-url-input"
+            type="text"
+            value={inputs.url}
+            onChange={(e) => onChange({ ...inputs, url: e.target.value })}
+            placeholder="Paste any link, URL, or prompt (e.g. https://yourwebsite.com)"
+            className="w-full px-4 py-4 text-base sm:text-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition-all"
+          />
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            Updates your QR code instantaneously as you type. Static links never expire.
+          </p>
+        </div>
+      )}
+
+      {/* TEXT INPUT */}
+      {currentTab === 'text' && (
+        <div>
+          <label htmlFor="home-qr-text-input" className="sr-only">
+            Enter text or prompt
+          </label>
+          <textarea
+            id="home-qr-text-input"
+            rows={4}
+            value={inputs.text}
+            onChange={(e) => onChange({ ...inputs, text: e.target.value })}
+            placeholder="Type or paste any plain text, prompt, coupon code, or note..."
+            className="w-full px-4 py-3.5 text-base text-slate-900 dark:text-slate-100 placeholder:text-slate-400 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition-all resize-y"
+          />
+          <div className="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            <span>Supports UTF-8 text and line breaks</span>
+            <span>{inputs.text.length} characters</span>
+          </div>
+        </div>
+      )}
+
+      {/* WIFI INPUT */}
+      {currentTab === 'wifi' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label
+              htmlFor="home-wifi-ssid"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+            >
+              Network Name (SSID)
+            </label>
+            <input
+              id="home-wifi-ssid"
+              type="text"
+              value={inputs.wifi.ssid}
+              onChange={(e) =>
+                onChange({ ...inputs, wifi: { ...inputs.wifi, ssid: e.target.value } })
+              }
+              placeholder="e.g. Office_Guest_WiFi"
+              className="w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="home-wifi-enc"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+            >
+              Security Type
+            </label>
+            <select
+              id="home-wifi-enc"
+              value={inputs.wifi.encryption}
+              onChange={(e) =>
+                onChange({
+                  ...inputs,
+                  wifi: {
+                    ...inputs.wifi,
+                    encryption: e.target.value as 'WPA' | 'WEP' | 'nopass',
+                  },
+                })
+              }
+              className="w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600"
+            >
+              <option value="WPA">WPA / WPA2 / WPA3</option>
+              <option value="WEP">WEP</option>
+              <option value="nopass">None (Open Network)</option>
+            </select>
+          </div>
+
+          {inputs.wifi.encryption !== 'nopass' && (
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="home-wifi-pass"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="home-wifi-pass"
+                  type={showWifiPass ? 'text' : 'password'}
+                  value={inputs.wifi.password}
+                  onChange={(e) =>
+                    onChange({ ...inputs, wifi: { ...inputs.wifi, password: e.target.value } })
+                  }
+                  placeholder="Enter WiFi password"
+                  className="w-full px-3.5 py-2.5 pr-11 text-sm text-slate-900 dark:text-slate-100 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowWifiPass((p) => !p)}
+                  aria-label={showWifiPass ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  {showWifiPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="sm:col-span-2">
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={inputs.wifi.hidden}
+                onChange={(e) =>
+                  onChange({ ...inputs, wifi: { ...inputs.wifi, hidden: e.target.checked } })
+                }
+                className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+              />
+              <span>Hidden network (SSID is not broadcast)</span>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* Dedicated Guide Link */}
+      <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end">
+        <Link
+          to={currentMeta.guideTo}
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline"
+        >
+          <span>{currentMeta.guideLabel}</span>
+          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+    </div>
+  );
+}

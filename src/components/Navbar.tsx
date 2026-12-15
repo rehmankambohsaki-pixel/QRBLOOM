@@ -5,9 +5,12 @@ import {
   AlignLeft,
   Barcode as BarcodeIcon,
   BookOpen,
+  Calendar,
   ChevronDown,
+  Coins,
   Contact,
   Cookie,
+  CreditCard,
   FileUp,
   Globe,
   Grid2x2,
@@ -30,10 +33,13 @@ import {
   Ruler,
   ScanLine,
   Scale,
+  Send,
+  Share2,
   ShieldCheck,
   Smartphone,
   Star,
   Sun,
+  Video,
   Wifi,
   X,
   Youtube,
@@ -188,6 +194,42 @@ export function Navbar({
             to: '/pdf-menu-qr-code-generator',
             icon: FileUp,
             match: (r) => r === '/pdf-menu-qr-code-generator',
+          },
+          {
+            label: 'Telegram',
+            to: '/telegram-qr-code-generator',
+            icon: Send,
+            match: (r) => r === '/telegram-qr-code-generator',
+          },
+          {
+            label: 'Zoom / Meet',
+            to: '/zoom-meeting-qr-code-generator',
+            icon: Video,
+            match: (r) => r === '/zoom-meeting-qr-code-generator',
+          },
+          {
+            label: 'PayPal',
+            to: '/paypal-qr-code-generator',
+            icon: CreditCard,
+            match: (r) => r === '/paypal-qr-code-generator',
+          },
+          {
+            label: 'Crypto Wallet',
+            to: '/crypto-wallet-qr-code-generator',
+            icon: Coins,
+            match: (r) => r === '/crypto-wallet-qr-code-generator',
+          },
+          {
+            label: 'Calendar Event',
+            to: '/event-qr-code-generator',
+            icon: Calendar,
+            match: (r) => r === '/event-qr-code-generator',
+          },
+          {
+            label: 'Social Media',
+            to: '/social-media-qr-code-generator',
+            icon: Share2,
+            match: (r) => r === '/social-media-qr-code-generator',
           },
           {
             label: 'All QR types',
@@ -621,7 +663,7 @@ export function Navbar({
             <div className="divide-y divide-slate-100 dark:divide-slate-800 lg:divide-y-0 lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start">
               {createQrSection && (
                 <div className="py-2 lg:py-0 lg:col-span-6 lg:space-y-3 lg:pr-6 lg:border-r lg:border-slate-100 dark:lg:border-slate-800">
-                  {renderSectionHeader(createQrSection, '16 Destinations')}
+                  {renderSectionHeader(createQrSection, '22 Destinations')}
                   <div
                     className={
                       expandedSections[createQrSection.id]

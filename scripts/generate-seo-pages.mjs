@@ -348,6 +348,12 @@ function renderHtmlSitemapFallbackHtml() {
         <li><a href="/youtube-qr-code-generator" class="text-blue-700 underline">YouTube Channel &amp; Video QR Generator</a></li>
         <li><a href="/app-store-qr-code-generator" class="text-blue-700 underline">Apple App Store &amp; Google Play QR Generator</a></li>
         <li><a href="/pdf-menu-qr-code-generator" class="text-blue-700 underline">PDF Document &amp; Restaurant Menu QR Generator</a></li>
+        <li><a href="/telegram-qr-code-generator" class="text-blue-700 underline">Telegram Channel &amp; Chat QR Generator</a></li>
+        <li><a href="/zoom-meeting-qr-code-generator" class="text-blue-700 underline">Zoom, Google Meet &amp; Teams QR Generator</a></li>
+        <li><a href="/paypal-qr-code-generator" class="text-blue-700 underline">PayPal.Me Checkout QR Generator</a></li>
+        <li><a href="/crypto-wallet-qr-code-generator" class="text-blue-700 underline">Bitcoin &amp; Crypto Wallet QR Generator</a></li>
+        <li><a href="/event-qr-code-generator" class="text-blue-700 underline">Calendar Event &amp; iCalendar QR Generator</a></li>
+        <li><a href="/social-media-qr-code-generator" class="text-blue-700 underline">Multi-Platform Social Media QR Generator</a></li>
         <li><a href="/templates" class="text-blue-700 underline">Pre-Designed QR Style Templates</a></li>
         <li><a href="/tools" class="text-blue-700 underline">QR Image Scanner, CSV Bulk &amp; Barcode Suite</a></li>
         <li><a href="/utm-link-builder" class="text-blue-700 underline">Analytics UTM Campaign Link Builder</a></li>
@@ -468,18 +474,19 @@ function renderQrCodeTypesFallbackHtml() {
     { to: '/youtube-qr-code-generator', label: 'Open YouTube QR Guide & Tool' },
     { to: '/app-store-qr-code-generator', label: 'Open App Store QR Guide & Tool' },
     { to: '/pdf-menu-qr-code-generator', label: 'Open PDF & Menu QR Guide & Tool' },
+    { to: '/telegram-qr-code-generator', label: 'Open Telegram QR Guide & Tool' },
+    { to: '/zoom-meeting-qr-code-generator', label: 'Open Zoom & Meet QR Guide & Tool' },
+    { to: '/paypal-qr-code-generator', label: 'Open PayPal QR Guide & Tool' },
+    { to: '/crypto-wallet-qr-code-generator', label: 'Open Crypto QR Guide & Tool' },
+    { to: '/event-qr-code-generator', label: 'Open Event QR Guide & Tool' },
+    { to: '/social-media-qr-code-generator', label: 'Open Social Media QR Guide & Tool' },
   ];
-  const studioLinks = [
-    { to: '/?type=telegram', label: 'Launch Telegram QR in Studio' },
-    { to: '/?type=meeting', label: 'Launch Meeting QR in Studio' },
-    { to: '/?type=paypal', label: 'Launch PayPal QR in Studio' },
-    { to: '/?type=crypto', label: 'Launch Crypto QR in Studio' },
-    { to: '/?type=event', label: 'Launch Event QR in Studio' },
-    { to: '/?type=facebook', label: 'Launch Facebook QR in Studio' },
-    { to: '/?type=tiktok', label: 'Launch TikTok QR in Studio' },
-    { to: '/?type=twitter', label: 'Launch X Profile QR in Studio' },
-    { to: '/?type=linkedin', label: 'Launch LinkedIn QR in Studio' },
-    { to: '/?type=snapchat', label: 'Launch Snapchat QR in Studio' },
+  const socialChannelLinks = [
+    { to: '/social-media-qr-code-generator?platform=facebook', label: 'Open Facebook in Social Studio' },
+    { to: '/social-media-qr-code-generator?platform=tiktok', label: 'Open TikTok in Social Studio' },
+    { to: '/social-media-qr-code-generator?platform=twitter', label: 'Open X Profile in Social Studio' },
+    { to: '/social-media-qr-code-generator?platform=linkedin', label: 'Open LinkedIn in Social Studio' },
+    { to: '/social-media-qr-code-generator?platform=snapchat', label: 'Open Snapchat in Social Studio' },
   ];
 
   const renderLis = (arr) =>
@@ -498,8 +505,8 @@ function renderQrCodeTypesFallbackHtml() {
       <ul class="list-disc pl-5 space-y-1.5">${renderLis(dedicatedLinks)}</ul>
     </div>
     <div class="space-y-2">
-      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Additional Formats in QRBloom Studio</h2>
-      <ul class="list-disc pl-5 space-y-1.5">${renderLis(studioLinks)}</ul>
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Additional Channels in Social Media Studio</h2>
+      <ul class="list-disc pl-5 space-y-1.5">${renderLis(socialChannelLinks)}</ul>
     </div>
   </section>`;
 }
@@ -626,7 +633,7 @@ function renderFallbackHtml(page, canonicalUrl) {
           <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 space-y-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" aria-hidden="true">
               <div class="lg:col-span-7 space-y-6">
-                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[480px] sm:min-h-[430px]"></div>
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[340px]"></div>
                 <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[340px]"></div>
               </div>
               <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[680px]"></div>

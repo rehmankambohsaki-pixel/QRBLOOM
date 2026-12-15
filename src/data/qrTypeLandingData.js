@@ -1,4 +1,4 @@
-// 10 dedicated QR type landing pages + full guides (450-650 words each) + 4 FAQs each.
+// All 21 dedicated QR type landing pages + full guides (450-650 words each) + 4 FAQs each.
 // Shared ES module used by React (LandingGeneratorPage), seoData.js, and scripts/generate-seo-pages.mjs.
 
 export const NEW_QR_LANDING_DATA = [
@@ -790,9 +790,9 @@ export const NEW_QR_LANDING_DATA = [
     ],
     relatedLinks: [
       { to: '/youtube-qr-code-generator', label: 'YouTube Channel QR Studio' },
+      { to: '/social-media-qr-code-generator', label: 'All Social Media QR Studio' },
       { to: '/whatsapp-qr-code-generator', label: 'WhatsApp DM QR Generator' },
       { to: '/url-qr-code-generator', label: 'Link-in-Bio URL QR Builder' },
-      { to: '/google-review-qr-code-generator', label: 'Google Review QR Maker' },
     ],
     templatesCta: {
       heading: 'Try Pre-Styled Social Media QR Templates',
@@ -905,9 +905,9 @@ export const NEW_QR_LANDING_DATA = [
     ],
     relatedLinks: [
       { to: '/instagram-qr-code-generator', label: 'Instagram Handle QR Builder' },
+      { to: '/social-media-qr-code-generator', label: 'All Social Media QR Studio' },
       { to: '/url-qr-code-generator', label: 'Website & Landing URL QR Tool' },
       { to: '/app-store-qr-code-generator', label: 'Mobile App Download QR Studio' },
-      { to: '/pdf-menu-qr-code-generator', label: 'PDF Guide & Menu QR Creator' },
     ],
     templatesCta: {
       heading: 'Customize Video & Creator QR Templates',
@@ -1151,4 +1151,1270 @@ export const NEW_QR_LANDING_DATA = [
       label: 'Read Guide: Best Print Formats for Menu QR Codes',
     },
   },
+
+  {
+    path: '/wifi-qr-code-generator',
+    qrType: 'wifi',
+    badge: 'WPA / WPA2 / WPA3 · Browser-Private',
+    shortLabel: 'WiFi QR Studio',
+    h1: 'WiFi QR Code Generator',
+    seoTitle: 'Free WiFi QR Code Generator – Scan to Connect | QRBloom',
+    metaDescription:
+      'Create a free WiFi QR code so guests connect to WPA, WPA2, or WPA3 networks in one scan without typing passwords. Download PNG, SVG, or PDF.',
+    subtitle:
+      'A WiFi QR code encodes your wireless network name, security type, and password so guests, cafe visitors, and office clients join your WiFi in one camera scan—without typing long passphrases or exposing details to external servers.',
+    howTo: {
+      heading: 'How to Create a WiFi QR Code',
+      intro:
+        'Generate a private, ready-to-print guest wireless sign directly inside your web browser in four straightforward steps with zero account sign-up:',
+      steps: [
+        'Type your exact wireless Network Name (SSID) into the input box above, matching uppercase and lowercase letters precisely as broadcast by your router.',
+        'Select your router Security Type (WPA/WPA2/WPA3 for modern routers, WEP for legacy hardware, or None for open public hotspots) and enter your guest password.',
+        'Check "Hidden network" only if your router hides its SSID name from nearby devices, then customize dot shapes, dark ink contrast, and a "Scan for WiFi" frame.',
+        'Confirm the live auto-scan check passes, test with one smartphone camera, and export crisp PNG for screens, SVG for designers, or printable A4 PDF.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a WiFi QR Code',
+      intro:
+        'Printed WiFi QR signs save staff time and eliminate repeated password spelling questions wherever visitors need fast wireless access:',
+      examples: [
+        {
+          title: 'Cafes, Bakeries & Dining Tables',
+          description:
+            'Frame tabletop tents or counter cards beside the register so diners connect smoothly while waiting for drinks without asking baristas for the password.',
+        },
+        {
+          title: 'Airbnb Rentals & Guest Suites',
+          description:
+            'Display a laminated welcome sign inside entryways or kitchen binders so arriving travelers get online right away without hunting through welcome packets.',
+        },
+        {
+          title: 'Offices, Clinics & Meeting Rooms',
+          description:
+            'Place clean guest-network plaques on conference tables and reception desks so visiting clients connect quickly without touching your internal staff network.',
+        },
+        {
+          title: 'Home Living Rooms & Studios',
+          description:
+            'Keep a subtle minimalist WiFi coaster or framed card on a hallway shelf so visiting friends and family join your home guest network effortlessly.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Use an Isolated Guest Network',
+          description:
+            'Broadcast a separate guest SSID restricted from office printers, smart locks, and internal NAS drives before placing public WiFi signage.',
+        },
+        {
+          title: 'Choose High Contrast for Dim Interiors',
+          description:
+            'Deep charcoal, navy, or black dots against crisp white matte cardstock allow cameras to focus rapidly even inside moody evening restaurants.',
+        },
+        {
+          title: 'Print Vector SVG or A4 PDF',
+          description:
+            'Vector SVG and PDF exports keep every module edge razor sharp when scaled onto acrylic table stands, wall plaques, or reception posters.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Misspelling uppercase letters, hyphens, or underscores in your network SSID, which prevents phones from locating the wireless access point.',
+        'Putting your private home or office admin WiFi password on public plaques instead of enabling your router’s isolated guest network.',
+        'Printing glossy laminated table cards directly under bright spotlights where harsh glare hides the QR finder eyes from smartphone cameras.',
+        'Forgetting to reprint your framed sign after updating your router password or replacing wireless mesh hardware.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Do iPhone and Android cameras join WiFi QR codes automatically?',
+        a: 'Yes. Modern iOS and Android camera apps recognize standard WIFI: QR payloads natively and show a one-tap Join Network prompt.',
+      },
+      {
+        q: 'Is my WiFi password uploaded to QRBloom servers?',
+        a: 'Never. QRBloom generates the WiFi QR matrix locally inside your browser, so your SSID and password stay strictly on your device.',
+      },
+      {
+        q: 'Does a WiFi QR code work when mobile data is turned off?',
+        a: 'Yes. Because credentials live inside the static QR code, phones decode the network details offline and connect immediately.',
+      },
+      {
+        q: 'What happens if I change my guest WiFi password later?',
+        a: 'Static QR codes cannot update remotely, so simply generate and print a fresh WiFi QR code whenever you rotate your router passphrase.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/pdf-menu-qr-code-generator', label: 'Tabletop PDF Menu QR Builder' },
+      { to: '/location-qr-code-generator', label: 'Venue Map Pin QR Studio' },
+      { to: '/google-review-qr-code-generator', label: 'Counter Google Review QR' },
+      { to: '/url-qr-code-generator', label: 'Guest Portal URL QR Maker' },
+    ],
+    templatesCta: {
+      heading: 'Style Guest WiFi Signs in Seconds',
+      description:
+        'Pick from clean cafe table cards, high-contrast palettes, and Scan for WiFi frames.',
+      buttonLabel: 'Explore WiFi QR Design Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'wifi-qr-code-guide',
+      label: 'Read Guide: How to Share WiFi Safely with QR Codes',
+    },
+  },
+
+  {
+    path: '/whatsapp-qr-code-generator',
+    qrType: 'whatsapp',
+    badge: 'Direct wa.me Chat · Pre-Filled Text',
+    shortLabel: 'WhatsApp QR Studio',
+    h1: 'WhatsApp QR Code Generator',
+    seoTitle: 'Free WhatsApp QR Code Generator with Message | QRBloom',
+    metaDescription:
+      'Generate a free WhatsApp QR code with your phone number and a custom pre-filled message so customers start chatting in one scan.',
+    subtitle:
+      'A WhatsApp QR code turns storefront signs, flyers, business cards, and product inserts into instant wa.me conversations with a custom pre-filled welcome message—eliminating manual number saving and dialing.',
+    howTo: {
+      heading: 'How to Create a WhatsApp QR Code',
+      intro:
+        'Launch direct customer chats on WhatsApp and WhatsApp Business from any printed or digital surface in four quick steps inside your browser:',
+      steps: [
+        'Enter your active WhatsApp phone number including the full international country code (such as +1, +44, +91, or +971) without extra leading zeros.',
+        'Write an optional Pre-filled Message like "Hi! I scanned your storefront flyer and want to request a quote" so customers never stare at a blank chat.',
+        'Customize dot styles, emerald green corner eyes, or a WhatsApp center icon and add a clear label frame such as "Chat on WhatsApp".',
+        'Verify the Live Auto-Scan Check passes, scan with your phone to confirm the exact chat opens, and download PNG, SVG, or A4 PDF.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a WhatsApp QR Code',
+      intro:
+        'Mobile shoppers prefer sending a quick chat message over waiting on phone hold—making WhatsApp QR codes powerful across offline touchpoints:',
+      examples: [
+        {
+          title: 'Storefront Windows & Closed Signs',
+          description:
+            'Let evening pedestrians scan a window sticker after closing hours to ask about stock availability, sizing, or next-day pickup reservations.',
+        },
+        {
+          title: 'E-Commerce Box Inserts & Receipts',
+          description:
+            'Help unboxing buyers reach warranty support, exchange desks, or reorder assistance in one tap right from printed thank-you cards.',
+        },
+        {
+          title: 'Real Estate & Local Service Vehicles',
+          description:
+            'Place large vector QR decals on yard signs, van doors, and brochures so prospects message your agent immediately with the listing name pre-filled.',
+        },
+        {
+          title: 'Takeout Flyers & Catering Menus',
+          description:
+            'Route hungry customers straight to your order desk with a starter catering inquiry message ready to personalize and hit send.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Tag Offline Channels in Greeting Text',
+          description:
+            'Adjust your pre-filled message slightly for flyers, receipts, or trade booths so your support team immediately sees which channel drove the chat.',
+        },
+        {
+          title: 'Double-Check Your Country Code',
+          description:
+            'Always test your international dialing prefix on both Android and iOS cameras before sending box inserts or yard banners to print.',
+        },
+        {
+          title: 'Pair With an Action Label Frame',
+          description:
+            'Wrap your QR in a clear label like "Message on WhatsApp" so customers know scanning starts a chat rather than loading a generic webpage.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Omitting the country code or leaving a local trunk zero after the prefix, which breaks wa.me phone routing across international travelers.',
+        'Putting a landline number without an active WhatsApp Business account linked to it.',
+        'Writing a three-paragraph pre-filled greeting that creates dense dot grids and forces tiny print codes to fail autofocus.',
+        'Placing a center WhatsApp sticker while leaving error correction set low at L instead of Q or H.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Does a WhatsApp QR code require WhatsApp Business?',
+        a: 'No. Static wa.me links work smoothly with both regular WhatsApp Messenger and WhatsApp Business accounts.',
+      },
+      {
+        q: 'Can customers edit the pre-filled message before sending?',
+        a: 'Yes. Scanning opens the chat window with your starter message typed in the box, and the user taps Send when ready.',
+      },
+      {
+        q: 'Do QRBloom WhatsApp QR codes expire or limit scans?',
+        a: 'Never. Your direct wa.me link lives permanently inside the QR pattern with unlimited free scans.',
+      },
+      {
+        q: 'How should I format my phone number?',
+        a: 'Include your country code plus full mobile digits (for example +15551234567). QRBloom strips spaces and dashes cleanly.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/phone-qr-code-generator', label: 'Direct Phone Call QR Builder' },
+      { to: '/sms-qr-code-generator', label: 'Pre-Filled SMS QR Studio' },
+      { to: '/telegram-qr-code-generator', label: 'Telegram Chat QR Creator' },
+      { to: '/instagram-qr-code-generator', label: 'Instagram Profile QR Maker' },
+    ],
+    templatesCta: {
+      heading: 'Design Branded WhatsApp Counter Cards',
+      description:
+        'Load ready-made emerald palettes, center stickers, and call-to-action frames in one click.',
+      buttonLabel: 'Explore WhatsApp QR Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'how-to-make-a-whatsapp-qr-code',
+      label: 'Read Guide: Making High-Converting WhatsApp QR Codes',
+    },
+  },
+
+  {
+    path: '/upi-qr-code-generator',
+    qrType: 'upi',
+    badge: 'GPay · PhonePe · Paytm · BHIM Ready',
+    shortLabel: 'UPI Payment QR Studio',
+    h1: 'UPI QR Code Generator',
+    seoTitle: 'Free UPI QR Code Generator for Instant Pay | QRBloom',
+    metaDescription:
+      'Create a free custom UPI payment QR code for GPay, PhonePe, Paytm, and BHIM with payee name, amount, and note. PNG, SVG, and PDF exports.',
+    subtitle:
+      'A UPI payment QR code encodes your VPA handle, payee name, and optional INR amount using the official upi://pay specification so buyers pay via Google Pay, PhonePe, Paytm, or BHIM without middleman fees.',
+    howTo: {
+      heading: 'How to Create a UPI Payment QR Code',
+      intro:
+        'Build a clean, branded counter standee or invoice payment code in four steps with zero third-party payment aggregator commissions:',
+      steps: [
+        'Enter your verified UPI ID / Virtual Payment Address (such as yourshop@okaxis or name@ybl) along with your official Payee or Merchant Name.',
+        'Leave Amount in INR blank for open-amount retail counters, or specify a fixed rupee total and invoice Note for fixed-price bills and tickets.',
+        'Open Customize Design to pick high-contrast dark dot colors, custom corner frames, and a clean "Pay via UPI" banner frame.',
+        'Verify the auto-scan test, complete a ₹1 test transfer across two UPI apps to confirm the verified bank name, and export PNG, SVG, or A4 PDF.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a UPI Payment QR Code',
+      intro:
+        'Direct static upi://pay QR codes eliminate manual VPA spelling errors across physical retail counters and digital billing:',
+      examples: [
+        {
+          title: 'Retail Counters & Acrylic Standees',
+          description:
+            'Place open-amount standees at checkout desks so shoppers scan with any NPCI-supported app and type their bill total directly.',
+        },
+        {
+          title: 'Freelance Invoices & PDF Quotes',
+          description:
+            'Embed fixed-amount UPI QR codes with the invoice number pre-filled in the note so clients settle bills accurately in seconds.',
+        },
+        {
+          title: 'Cafes, Delivery Bags & Pop-Up Stalls',
+          description:
+            'Attach waterproof laminated payment stickers to cash boxes, takeaway parcels, or weekend market booths for fast contactless checkout.',
+        },
+        {
+          title: 'Community Events & Tuition Desks',
+          description:
+            'Collect fixed registration fees, workshop dues, or charity contributions with clear transaction notes to simplify reconciliation.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Always Run a ₹1 Live Verification',
+          description:
+            'Test printed artwork using Google Pay and PhonePe before displaying it at scale so you confirm the verified bank payee name matches cleanly.',
+        },
+        {
+          title: 'Preserve Quiet Margins Around Edges',
+          description:
+            'Never trim acrylic frames or stick tape close to the white border around the QR square, as payment apps require intact quiet zones.',
+        },
+        {
+          title: 'Keep High Error Correction With Badges',
+          description:
+            'Whenever placing your brand logo at the center, keep Error Correction at Q or H so worn counter cards still read swiftly.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Misspelling a single character or bank handle suffix in your VPA address, routing or failing payments at checkout.',
+        'Printing a fixed INR amount on a general storefront counter sign where customers purchase items of varying prices.',
+        'Using faint pastel dots on colored acrylic standees that fail low-light evening phone autofocus.',
+        'Uploading a low-resolution screenshot to print shops instead of exporting crisp vector SVG or 2048px PNG from QRBloom.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Which apps work with QRBloom UPI QR codes?',
+        a: 'Every NPCI-compliant app—including Google Pay, PhonePe, Paytm, BHIM, Amazon Pay, and Indian bank mobile apps—supports standard upi://pay codes.',
+      },
+      {
+        q: 'Does QRBloom charge any commission on UPI transactions?',
+        a: 'No. Funds transfer directly from the customer’s bank to your linked UPI ID with zero platform fees or intermediaries.',
+      },
+      {
+        q: 'Should I set a fixed amount or leave it blank?',
+        a: 'Leave Amount blank for general counter signs where totals vary, and fill it in for fixed-price invoices, tickets, or donation tiers.',
+      },
+      {
+        q: 'Is my UPI ID saved on any server?',
+        a: 'No. QRBloom builds the payment QR string locally inside your browser and never stores your banking or VPA details.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/paypal-qr-code-generator', label: 'Global PayPal Checkout QR' },
+      { to: '/google-review-qr-code-generator', label: 'Google Review Counter QR' },
+      { to: '/pdf-menu-qr-code-generator', label: 'Digital Menu PDF QR Tool' },
+      { to: '/whatsapp-qr-code-generator', label: 'Order Confirmation WhatsApp QR' },
+    ],
+    templatesCta: {
+      heading: 'Style Clean UPI Counter Standees',
+      description:
+        'Pick crisp dark-on-white templates and "Pay here" frames ready for checkout desks.',
+      buttonLabel: 'Explore UPI Payment Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'how-to-create-upi-qr-code',
+      label: 'Read Guide: Creating Branded UPI Payment QR Codes',
+    },
+  },
+
+  {
+    path: '/vcard-qr-code-generator',
+    qrType: 'vcard',
+    badge: 'One-Tap Contact Save · iOS & Android',
+    shortLabel: 'vCard Contact QR Studio',
+    h1: 'vCard QR Code Generator',
+    seoTitle: 'Free vCard QR Code Generator for Contacts | QRBloom',
+    metaDescription:
+      'Build a free custom vCard QR code for business cards so contacts save your phone, email, company, and website in one tap. Export SVG or PNG.',
+    subtitle:
+      'A vCard QR code turns any paper business card, conference lanyard, or resume into an instant digital contact card—storing your name, phone, email, job title, company, and website cleanly offline.',
+    howTo: {
+      heading: 'How to Create a vCard Contact QR Code',
+      intro:
+        'Turn your contact information into a permanent, subscription-free digital business card QR in four easy steps inside your browser:',
+      steps: [
+        'Enter your First Name and Last Name plus essential Mobile Phone and Email fields in the vCard contact form above.',
+        'Add optional Company, Job Title, Website URL, and Office Address details—leaving unused fields blank to keep the QR dot matrix spacious.',
+        'Open Customize Design to apply your brand dot style, custom corner eye colors, or a subtle center monogram with H error correction.',
+        'Verify the auto-scan test passes, scan once with your phone to inspect the Add to Contacts preview, and export vector SVG or crisp PNG.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a vCard QR Code',
+      intro:
+        'Static vCard QR codes work reliably inside convention halls, airplanes, and basements where mobile reception is weak or missing:',
+      examples: [
+        {
+          title: 'Minimalist Paper Business Cards',
+          description:
+            'Print a crisp vector vCard code on the reverse side of textured card stock so new leads save your details in one tap without typing.',
+        },
+        {
+          title: 'Conference Lanyards & Name Badges',
+          description:
+            'Event speakers and exhibitors display badge codes so attendees capture contact info rapidly between busy networking sessions.',
+        },
+        {
+          title: 'Resumes & Creative Portfolios',
+          description:
+            'Add a compact vCard square to your CV header so recruiters save your mobile number, email, and portfolio URL straight to their phone.',
+        },
+        {
+          title: 'Presentation Outro Slides & Booths',
+          description:
+            'Drop a high-contrast vCard QR on your final keynote slide so audience members save your contact card from across the room.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Keep Physical Print At Least 2.5 cm Wide',
+          description:
+            'Contact cards contain more data than short links, so giving the printed square at least 2.5 × 2.5 cm ensures fast autofocus.',
+        },
+        {
+          title: 'Export Vector SVG for Business Cards',
+          description:
+            'Send scalable SVG artwork to your print designer or Canva file so small dots stay sharp on matte or coated 350gsm card stock.',
+        },
+        {
+          title: 'Include Essential Fields Only',
+          description:
+            'Trimming extra long street notes keeps modules larger and easier for older smartphone cameras to lock onto in warm event lighting.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Shrinking a dense full-address vCard code below 1.8 cm in the corner of a busy business card layout.',
+        'Including a long tracking query URL inside the Website field, unnecessarily inflating the QR dot grid density.',
+        'Printing light gray or gold foil dots on dark card stock without testing autofocus across multiple camera apps.',
+        'Paying recurring monthly fees for hosted digital cards when static vCard 3.0 works offline permanently.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Do contacts need an app to scan a vCard QR code?',
+        a: 'No. Both the built-in iPhone Camera app and Android cameras decode vCard 3.0 strings natively and offer a one-tap Save Contact sheet.',
+      },
+      {
+        q: 'Does a vCard QR code work offline without internet?',
+        a: 'Yes. Your contact details are embedded right inside the QR modules, so saving works even without WiFi or cellular reception.',
+      },
+      {
+        q: 'Can I update a printed vCard QR if I change phone numbers?',
+        a: 'Static vCard QR codes cannot be edited remotely once printed. For changeable info, link a URL QR code to your live web bio page.',
+      },
+      {
+        q: 'Is my personal contact info stored by QRBloom?',
+        a: 'Never. Everything encodes locally in your browser memory and leaves zero personal records on external servers.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/email-qr-code-generator', label: 'Direct Email Contact QR' },
+      { to: '/phone-qr-code-generator', label: 'Tap-to-Call Phone QR' },
+      { to: '/social-media-qr-code-generator', label: 'Social Profile QR Studio' },
+      { to: '/location-qr-code-generator', label: 'Office Map Pin QR Tool' },
+    ],
+    templatesCta: {
+      heading: 'Browse Business Card QR Templates',
+      description:
+        'Start from clean corporate palettes, rounded dots, and monogram frames for print cards.',
+      buttonLabel: 'Explore vCard QR Design Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'vcard-qr-code-for-business-cards',
+      label: 'Read Guide: Designing Scannable Business Card QR Codes',
+    },
+  },
+
+  {
+    path: '/url-qr-code-generator',
+    qrType: 'url',
+    badge: 'Permanent Static Links · SVG, PNG & PDF',
+    shortLabel: 'URL QR Studio',
+    h1: 'URL QR Code Generator',
+    seoTitle: 'Free URL QR Code Generator for Any Link | QRBloom',
+    metaDescription:
+      'Turn any website link into a free custom URL QR code with colors, logos, frames, and high-res PNG, SVG, or PDF downloads. Permanent static codes.',
+    subtitle:
+      'A URL QR code encodes any website, landing page, menu, Google Form, or product link directly into a permanent ISO QR matrix—with zero third-party redirect locks, zero expiration timers, and full visual customization.',
+    howTo: {
+      heading: 'How to Create a Website URL QR Code',
+      intro:
+        'Convert any live web address into a custom, brand-matched static QR code in four quick browser steps with zero login:',
+      steps: [
+        'Paste your complete destination web address (starting with https://) into the Website URL box above—the preview updates immediately as you type.',
+        'Open Customize Design to pick dot shapes, custom outer and inner eye colors, gradients, center brand logos, or a call-to-action frame.',
+        'Watch the live contrast ratio and auto-scan badge confirm "Scan test passed" before choosing your target resolution.',
+        'Download crisp PNG up to 4000px for digital slides, scalable vector SVG for designers, or ready-to-print A4 PDF sheets.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a URL QR Code',
+      intro:
+        'Direct website QR codes bridge physical print materials and digital customer journeys across almost every industry:',
+      examples: [
+        {
+          title: 'Product Packaging & Instruction Inserts',
+          description:
+            'Send buyers straight to setup guides, ingredient transparency pages, warranty registration forms, or video unboxing tutorials.',
+        },
+        {
+          title: 'Print Flyers, Posters & Store Windows',
+          description:
+            'Connect street signage and event posters directly to RSVP landing pages, ticket checkouts, or tagged UTM marketing campaigns.',
+        },
+        {
+          title: 'Restaurant Tables & Retail Shelves',
+          description:
+            'Link shelf talkers or dining cards directly to online ordering portals, seasonal catalogs, or digital gift card stores.',
+        },
+        {
+          title: 'Classroom Handouts & Museums',
+          description:
+            'Direct students and gallery guests to interactive web simulations, primary source archives, or multi-language audio guides.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Always Include the https:// Prefix',
+          description:
+            'Starting links with https:// guarantees iOS and Android camera apps open your address directly as a clickable webpage.',
+        },
+        {
+          title: 'Keep Destination URLs Concise',
+          description:
+            'Trimming long unused tracking queries creates larger, cleaner QR dots that scan quickly from greater distances on posters.',
+        },
+        {
+          title: 'Add a Clear Action Prompt',
+          description:
+            'Pair your code with a frame label like "Visit Website" or "Shop Collection" so viewers understand why they should scan.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Using a third-party trial shortlink that expires or shows interstitial ads after 14 days on printed packaging.',
+        'Typoing a missing slash or broken slug without scanning the final exported PNG or PDF once before bulk printing.',
+        'Forgetting to add mobile-responsive landing pages, causing scanners to land on tiny unzoomed desktop layouts.',
+        'Applying low-contrast light dots over busy photographic flyer backgrounds without placing a solid white card behind the QR.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Do URL QR codes created on QRBloom ever expire?',
+        a: 'No. Your exact URL is encoded directly into the QR modules without any middleman redirect server, so it works as long as your page stays live.',
+      },
+      {
+        q: 'Can I track scans with Google Analytics?',
+        a: 'Yes. Append UTM parameters using QRBloom’s UTM Link Builder before generating your static URL QR code to track offline traffic cleanly.',
+      },
+      {
+        q: 'What is the best file format for printing URL QR codes?',
+        a: 'Export SVG for graphic design tools and large banners, or high-resolution PNG/PDF for flyers, packaging boxes, and stickers.',
+      },
+      {
+        q: 'Can I add my company logo to a URL QR code?',
+        a: 'Yes. Upload a PNG/SVG logo and QRBloom automatically keeps error correction high and clears a clean center cutout.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/pdf-menu-qr-code-generator', label: 'PDF Document & Menu QR' },
+      { to: '/youtube-qr-code-generator', label: 'YouTube Video QR Studio' },
+      { to: '/app-store-qr-code-generator', label: 'Mobile App Store QR Tool' },
+      { to: '/text-qr-code-generator', label: 'Offline Plain Text QR' },
+    ],
+    templatesCta: {
+      heading: 'Style Website QR Codes in One Click',
+      description:
+        'Explore curated brand gradients, rounded dots, and Scan Me frames in our templates gallery.',
+      buttonLabel: 'Explore URL QR Design Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'static-vs-dynamic-qr-codes',
+      label: 'Read Guide: Why Static URL QR Codes Never Expire',
+    },
+  },
+
+  {
+    path: '/telegram-qr-code-generator',
+    qrType: 'telegram',
+    badge: 't.me Direct Link · Channels & Groups',
+    shortLabel: 'Telegram QR Code Generator',
+    h1: 'Telegram QR Code Generator',
+    seoTitle: 'Free Telegram QR Code Generator (Chat/Group) | QRBloom',
+    metaDescription:
+      'Create a free Telegram QR code for your username, channel, or invite link so followers join chats in one scan. Export PNG, SVG, or PDF.',
+    subtitle:
+      'A Telegram QR code turns flyers, packaging, event slides, and social banners into instant t.me links—connecting users directly to your public handle, support bot, broadcast channel, or private group invite.',
+    howTo: {
+      heading: 'How to Create a Telegram QR Code',
+      intro:
+        'Connect offline readers directly to your Telegram profile, broadcast channel, or community group in four quick steps inside your browser:',
+      steps: [
+        'Enter your public @username, channel handle (such as @qrbloom_support), or full https://t.me/+ invite link into the Telegram input above.',
+        'Open Customize Design below to pick Telegram-friendly blue dots, custom corner eyes, or upload a crisp center brand emblem.',
+        'Add a recognizable frame prompt such as "Join Telegram" or "Message Support" so people know exactly what scanning opens.',
+        'Check that the Live Auto-Scan Check reads "Scan test passed", then export high-resolution PNG, scalable vector SVG, or A4 PDF.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a Telegram QR Code',
+      intro:
+        'Community builders, support desks, and creators place Telegram QR codes wherever followers want quick updates without searching usernames:',
+      examples: [
+        {
+          title: 'Meetup Slides & Tech Conferences',
+          description:
+            'Display a bold Telegram QR on stage welcome slides so attendees immediately join your event announcement channel or Q&A chat.',
+        },
+        {
+          title: 'Creator Merch & Product Inserts',
+          description:
+            'Print compact stickers inside shipping boxes inviting buyers to join VIP release alerts or community troubleshooting groups.',
+        },
+        {
+          title: 'Campus Clubs & Study Communities',
+          description:
+            'Post flyers on bulletin boards linking students directly to club sign-up chats, hackathon updates, or homework help bots.',
+        },
+        {
+          title: 'Customer Support & Order Desks',
+          description:
+            'Give clients a direct support bot or service desk handle on receipts and warranties for fast file and screenshot sharing.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Keep Public Usernames Consistent',
+          description:
+            'Using your stable @handle rather than a temporary invite hash prevents printed posters from breaking if an invite expires.',
+        },
+        {
+          title: 'Test Group Invite Privacy Settings',
+          description:
+            'Scan private t.me/+ invite links from an unjoined test account to verify admin approval or link expiration settings behave cleanly.',
+        },
+        {
+          title: 'Maintain Crisp Contrast on Blue Palettes',
+          description:
+            'Deep royal blue or slate-navy modules over bright white frames scan far faster than pale sky-blue ink in indoor venues.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Typing your display profile title with spaces instead of your exact Telegram @username or t.me URL slug.',
+        'Printing a single-use or time-limited group invite link on permanent packaging cards or storefront posters.',
+        'Shrinking slide-deck QR codes too small for back-row attendees to scan cleanly from across a conference hall.',
+        'Skipping high error correction (Q or H) after dropping a logo icon into the middle of the pattern.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Can I make a QR code for a private Telegram group invite?',
+        a: 'Yes. Paste the full https://t.me/+... invite URL generated inside your Telegram group settings directly into the input box.',
+      },
+      {
+        q: 'Will scanning open the Telegram app automatically?',
+        a: 'On iOS and Android devices with Telegram installed, t.me links prompt or launch straight inside the Telegram mobile app.',
+      },
+      {
+        q: 'Does a Telegram QR code work for bots and channels too?',
+        a: 'Yes. Any public @bot, @channel, or user handle formats into a standard https://t.me/ link automatically.',
+      },
+      {
+        q: 'Are there scan limits or tracking redirects on QRBloom?',
+        a: 'No. Your t.me link lives directly inside the static QR matrix with unlimited scans and zero middleman trackers.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/whatsapp-qr-code-generator', label: 'WhatsApp Chat QR Studio' },
+      { to: '/social-media-qr-code-generator', label: 'All Social Media QR Studio' },
+      { to: '/sms-qr-code-generator', label: 'Direct SMS Message QR' },
+      { to: '/url-qr-code-generator', label: 'Community Link URL QR' },
+    ],
+    templatesCta: {
+      heading: 'Style Community & Messaging QR Codes',
+      description:
+        'Pick crisp blue palettes, rounded eye frames, and call-to-action banners in one click.',
+      buttonLabel: 'Explore Messaging QR Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'how-to-make-a-whatsapp-qr-code',
+      label: 'Read Guide: Messaging QR Best Practices',
+    },
+  },
+
+  {
+    path: '/zoom-meeting-qr-code-generator',
+    qrType: 'meeting',
+    badge: 'Zoom · Google Meet · Microsoft Teams',
+    shortLabel: 'Zoom & Meeting QR Code Generator',
+    h1: 'Zoom and Meeting QR Code Generator',
+    seoTitle: 'Free Zoom & Google Meet QR Code Generator | QRBloom',
+    metaDescription:
+      'Create a free Zoom and Google Meet QR code for virtual meetings, classrooms, and Teams invites so attendees join in one quick phone scan.',
+    subtitle:
+      'A Zoom and meeting QR code turns hybrid conference rooms, printed agendas, and classroom slides into instant join links for Zoom, Google Meet, and Microsoft Teams—so attendees join on mobile without typing long meeting IDs.',
+    howTo: {
+      heading: 'How to Create a Zoom or Meeting QR Code',
+      intro:
+        'Build a scannable video call badge for conference rooms, hybrid classrooms, or webinar flyers in four quick browser steps:',
+      steps: [
+        'Pick Zoom, Google Meet, Microsoft Teams, or Other Link using the Video Platform switcher inside the generator card.',
+        'Paste your full invite URL or type your numeric Zoom Room ID (or Google Meet abc-defg-hij code) so QRBloom formats the direct join URL.',
+        'Style your QR code with clean dark modules, a recognizable "Join Meeting" label frame, and optional company logo with H error correction.',
+        'Verify the Live Auto-Scan Check reads "Scan test passed", then export high-res PNG for slide decks or A4 PDF for printed room agendas.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a Meeting QR Code',
+      intro:
+        'Removing manual passcode and meeting-ID typing saves precious minutes at the start of workshops, classes, and hybrid check-ins:',
+      examples: [
+        {
+          title: 'Hybrid Conference Rooms & Agendas',
+          description:
+            'Print a room’s recurring video bridge QR on tabletop placards or daily schedules so in-room participants join screen sharing silently.',
+        },
+        {
+          title: 'University Lectures & Study Groups',
+          description:
+            'Display a Zoom or Google Meet QR on lecture hall screens so remote-access or review session links reach students in one scan.',
+        },
+        {
+          title: 'Telehealth & Virtual Reception Desks',
+          description:
+            'Place appointment check-in cards at clinic lobbies or handouts for follow-up virtual consultations from home.',
+        },
+        {
+          title: 'Printed Event Programs & Webinars',
+          description:
+            'Add a meeting QR to physical seminar booklets so attendees can connect to breakout rooms or live Q&A streams on their phones.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Include Passcode Parameters When Needed',
+          description:
+            'Pasting the complete Zoom ?pwd= invite link lets participants enter smoothly with one tap while still respecting waiting-room controls.',
+        },
+        {
+          title: 'Label Date & Time Beneath the Frame',
+          description:
+            'Printed flyers should pair the QR with the session day, timezone, and host name so guests know when the room opens.',
+        },
+        {
+          title: 'Size Projector QR Codes Generously',
+          description:
+            'When showing meeting links on presentation slides or TV screens, export 2048px PNG or SVG so back-row phones focus quickly.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Typing a personal meeting room ID without checking whether waiting rooms or passcodes block unauthenticated scans.',
+        'Sharing an expired one-time calendar room link on permanent wall signage inside an office conference room.',
+        'Displaying tiny low-resolution QR thumbnails in slide corners that blur when projected onto large classroom walls.',
+        'Leaving high glare on glossy conference room door signs directly under fluorescent ceiling panels.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Which video platforms does this QR generator support?',
+        a: 'It formats Zoom, Google Meet, Microsoft Teams, and any custom Webex or Jitsi meeting URL cleanly.',
+      },
+      {
+        q: 'Can I enter just a Zoom Meeting ID or Google Meet code?',
+        a: 'Yes. Select Zoom or Google Meet and enter your room ID or code—QRBloom builds the official join URL automatically.',
+      },
+      {
+        q: 'Does scanning launch the Zoom or Meet mobile app?',
+        a: 'Yes. On smartphones with Zoom, Google Meet, or Teams installed, scanning opens the app directly into the meeting room prompt.',
+      },
+      {
+        q: 'Are meeting links stored on QRBloom servers?',
+        a: 'Never. Private room URLs and meeting passcodes stay strictly inside your browser while encoding.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/event-qr-code-generator', label: 'Calendar Event QR Builder' },
+      { to: '/wifi-qr-code-generator', label: 'Conference WiFi QR Studio' },
+      { to: '/url-qr-code-generator', label: 'Webinar Page URL QR' },
+      { to: '/vcard-qr-code-generator', label: 'Speaker vCard QR Maker' },
+    ],
+    templatesCta: {
+      heading: 'Style Clean Webinar & Meeting Badges',
+      description:
+        'Apply crisp corporate palettes and bold scan frames to slides and printed schedules.',
+      buttonLabel: 'Explore Event & Meeting Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'how-to-create-a-qr-code-for-free',
+      label: 'Read Guide: Creating Permanent Static Link QR Codes',
+    },
+  },
+
+  {
+    path: '/paypal-qr-code-generator',
+    qrType: 'paypal',
+    badge: 'PayPal.Me Checkout · Multi-Currency',
+    shortLabel: 'PayPal QR Code Generator',
+    h1: 'PayPal QR Code Generator',
+    seoTitle: 'Free PayPal QR Code Generator (PayPal.Me) | QRBloom',
+    metaDescription:
+      'Generate a free PayPal QR code from your PayPal.Me username or checkout link with optional fixed amount and currency. Export SVG, PNG, or PDF.',
+    subtitle:
+      'A PayPal QR code connects buyers, clients, and supporters straight to your PayPal.Me profile or checkout link—supporting optional preset amounts and USD, EUR, GBP, CAD, or AUD currencies without platform markups.',
+    howTo: {
+      heading: 'How to Create a PayPal QR Code',
+      intro:
+        'Turn your PayPal.Me handle or hosted checkout link into a scannable counter sign, invoice badge, or tip jar card in four steps:',
+      steps: [
+        'Enter your PayPal.Me username (for example qrbloom) or paste a full PayPal checkout URL into the form above.',
+        'Leave Amount blank for open tips and donations, or specify an exact Amount and select your Currency (USD, EUR, GBP, CAD, or AUD).',
+        'Customize dot shapes, crisp navy-blue colors, and an informative action frame such as "Pay with PayPal" or "Leave a Tip".',
+        'Verify the auto-scan test passes, scan once with a phone to confirm your verified PayPal profile opens, and export PNG, SVG, or A4 PDF.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a PayPal QR Code',
+      intro:
+        'Scannable PayPal.Me badges remove awkward username spelling checks wherever customers pay or tip internationally:',
+      examples: [
+        {
+          title: 'Freelance Invoices & Design Proposals',
+          description:
+            'Add a fixed-amount PayPal QR beside payment terms on PDF invoices so international clients settle retainers in seconds.',
+        },
+        {
+          title: 'Craft Booths, Markets & Food Trucks',
+          description:
+            'Display an open-amount laminated PayPal standee beside card readers for shoppers who prefer paying from their PayPal balance.',
+        },
+        {
+          title: 'Artist Tip Jars & Live Busking Signs',
+          description:
+            'Let street musicians, tour guides, and salon stylists accept cashless tips effortlessly from tourists carrying international cards.',
+        },
+        {
+          title: 'Nonprofit Fundraisers & Club Dues',
+          description:
+            'Print crisp flyer codes preset to a suggested donation tier so supporters contribute right from event tables.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Verify Your PayPal.Me Link First',
+          description:
+            'Confirm your handle is active in your PayPal account settings and displays your preferred business name before printing counter signs.',
+        },
+        {
+          title: 'Leave Amount Blank for Flexible Sales',
+          description:
+            'Omit the fixed amount for general checkout counters and tip jars so buyers can enter any custom total comfortably.',
+        },
+        {
+          title: 'Use High Contrast for Booth Lighting',
+          description:
+            'Deep navy or pure black modules on white cardstock guarantee swift camera reads at outdoor pop-up stalls and night markets.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Entering your account login email instead of your actual PayPal.Me handle or PayPal checkout link.',
+        'Selecting the wrong three-letter currency code for international invoices with fixed preset totals.',
+        'Forgetting to test the printed PayPal QR code once with a real phone camera before packing for a weekend market.',
+        'Adding oversized center logos that crowd quiet margins without keeping Error Correction set to Q or H.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Does QRBloom take any fee from PayPal QR payments?',
+        a: 'No. Your QR code links directly to your official PayPal.Me or PayPal checkout URL with zero extra commissions from QRBloom.',
+      },
+      {
+        q: 'Can I pre-fill a specific amount and currency?',
+        a: 'Yes. Enter any decimal amount and pick USD, EUR, GBP, CAD, or AUD—QRBloom builds the exact PayPal.Me/handle/amountCurrency URL.',
+      },
+      {
+        q: 'Can buyers pay without typing my username?',
+        a: 'Yes. Scanning opens your PayPal.Me profile directly so payers just confirm the total and tap Pay.',
+      },
+      {
+        q: 'Are PayPal QR codes from QRBloom permanent?',
+        a: 'Yes. Static PayPal.Me links live inside the QR pattern forever as long as your PayPal.Me handle stays active.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/upi-qr-code-generator', label: 'India UPI Payment QR Studio' },
+      { to: '/crypto-wallet-qr-code-generator', label: 'Crypto Wallet QR Builder' },
+      { to: '/url-qr-code-generator', label: 'Checkout Link URL QR' },
+      { to: '/vcard-qr-code-generator', label: 'Freelancer vCard QR Maker' },
+    ],
+    templatesCta: {
+      heading: 'Style Clean Checkout & Tip Standees',
+      description:
+        'Load navy-and-white payment frames, rounded modules, and crisp borders in one click.',
+      buttonLabel: 'Explore Payment QR Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'static-vs-dynamic-qr-codes',
+      label: 'Read Guide: Static vs Dynamic Payment QR Codes',
+    },
+  },
+
+  {
+    path: '/crypto-wallet-qr-code-generator',
+    qrType: 'crypto',
+    badge: 'BTC · ETH · SOL · LTC · USDT',
+    shortLabel: 'Crypto Wallet QR Code Generator',
+    h1: 'Crypto Wallet QR Code Generator',
+    seoTitle: 'Free Crypto Wallet QR Code Generator (BTC/ETH) | QRBloom',
+    metaDescription:
+      'Create a free crypto wallet QR code for Bitcoin, Ethereum, Solana, Litecoin, or USDT addresses directly in your browser with zero tracking.',
+    subtitle:
+      'A crypto wallet QR code turns long hexadecimal or Base58 public receiving addresses for Bitcoin, Ethereum, Solana, Litecoin, and USDT into a scannable payment URI—preventing costly clipboard or typing mistakes.',
+    howTo: {
+      heading: 'How to Create a Crypto Wallet QR Code',
+      intro:
+        'Generate a clean, browser-private receiving QR code for desktop payouts, retail counters, or hardware wallet backups in four steps:',
+      steps: [
+        'Choose your Cryptocurrency Network (Bitcoin, Ethereum, Solana, Litecoin, or USDT ERC-20) from the selector above.',
+        'Paste your exact public receiving Wallet Address and optionally specify a transfer Amount if requesting an exact payment.',
+        'Open Customize Design to keep crisp square or rounded high-contrast modules so mobile wallet apps read long addresses effortlessly.',
+        'Confirm the encoded URI text matches your public address character-for-character, verify the auto-scan test, and export PNG, SVG, or PDF.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a Crypto Wallet QR Code',
+      intro:
+        'Scanning a verified receiving QR code is vastly safer and faster than manually reading or texting 40-character wallet strings:',
+      examples: [
+        {
+          title: 'Tech-Friendly Retail & Cafe Counters',
+          description:
+            'Place an acrylic receiving card beside the point of sale so customers scan straight from mobile Bitcoin or Lightning-ready wallets.',
+        },
+        {
+          title: 'Creator Tip Jars & Open-Source Repos',
+          description:
+            'Share crisp PNG receiving badges on livestream overlays, README pages, or hardware projects for quick peer-to-peer tips.',
+        },
+        {
+          title: 'Invoices & Cross-Border Freelance Payouts',
+          description:
+            'Attach an Ethereum, Solana, or USDT address QR to digital invoices so clients scan directly from hardware wallet companion apps.',
+        },
+        {
+          title: 'Cold-Storage Public Deposit Cards',
+          description:
+            'Print your public deposit address (never your private seed phrase) onto laminated wallet cards for clean recurring deposits.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Verify First and Last Six Characters',
+          description:
+            'Always cross-check the decoded output inside the Encoded Data bar and inside your wallet scan preview before sending funds.',
+        },
+        {
+          title: 'State the Exact Network on the Frame',
+          description:
+            'Label frames clearly (for example "Send BTC Only" or "USDT ERC-20") so senders never transfer tokens on an incompatible chain.',
+        },
+        {
+          title: 'Stick to Crisp High-Contrast Modules',
+          description:
+            'Wallet addresses hold dense character strings; classic black-on-white square or slightly rounded dots decode fastest across wallet cameras.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Accidentally encoding a private key or mnemonic seed phrase instead of your public receiving wallet address.',
+        'Mixing incompatible chains such as sending BEP-20 or TRC-20 USDT to an ERC-20 Ethereum address without labeling the network.',
+        'Shrinking long crypto addresses below 2.5 cm wide or adding heavy decorative star dots that obscure dense character modules.',
+        'Printing a QR code without scanning and verifying the decoded address inside your own wallet app first.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Is my public wallet address stored by QRBloom?',
+        a: 'Never. All crypto URI formatting and QR rendering execute strictly inside your browser with zero server logging or analytics of your address.',
+      },
+      {
+        q: 'Which coins and networks are supported?',
+        a: 'QRBloom formats BIP-21 / EIP-681 style URIs for Bitcoin (BTC), Ethereum (ETH), Solana (SOL), Litecoin (LTC), and USDT (ERC-20).',
+      },
+      {
+        q: 'Should I put an amount in a general donation crypto QR?',
+        a: 'Leave Amount blank for flexible donations and counter tips; fill in Amount only for fixed-price invoices.',
+      },
+      {
+        q: 'Which dot style scans most reliably for long addresses?',
+        a: 'Solid black Square or subtle Rounded dots on a clean white background give wallet cameras the fastest possible read.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/paypal-qr-code-generator', label: 'PayPal Checkout QR Studio' },
+      { to: '/upi-qr-code-generator', label: 'UPI Payment QR Builder' },
+      { to: '/text-qr-code-generator', label: 'Plain Text Checksum QR' },
+      { to: '/url-qr-code-generator', label: 'Storefront URL QR Maker' },
+    ],
+    templatesCta: {
+      heading: 'Print Crisp Payment & Wallet Cards',
+      description:
+        'Start from clean monochrome or gold-on-charcoal presets built for instant wallet scans.',
+      buttonLabel: 'Explore Wallet QR Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'qr-code-size-and-contrast-guide',
+      label: 'Read Guide: Sizing High-Density QR Codes Safely',
+    },
+  },
+
+  {
+    path: '/event-qr-code-generator',
+    qrType: 'event',
+    badge: 'iCalendar VEVENT · Apple & Google Calendar',
+    shortLabel: 'Event QR Code Generator',
+    h1: 'Calendar Event QR Code Generator',
+    seoTitle: 'Free Calendar Event QR Code Generator (iCal) | QRBloom',
+    metaDescription:
+      'Build a free calendar event QR code with date, start time, venue, and notes so guests save invitations to iPhone or Google Calendar in one scan.',
+    subtitle:
+      'A calendar event QR code embeds a complete iCalendar VEVENT schedule—title, date, start and end times, venue address, and description—so guests add weddings, classes, and meetups straight to their phone calendar in one scan.',
+    howTo: {
+      heading: 'How to Create a Calendar Event QR Code',
+      intro:
+        'Turn printed save-the-date cards, workshop flyers, and conference badges into one-tap calendar reminders in four quick browser steps:',
+      steps: [
+        'Enter your Event Title along with the event Date, Start Time, and End Time inside the calendar form above.',
+        'Add the physical street Venue or virtual meeting link under Location, plus short agenda or dress-code notes in Description.',
+        'Customize dot colors, elegant rounded or classy frames, and an inviting frame label such as "Save the Date" or "Add to Calendar".',
+        'Verify the Live Auto-Scan Check reads "Scan test passed", scan with iOS and Android to inspect the calendar popup, and export SVG, PNG, or PDF.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a Calendar Event QR Code',
+      intro:
+        'One-scan VEVENT QR codes turn casual poster glances into scheduled smartphone calendar reminders before guests forget the date:',
+      examples: [
+        {
+          title: 'Weddings & Save-the-Date Cards',
+          description:
+            'Print a subtle gold or navy VEVENT QR on invitation inserts so guests save the ceremony date, start time, and venue address cleanly.',
+        },
+        {
+          title: 'Community Flyers & Live Concerts',
+          description:
+            'Let passersby scan street posters for art openings, farmers markets, or live shows and save reminders instantly.',
+        },
+        {
+          title: 'School Parent Nights & Clinics',
+          description:
+            'Include event QR codes on school newsletters and appointment reminder cards so busy families never miss start times.',
+        },
+        {
+          title: 'Workshops, Trade Shows & Conferences',
+          description:
+            'Place calendar QR codes beside keynote listings in printed conference booklets so attendees lock favorite sessions into their schedules.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Keep Descriptions Brief on Small Cards',
+          description:
+            'Short event summaries keep the VEVENT QR grid uncluttered so smartphone cameras focus rapidly on compact invitation inserts.',
+        },
+        {
+          title: 'Include Full Venue Street Names',
+          description:
+            'Putting a complete street address in Location lets guests tap straight from their saved calendar event into turn-by-turn maps.',
+        },
+        {
+          title: 'Export Vector SVG for Formal Stationery',
+          description:
+            'Print designers working on wedding stationery or heavy matte programs should export SVG so curves and corners stay razor sharp.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Confusing AM and PM start or end times when entering 24-hour clock fields before sending invitations to press.',
+        'Stuffing multi-paragraph RSVP policies into Description, producing dense dot grids that struggle on textured invitation paper.',
+        'Printing light pastel ink on cream cardstock without keeping high contrast between modules and background.',
+        'Forgetting to test the VEVENT popup on both Apple Calendar and Google Calendar before printing full invitation batches.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Do Apple Calendar and Google Calendar support VEVENT QR codes?',
+        a: 'Yes. Modern iPhone and Android cameras recognize standard BEGIN:VCALENDAR / VEVENT QR strings and prompt to save the event directly.',
+      },
+      {
+        q: 'Does a calendar event QR code require internet access to scan?',
+        a: 'No. Because title, date, times, and location live inside the static QR matrix, guests can save events completely offline.',
+      },
+      {
+        q: 'Can I include a Zoom or Google Meet URL in the Location field?',
+        a: 'Yes. Pasting a video meeting link in Location lets attendees open the call directly from their saved calendar reminder.',
+      },
+      {
+        q: 'What if the event time changes after printing?',
+        a: 'Static VEVENT codes cannot update remotely. If schedules are tentative, pair a URL QR linking to a live event page instead.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/location-qr-code-generator', label: 'Venue Map Location QR' },
+      { to: '/zoom-meeting-qr-code-generator', label: 'Zoom & Meet Join QR' },
+      { to: '/vcard-qr-code-generator', label: 'Host Contact vCard QR' },
+      { to: '/url-qr-code-generator', label: 'RSVP Form URL QR Tool' },
+    ],
+    templatesCta: {
+      heading: 'Explore Wedding & Event QR Templates',
+      description:
+        'Start from gold, floral-inspired rounded corners, and crisp Save the Date frames.',
+      buttonLabel: 'Browse Event QR Design Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'print-ready-qr-codes-svg-vs-png',
+      label: 'Read Guide: Best Print Formats for Event Flyers',
+    },
+  },
+
+  {
+    path: '/social-media-qr-code-generator',
+    qrType: 'instagram',
+    badge: '7 Social Platforms · Center Icons Included',
+    shortLabel: 'Social Media QR Code Generator',
+    h1: 'Social Media QR Code Generator',
+    seoTitle: 'Free Social Media QR Code Generator (7 Apps) | QRBloom',
+    metaDescription:
+      'Create a free social media QR code for Instagram, YouTube, TikTok, Facebook, X, LinkedIn, or Snapchat with matching icons and crisp print exports.',
+    subtitle:
+      'Our social media QR code generator brings seven major social channels—Instagram, YouTube, Facebook, TikTok, X (Twitter), LinkedIn, and Snapchat—into one focused workspace with matching vector center icons and crisp SVG, PNG, and PDF downloads.',
+    howTo: {
+      heading: 'How to Create a Social Media QR Code',
+      intro:
+        'Turn storefronts, merch hangtags, business cards, and livestream screens into direct profile follows across seven platforms in four steps:',
+      steps: [
+        'Choose your channel tab above—Instagram, YouTube, Facebook, TikTok, X (Twitter), LinkedIn, or Snapchat—to tailor the profile URL formatter.',
+        'Type your @handle or paste a full profile, video, page, or add-friend link; keep the center platform icon checked for instant visual trust.',
+        'Open Customize Design below to match your creator palette using rounded dots, gradient presets, and a "Follow us" label frame.',
+        'Check that the Live Auto-Scan Check reads "Scan test passed", test on your phone camera, and export crisp PNG, SVG, or printable A4 PDF.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a Social Media QR Code',
+      intro:
+        'Printing a direct handle QR code lets happy shoppers, viewers, and event guests follow you immediately without searching handles:',
+      examples: [
+        {
+          title: 'TikTok & Instagram Retail Packaging',
+          description:
+            'Add a compact "Follow & Tag Us" QR inside unboxing boxes or apparel hangtags to spark user-generated reviews and social shares.',
+        },
+        {
+          title: 'LinkedIn Badges for Conferences & CVs',
+          description:
+            'Print a crisp LinkedIn QR on printed resumes, conference lanyards, and speaker slides so recruiters connect in one tap.',
+        },
+        {
+          title: 'Facebook & Snapchat Local Flyers',
+          description:
+            'Direct community event attendees and local boutique shoppers straight to your Facebook page updates or Snapchat handle.',
+        },
+        {
+          title: 'X (Twitter) & YouTube Creator Streams',
+          description:
+            'Drop high-contrast channel codes onto podcast backdrops, merch booths, and printed program sheets for instant follows.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Best Results',
+      items: [
+        {
+          title: 'Print Your Handle Text Under the QR',
+          description:
+            'Showing your readable @username beside the frame reassures wary scanners and helps distant passersby look you up manually.',
+        },
+        {
+          title: 'Keep Center Icons Paired With Level H',
+          description:
+            'Whenever placing a social app emblem in the center, QRBloom sets Error Correction to H so covered middle modules recover cleanly.',
+        },
+        {
+          title: 'Avoid Pastel Foreground Gradients',
+          description:
+            'Brand gradients look sharp when anchored with dark charcoal, deep navy, or rich berry hues on pure white backgrounds.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Entering your public display nickname with spaces instead of the actual profile @slug used in your account URL.',
+        'Generating a single tiny sticker without testing whether the platform app opens cleanly on both iOS and Android cameras.',
+        'Changing your social @username later without updating printed packaging, table tents, or business cards.',
+        'Crowding multiple social QR badges right next to each other without white quiet margins between them.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Which platforms are included in the Social Media QR workspace?',
+        a: 'You can build dedicated QR codes for Instagram, YouTube, Facebook, TikTok, X (Twitter), LinkedIn, and Snapchat—each with an optional center icon.',
+      },
+      {
+        q: 'Can I paste a specific TikTok video, LinkedIn post, or X thread URL?',
+        a: 'Yes. Paste any full https:// URL for a specific post, reel, or video instead of a handle and QRBloom encodes it verbatim.',
+      },
+      {
+        q: 'Do you also have standalone Instagram and YouTube pages?',
+        a: 'Yes. Visit our dedicated Instagram QR and YouTube QR workspaces anytime for focused channel tools and tailored tutorials.',
+      },
+      {
+        q: 'Are social media QR codes permanent and free?',
+        a: 'Yes. Every code encodes your direct social profile URL statically in your browser with zero redirects or scan limits.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/instagram-qr-code-generator', label: 'Dedicated Instagram QR Tool' },
+      { to: '/youtube-qr-code-generator', label: 'Dedicated YouTube QR Tool' },
+      { to: '/whatsapp-qr-code-generator', label: 'WhatsApp Chat QR Studio' },
+      { to: '/vcard-qr-code-generator', label: 'Digital vCard QR Builder' },
+    ],
+    templatesCta: {
+      heading: 'Try Vibrant Social QR Templates',
+      description:
+        'Load ready-made creator gradients, platform stickers, and Follow Us frames in one click.',
+      buttonLabel: 'Explore Social QR Design Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'qr-code-for-social-media-profiles',
+      label: 'Read Guide: Social Media Profile QR Best Practices',
+    },
+  },
 ];
+

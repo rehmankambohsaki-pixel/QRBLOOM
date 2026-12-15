@@ -111,6 +111,36 @@ export function HtmlSitemapPage() {
                 </Link>
               </li>
               <li>
+                <Link to="/telegram-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Telegram Channel &amp; Chat QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/zoom-meeting-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Zoom, Google Meet &amp; Teams QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/paypal-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  PayPal.Me Checkout QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/crypto-wallet-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Bitcoin &amp; Crypto Wallet QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/event-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Calendar Event &amp; iCalendar QR Generator
+                </Link>
+              </li>
+              <li>
+                <Link to="/social-media-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Multi-Platform Social Media QR Generator
+                </Link>
+              </li>
+              <li>
                 <Link to="/templates" onClick={scrollTop} className="hover:underline">
                   Pre-Designed QR Style Templates
                 </Link>

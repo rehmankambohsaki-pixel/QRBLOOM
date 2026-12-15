@@ -19,6 +19,7 @@ import {
 } from './types/qr';
 import { INITIAL_QR_INPUTS } from './utils/qrPayload';
 import { DEFAULT_QR_STYLE } from './utils/qrRenderer';
+import { getDedicatedUrlForQRType } from './utils/qrRoutes';
 import { getSeoForRoute, normalizeRoutePath } from './utils/seo';
 import { trackGa4PageView } from './utils/ga4';
 import { isRtlLanguage, TRANSLATIONS } from './utils/i18n';
@@ -100,6 +101,8 @@ const QrCodeTypesPage = lazy(() =>
     default: m.QrCodeTypesPage,
   }))
 );
+
+const HOME_CORE_TYPES: ReadonlySet<QRType> = new Set<QRType>(['url', 'text', 'wifi']);
 
 const VALID_QR_TYPES: ReadonlySet<string> = new Set<QRType>([
   'url',
@@ -198,22 +201,34 @@ export default function App() {
   );
   const [activeType, setActiveType] = useState<QRType>(() => {
     const typeParam = new URLSearchParams(window.location.search).get('type');
-    return typeParam && VALID_QR_TYPES.has(typeParam) ? (typeParam as QRType) : 'url';
+    return typeParam && HOME_CORE_TYPES.has(typeParam as QRType)
+      ? (typeParam as QRType)
+      : 'url';
   });
   const [inputs, setInputs] = useState<QRInputState>(INITIAL_QR_INPUTS);
   const [style, setStyle] = useState<QRStyleConfig>(DEFAULT_QR_STYLE);
   const [history, setHistory] = useState<QRHistoryItem[]>(() => loadQRHistory());
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
 
-  // Sync /?type=<qrType> when arriving from hub or menu links
+  // Redirect legacy /?type=<other> URLs to their dedicated page; keep Home on URL/Text/WiFi
   useEffect(() => {
     if (route === '/') {
       const typeParam = new URLSearchParams(location.search).get('type');
-      if (typeParam && VALID_QR_TYPES.has(typeParam) && typeParam !== activeType) {
-        setActiveType(typeParam as QRType);
+      if (typeParam && VALID_QR_TYPES.has(typeParam)) {
+        if (HOME_CORE_TYPES.has(typeParam as QRType)) {
+          if (activeType !== typeParam) {
+            setActiveType(typeParam as QRType);
+          }
+        } else {
+          routerNavigate(getDedicatedUrlForQRType(typeParam as QRType), {
+            replace: true,
+          });
+        }
+      } else if (!HOME_CORE_TYPES.has(activeType)) {
+        setActiveType('url');
       }
     }
-  }, [route, location.search, activeType]);
+  }, [route, location.search, activeType, routerNavigate]);
 
   const [localMenuDoc, setLocalMenuDoc] = useState<{
     fileName: string;
@@ -347,9 +362,15 @@ export default function App() {
     if (item.type === 'url') {
       setActiveType('url');
       setInputs((prev) => ({ ...prev, url: item.payload }));
+      if (route !== '/' && route !== '/url-qr-code-generator') {
+        routerNavigate('/url-qr-code-generator');
+      }
     } else {
       setActiveType('text');
       setInputs((prev) => ({ ...prev, text: item.payload }));
+      if (route !== '/' && route !== '/text-qr-code-generator') {
+        routerNavigate('/text-qr-code-generator');
+      }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -371,7 +392,11 @@ export default function App() {
     setActiveType(template.qrType);
     setInputs((prev) => ({ ...prev, ...template.inputPatch }));
     setStyle(template.style);
-    navigate('/');
+    if (HOME_CORE_TYPES.has(template.qrType)) {
+      navigate('/');
+    } else {
+      routerNavigate(getDedicatedUrlForQRType(template.qrType));
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -389,7 +414,11 @@ export default function App() {
 
   const handleStartFromBlog = (type: QRType) => {
     setActiveType(type);
-    navigate('/');
+    if (HOME_CORE_TYPES.has(type)) {
+      navigate('/');
+    } else {
+      routerNavigate(getDedicatedUrlForQRType(type));
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

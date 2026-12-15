@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -18,6 +18,8 @@ import {
   RoutePath,
 } from '../types/qr';
 import { TranslationDict } from '../utils/i18n';
+import { SOCIAL_PLATFORM_IDS } from '../utils/qrRoutes';
+import { DedicatedFormLoader } from './forms/DedicatedFormLoader';
 import { QRGeneratorHome } from './QRGeneratorHome';
 
 interface LandingGeneratorPageProps {
@@ -66,13 +68,27 @@ export function LandingGeneratorPage({
   enableTools = true,
   t,
 }: LandingGeneratorPageProps) {
+  const [searchParams] = useSearchParams();
+  const platformParam = searchParams.get('platform');
+
   useEffect(() => {
+    if (config.path === '/social-media-qr-code-generator') {
+      const nextPlatform =
+        platformParam && SOCIAL_PLATFORM_IDS.has(platformParam)
+          ? (platformParam as QRType)
+          : config.qrType;
+      if (activeType !== nextPlatform) {
+        onTypeChange(nextPlatform);
+      }
+      return;
+    }
+
     if (activeType !== config.qrType) {
       onTypeChange(config.qrType);
     }
-    // Only sync automatically when entering a specialized landing route
+    // Sync active QR type when entering a dedicated generator route or changing ?platform=
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.path]);
+  }, [config.path, platformParam]);
 
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -134,6 +150,16 @@ export function LandingGeneratorPage({
         adsenseEnabled={adsenseEnabled}
         enableTemplates={enableTemplates}
         enableTools={enableTools}
+        renderDedicatedForm={(onApplyPlatformIcon) => (
+          <DedicatedFormLoader
+            routePath={config.path}
+            activeType={activeType}
+            onTypeChange={onTypeChange}
+            inputs={inputs}
+            onChange={onInputsChange}
+            onApplyPlatformIcon={onApplyPlatformIcon}
+          />
+        )}
         t={t}
       />
 

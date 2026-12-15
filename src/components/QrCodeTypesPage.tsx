@@ -21,6 +21,7 @@ import {
   Phone,
   QrCode,
   Send,
+  Share2,
   Smartphone,
   Star,
   Twitter,
@@ -31,7 +32,7 @@ import {
 import { QRType } from '../types/qr';
 
 interface TypeCardItem {
-  id: QRType;
+  id: string;
   name: string;
   description: string;
   to: string;
@@ -176,15 +177,12 @@ const DEDICATED_TYPE_CARDS: TypeCardItem[] = [
     icon: FileUp,
     accentClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
   },
-];
-
-const ADDITIONAL_STUDIO_CARDS: TypeCardItem[] = [
   {
     id: 'telegram',
     name: 'Telegram Channel & Chat QR',
-    description: 'Link flyers and cards to your public Telegram handle, group, or invite link.',
-    to: '/?type=telegram',
-    actionLabel: 'Launch Telegram QR in Studio',
+    description: 'Link flyers and community cards to your public Telegram handle, group, or invite link.',
+    to: '/telegram-qr-code-generator',
+    actionLabel: 'Open Telegram QR Guide & Tool',
     icon: Send,
     accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
   },
@@ -192,8 +190,8 @@ const ADDITIONAL_STUDIO_CARDS: TypeCardItem[] = [
     id: 'meeting',
     name: 'Zoom, Meet & Teams Video QR',
     description: 'Let attendees scan room posters or calendar handouts to launch virtual meetings quickly.',
-    to: '/?type=meeting',
-    actionLabel: 'Launch Meeting QR in Studio',
+    to: '/zoom-meeting-qr-code-generator',
+    actionLabel: 'Open Zoom & Meet QR Guide & Tool',
     icon: Video,
     accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
   },
@@ -201,8 +199,8 @@ const ADDITIONAL_STUDIO_CARDS: TypeCardItem[] = [
     id: 'paypal',
     name: 'PayPal Checkout QR',
     description: 'Create PayPal.Me payment links with preset currency and fixed checkout amount.',
-    to: '/?type=paypal',
-    actionLabel: 'Launch PayPal QR in Studio',
+    to: '/paypal-qr-code-generator',
+    actionLabel: 'Open PayPal QR Guide & Tool',
     icon: CreditCard,
     accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
   },
@@ -210,8 +208,8 @@ const ADDITIONAL_STUDIO_CARDS: TypeCardItem[] = [
     id: 'crypto',
     name: 'Bitcoin & Crypto Wallet QR',
     description: 'Encode Bitcoin, Ethereum, Solana, or USDT wallet addresses with optional transfer amount.',
-    to: '/?type=crypto',
-    actionLabel: 'Launch Crypto QR in Studio',
+    to: '/crypto-wallet-qr-code-generator',
+    actionLabel: 'Open Crypto QR Guide & Tool',
     icon: Coins,
     accentClass: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
   },
@@ -219,53 +217,65 @@ const ADDITIONAL_STUDIO_CARDS: TypeCardItem[] = [
     id: 'event',
     name: 'Calendar Event (iCalendar) QR',
     description: 'Encode event title, date, start/end times, and venue so guests save schedules in one scan.',
-    to: '/?type=event',
-    actionLabel: 'Launch Event QR in Studio',
+    to: '/event-qr-code-generator',
+    actionLabel: 'Open Event QR Guide & Tool',
     icon: Calendar,
     accentClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
   },
   {
-    id: 'facebook',
+    id: 'socialmedia',
+    name: 'Social Media Channels Studio',
+    description: 'Switch between Instagram, YouTube, Facebook, TikTok, X, LinkedIn, and Snapchat in one workspace.',
+    to: '/social-media-qr-code-generator',
+    actionLabel: 'Open Social Media QR Guide & Tool',
+    icon: Share2,
+    accentClass: 'bg-pink-50 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400',
+  },
+];
+
+const SOCIAL_CHANNEL_SHORTCUTS: TypeCardItem[] = [
+  {
+    id: 'facebook' as QRType,
     name: 'Facebook Page QR',
     description: 'Connect offline menus and signage straight to your Facebook page with a center emblem.',
-    to: '/?type=facebook',
-    actionLabel: 'Launch Facebook QR in Studio',
+    to: '/social-media-qr-code-generator?platform=facebook',
+    actionLabel: 'Open Facebook in Social Studio',
     icon: Facebook,
     accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
   },
   {
-    id: 'tiktok',
+    id: 'tiktok' as QRType,
     name: 'TikTok Profile QR',
     description: 'Send shoppers and event visitors straight to your short-form video handle in one scan.',
-    to: '/?type=tiktok',
-    actionLabel: 'Launch TikTok QR in Studio',
+    to: '/social-media-qr-code-generator?platform=tiktok',
+    actionLabel: 'Open TikTok in Social Studio',
     icon: Music2,
     accentClass: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
   },
   {
-    id: 'twitter',
+    id: 'twitter' as QRType,
     name: 'X (Twitter) Profile QR',
     description: 'Turn speaker slides and badges into one-scan X account follows.',
-    to: '/?type=twitter',
-    actionLabel: 'Launch X Profile QR in Studio',
+    to: '/social-media-qr-code-generator?platform=twitter',
+    actionLabel: 'Open X Profile in Social Studio',
     icon: Twitter,
     accentClass: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
   },
   {
-    id: 'linkedin',
+    id: 'linkedin' as QRType,
     name: 'LinkedIn Profile QR',
     description: 'Upgrade resumes, name badges, and conference booths with a scannable LinkedIn link.',
-    to: '/?type=linkedin',
-    actionLabel: 'Launch LinkedIn QR in Studio',
+    to: '/social-media-qr-code-generator?platform=linkedin',
+    actionLabel: 'Open LinkedIn in Social Studio',
     icon: Linkedin,
     accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
   },
   {
-    id: 'snapchat',
+    id: 'snapchat' as QRType,
     name: 'Snapchat Username QR',
     description: 'Share your Snapchat add-friend profile URL inside a custom printable QR frame.',
-    to: '/?type=snapchat',
-    actionLabel: 'Launch Snapchat QR in Studio',
+    to: '/social-media-qr-code-generator?platform=snapchat',
+    actionLabel: 'Open Snapchat in Social Studio',
     icon: Ghost,
     accentClass: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
   },
@@ -286,18 +296,18 @@ export function QrCodeTypesPage() {
             All QR Code Types &amp; Generators
           </h1>
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-            Explore every QR format supported in QRBloom—from dedicated step-by-step generator workspaces to social channels, payment links, and calendar invites. Every code is built statically inside your browser for free with zero expiration or login.
+            Explore every QR format supported in QRBloom—each with its own focused workspace, step-by-step setup guide, print tips, and FAQs. Every code is built statically inside your browser with zero expiration or login.
           </p>
         </div>
 
-        {/* Dedicated Generator Pages (15) */}
+        {/* Dedicated Generator Pages (21) */}
         <section className="space-y-5">
           <div className="space-y-1">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               Dedicated QR Generators &amp; Full Guides
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Each workspace below opens ready for that data format along with best-practice tips, common mistakes, and FAQs.
+              Each workspace below opens ready for that exact data format along with best-practice tips, common mistakes, and FAQs.
             </p>
           </div>
 
@@ -336,19 +346,19 @@ export function QrCodeTypesPage() {
           </div>
         </section>
 
-        {/* Additional Formats in Main Studio (10) */}
+        {/* Additional Social Platform Shortcuts (5) */}
         <section className="space-y-5">
           <div className="space-y-1">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Additional Formats in QRBloom Studio
+              Additional Channels in Social Media Studio
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Jump directly into the main QR studio pre-selected for messaging apps, meetings, payments, or social channels.
+              Open our dedicated Social Media QR studio pre-selected for Facebook, TikTok, X, LinkedIn, or Snapchat.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {ADDITIONAL_STUDIO_CARDS.map((card) => {
+            {SOCIAL_CHANNEL_SHORTCUTS.map((card) => {
               const Icon = card.icon;
               return (
                 <div

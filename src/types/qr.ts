@@ -30,7 +30,13 @@ export type RoutePath =
   | '/instagram-qr-code-generator'
   | '/youtube-qr-code-generator'
   | '/app-store-qr-code-generator'
-  | '/pdf-menu-qr-code-generator';
+  | '/pdf-menu-qr-code-generator'
+  | '/telegram-qr-code-generator'
+  | '/zoom-meeting-qr-code-generator'
+  | '/paypal-qr-code-generator'
+  | '/crypto-wallet-qr-code-generator'
+  | '/event-qr-code-generator'
+  | '/social-media-qr-code-generator';
 
 export type QRType =
   | 'url'

@@ -26,6 +26,12 @@ export const FALLBACK_NAV_LINKS = [
   { href: '/youtube-qr-code-generator', label: 'Page: YouTube Video QR Maker' },
   { href: '/app-store-qr-code-generator', label: 'Page: App Store QR Maker' },
   { href: '/pdf-menu-qr-code-generator', label: 'Page: PDF & Menu QR Maker' },
+  { href: '/telegram-qr-code-generator', label: 'Page: Telegram QR Maker' },
+  { href: '/zoom-meeting-qr-code-generator', label: 'Page: Zoom & Meet QR Maker' },
+  { href: '/paypal-qr-code-generator', label: 'Page: PayPal Checkout QR Maker' },
+  { href: '/crypto-wallet-qr-code-generator', label: 'Page: Crypto Wallet QR Maker' },
+  { href: '/event-qr-code-generator', label: 'Page: Calendar Event QR Maker' },
+  { href: '/social-media-qr-code-generator', label: 'Page: Social Media Channels Maker' },
   { href: '/templates', label: 'Gallery: QR Code Templates' },
   { href: '/tools', label: 'Suite: QR Scanner, Bulk & Barcode' },
   { href: '/utm-link-builder', label: 'Utility: UTM Link Builder' },
@@ -52,7 +58,7 @@ export const HOME_SEO_GUIDE_HTML = `
             3 Simple Steps to Create a Custom QR Code
           </h2>
           <p>
-            Step 1: Choose your data format in our Free QR Code Generator above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+            Step 1: Choose URL, Text, or WiFi above—or open More QR types for WhatsApp, UPI, vCard, SMS, phone call, email, location, Google Maps review, Zoom or Google Meet, PayPal, social channels, or cryptocurrency wallets—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
           </p>
 
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
@@ -239,56 +245,6 @@ export const CORE_SEO_PAGES = {
     intro:
       'Explore every QR format supported in QRBloom—from dedicated step-by-step generator workspaces to social channels, payment links, and calendar invites. Every code is built statically inside your browser for free with zero expiration or login.',
   },
-  '/wifi-qr-code-generator': {
-    path: '/wifi-qr-code-generator',
-    title: 'Free WiFi QR Code Generator – Scan to Connect | QRBloom',
-    description:
-      'Create a free WiFi QR code so guests connect to WPA, WPA2, or WPA3 networks in one scan without typing passwords. Download PNG, SVG, or PDF.',
-    ogType: 'website',
-    h1: 'WiFi QR Code Generator',
-    intro:
-      'Create a scannable WiFi QR code so guests, café visitors, and clients join your wireless network in one camera scan without typing long passwords. QRBloom encodes your WPA, WPA2, WPA3, or WEP credentials locally in your browser for complete privacy and instant PNG, SVG, or PDF export.',
-  },
-  '/whatsapp-qr-code-generator': {
-    path: '/whatsapp-qr-code-generator',
-    title: 'Free WhatsApp QR Code Generator with Message | QRBloom',
-    description:
-      'Generate a free WhatsApp QR code with your phone number and a custom pre-filled message so customers start chatting in one scan.',
-    ogType: 'website',
-    h1: 'WhatsApp QR Code Generator',
-    intro:
-      'Turn storefront signs, flyers, business cards, and product packaging into instant WhatsApp conversations with a custom pre-filled welcome message. Enter your phone number with country code, style your QR code with a WhatsApp logo and frame, and export free without login.',
-  },
-  '/upi-qr-code-generator': {
-    path: '/upi-qr-code-generator',
-    title: 'Free UPI QR Code Generator for Instant Pay | QRBloom',
-    description:
-      'Create a custom UPI payment QR code for GPay, PhonePe, Paytm, and BHIM with payee name, amount, and note. Free PNG, SVG, and PDF exports.',
-    ogType: 'website',
-    h1: 'UPI QR Code Generator',
-    intro:
-      'Generate custom branded UPI payment QR codes compatible with Google Pay, PhonePe, Paytm, BHIM, and all Indian banking apps—with optional fixed amount and note. Export high-DPI PNGs, vector SVGs for counter standees, or print-ready A4 PDFs locally in your browser.',
-  },
-  '/vcard-qr-code-generator': {
-    path: '/vcard-qr-code-generator',
-    title: 'Free vCard QR Code Generator for Contacts | QRBloom',
-    description:
-      'Build a custom vCard QR code for business cards so contacts save your phone, email, company, and website in one tap. Export SVG, PNG, or PDF.',
-    ogType: 'website',
-    h1: 'vCard QR Code Generator',
-    intro:
-      'Create a digital business card QR code with your name, phone number, email, job title, company, and website so contacts save your details in one scan. Your static vCard payload works offline anywhere with no subscription fees or expiring profile links.',
-  },
-  '/url-qr-code-generator': {
-    path: '/url-qr-code-generator',
-    title: 'Free URL QR Code Generator for Any Link | QRBloom',
-    description:
-      'Turn any website link into a custom URL QR code with colors, logos, frames, and high-res PNG, SVG, or PDF downloads. Permanent static codes.',
-    ogType: 'website',
-    h1: 'URL QR Code Generator',
-    intro:
-      'Turn any website, landing page, menu, Google Form, or product link into a custom branded URL QR code that never expires and requires zero login. Style dots, finder eyes, gradients, and call-to-action frames with crisp vector SVG, PNG, and PDF downloads.',
-  },
   ...Object.fromEntries(
     NEW_QR_LANDING_DATA.map((item) => [
       item.path,
@@ -417,7 +373,7 @@ export const CORE_SEO_PAGES = {
     path: '/disclaimer',
     title: 'Disclaimer – Static QR Codes & Print Guidance | QRBloom',
     description:
-      'Read the QRBloom website disclaimer covering static QR immutability, user responsibility for URLs and UPI payments, test scanning before printing, and third-party links.',
+      'Read the QRBloom disclaimer on static QR immutability, user responsibility for URLs and UPI payments, print scan testing, and third-party links.',
     ogType: 'website',
     h1: 'Website Disclaimer',
     intro:
@@ -477,11 +433,6 @@ export const SEO_CONFIG = {
 export const PRERENDER_ROUTES = [
   '/',
   '/qr-code-types',
-  '/wifi-qr-code-generator',
-  '/whatsapp-qr-code-generator',
-  '/upi-qr-code-generator',
-  '/vcard-qr-code-generator',
-  '/url-qr-code-generator',
   ...NEW_QR_LANDING_DATA.map((d) => d.path),
   '/templates',
   '/tools',
@@ -693,11 +644,6 @@ export function buildJsonLdForSeoPath(pathname, page) {
   }
 
   if (
-    route === '/wifi-qr-code-generator' ||
-    route === '/whatsapp-qr-code-generator' ||
-    route === '/upi-qr-code-generator' ||
-    route === '/vcard-qr-code-generator' ||
-    route === '/url-qr-code-generator' ||
     route === '/tools' ||
     route === '/utm-link-builder' ||
     route === '/qr-code-size-calculator'

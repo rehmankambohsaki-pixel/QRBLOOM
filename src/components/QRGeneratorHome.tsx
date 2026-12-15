@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Download,
@@ -45,7 +45,7 @@ import {
   svgToDataUrl,
 } from '../utils/qrRenderer';
 import { TranslationDict } from '../utils/i18n';
-import { QRTypeInputs } from './QRTypeInputs';
+import { HomeCoreInputs } from './forms/HomeCoreInputs';
 import { QRCustomizationPanel } from './QRCustomizationPanel';
 import { AdBanner } from './AdBanner';
 
@@ -76,6 +76,7 @@ interface QRGeneratorHomeProps {
   enableTemplates?: boolean;
   enableTools?: boolean;
   embedded?: boolean;
+  renderDedicatedForm?: (onApplyPlatformIcon: (iconDataUrl: string | null) => void) => ReactNode;
   t: TranslationDict;
 }
 
@@ -139,6 +140,7 @@ export function QRGeneratorHome({
   enableTemplates = true,
   enableTools = true,
   embedded = false,
+  renderDedicatedForm,
   t,
 }: QRGeneratorHomeProps) {
   const normalizedStyle = useMemo(() => normalizeQRStyle(style), [style]);
@@ -514,13 +516,16 @@ export function QRGeneratorHome({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left Column: Inputs + Customization */}
             <div className="lg:col-span-7 space-y-6">
-              <QRTypeInputs
-                activeType={activeType}
-                onTypeChange={onTypeChange}
-                inputs={inputs}
-                onChange={onInputsChange}
-                onApplyPlatformIcon={handleApplyPlatformIcon}
-              />
+              {renderDedicatedForm ? (
+                renderDedicatedForm(handleApplyPlatformIcon)
+              ) : (
+                <HomeCoreInputs
+                  activeType={activeType}
+                  onTypeChange={onTypeChange}
+                  inputs={inputs}
+                  onChange={onInputsChange}
+                />
+              )}
 
               <QRCustomizationPanel
                 style={style}
@@ -1070,7 +1075,7 @@ export function QRGeneratorHome({
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 text-sm">
                 {[
                   { to: '/url-qr-code-generator', label: 'Website Link QR Guide' },
                   { to: '/text-qr-code-generator', label: 'Plain Text QR Guide' },
@@ -1087,6 +1092,12 @@ export function QRGeneratorHome({
                   { to: '/youtube-qr-code-generator', label: 'YouTube Video QR Guide' },
                   { to: '/app-store-qr-code-generator', label: 'App Store Download QR Guide' },
                   { to: '/pdf-menu-qr-code-generator', label: 'PDF & Menu QR Guide' },
+                  { to: '/telegram-qr-code-generator', label: 'Telegram Channel QR Guide' },
+                  { to: '/zoom-meeting-qr-code-generator', label: 'Zoom & Meet QR Guide' },
+                  { to: '/paypal-qr-code-generator', label: 'PayPal Checkout QR Guide' },
+                  { to: '/crypto-wallet-qr-code-generator', label: 'Crypto Wallet QR Guide' },
+                  { to: '/event-qr-code-generator', label: 'Calendar Event QR Guide' },
+                  { to: '/social-media-qr-code-generator', label: 'Social Media Channels Guide' },
                 ].map((item) => (
                   <Link
                     key={item.to}
@@ -1131,7 +1142,7 @@ export function QRGeneratorHome({
                 3 Simple Steps to Create a Custom QR Code
               </h2>
               <p>
-                Step 1: Choose your data format in our Free QR Code Generator above—such as a website URL, SMS message, phone call, email with subject and body, GPS geo location, Google Maps review link, Zoom or Google Meet invite, PayPal checkout, or cryptocurrency wallet—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+                Step 1: Choose URL, Text, or WiFi above—or open More QR types for WhatsApp, UPI, vCard, SMS, phone call, email, location, Google Maps review, Zoom or Google Meet, PayPal, social channels, or cryptocurrency wallets—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
               </p>
 
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
