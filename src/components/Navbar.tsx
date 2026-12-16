@@ -20,6 +20,7 @@ import {
   Instagram,
   Languages,
   Layers,
+  LayoutGrid,
   LayoutTemplate,
   Link as LinkIcon,
   Link2,
@@ -248,25 +249,21 @@ export function Navbar({
         items: [
           {
             label: 'QR Scanner',
-            to: '/tools?tab=scanner',
+            to: '/qr-code-scanner',
             icon: ScanLine,
-            match: (r, s) =>
-              r === '/tools' &&
-              (new URLSearchParams(s).get('tab') === 'scanner' ||
-                !new URLSearchParams(s).get('tab')),
+            match: (r) => r === '/qr-code-scanner',
           },
           {
             label: 'Bulk QR',
-            to: '/tools?tab=bulk',
+            to: '/bulk-qr-code-generator',
             icon: Layers,
-            match: (r, s) => r === '/tools' && new URLSearchParams(s).get('tab') === 'bulk',
+            match: (r) => r === '/bulk-qr-code-generator',
           },
           {
             label: 'Barcode',
-            to: '/tools?tab=barcode',
+            to: '/barcode-generator',
             icon: BarcodeIcon,
-            match: (r, s) =>
-              r === '/tools' && new URLSearchParams(s).get('tab') === 'barcode',
+            match: (r) => r === '/barcode-generator',
           },
           {
             label: 'UTM Link Builder',
@@ -279,6 +276,12 @@ export function Navbar({
             to: '/qr-code-size-calculator',
             icon: Ruler,
             match: (r) => r === '/qr-code-size-calculator',
+          },
+          {
+            label: 'Tools Hub',
+            to: '/tools',
+            icon: LayoutGrid,
+            match: (r) => r === '/tools',
           },
         ],
       });

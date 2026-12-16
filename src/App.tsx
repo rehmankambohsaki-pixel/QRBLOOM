@@ -48,6 +48,17 @@ const TemplatesPage = lazy(() =>
 const ToolsPage = lazy(() =>
   import('./components/ToolsPage').then((m) => ({ default: m.ToolsPage }))
 );
+const QrScannerPage = lazy(() =>
+  import('./components/QrScannerPage').then((m) => ({ default: m.QrScannerPage }))
+);
+const BulkQrPage = lazy(() =>
+  import('./components/BulkQrPage').then((m) => ({ default: m.BulkQrPage }))
+);
+const BarcodeGeneratorPage = lazy(() =>
+  import('./components/BarcodeGeneratorPage').then((m) => ({
+    default: m.BarcodeGeneratorPage,
+  }))
+);
 const BlogPage = lazy(() =>
   import('./components/BlogPage').then((m) => ({ default: m.BlogPage }))
 );
@@ -565,10 +576,34 @@ export default function App() {
                 path="/tools"
                 element={
                   <ToolsPage
+                    adsenseEnabled={siteSettings.adsenseEnabled}
+                    t={t.toolsPage}
+                  />
+                }
+              />
+              <Route
+                path="/qr-code-scanner"
+                element={
+                  <QrScannerPage
                     onSendToGenerator={handleSendScannedToGenerator}
                     adsenseEnabled={siteSettings.adsenseEnabled}
+                  />
+                }
+              />
+              <Route
+                path="/bulk-qr-code-generator"
+                element={
+                  <BulkQrPage
                     maxBulkItems={siteSettings.maxBulkItems}
-                    t={t.toolsPage}
+                    adsenseEnabled={siteSettings.adsenseEnabled}
+                  />
+                }
+              />
+              <Route
+                path="/barcode-generator"
+                element={
+                  <BarcodeGeneratorPage
+                    adsenseEnabled={siteSettings.adsenseEnabled}
                   />
                 }
               />

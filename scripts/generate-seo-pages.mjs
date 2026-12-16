@@ -11,6 +11,7 @@ import {
   getSeoPageForPath,
 } from '../src/seoData.js';
 import { NEW_QR_LANDING_DATA } from '../src/data/qrTypeLandingData.js';
+import { TOOL_PAGES_DATA } from '../src/data/toolPagesData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -355,7 +356,10 @@ function renderHtmlSitemapFallbackHtml() {
         <li><a href="/event-qr-code-generator" class="text-blue-700 underline">Calendar Event &amp; iCalendar QR Generator</a></li>
         <li><a href="/social-media-qr-code-generator" class="text-blue-700 underline">Multi-Platform Social Media QR Generator</a></li>
         <li><a href="/templates" class="text-blue-700 underline">Pre-Designed QR Style Templates</a></li>
-        <li><a href="/tools" class="text-blue-700 underline">QR Image Scanner, CSV Bulk &amp; Barcode Suite</a></li>
+        <li><a href="/tools" class="text-blue-700 underline">QR &amp; Barcode Utilities Directory Hub</a></li>
+        <li><a href="/qr-code-scanner" class="text-blue-700 underline">Browser QR Code Image Scanner (PNG, JPG, WebP, SVG)</a></li>
+        <li><a href="/bulk-qr-code-generator" class="text-blue-700 underline">Bulk QR Code Generator (CSV to ZIP &amp; A4 PDF)</a></li>
+        <li><a href="/barcode-generator" class="text-blue-700 underline">1D Barcode Generator (Code 128, EAN-13, UPC-A, Code 39)</a></li>
         <li><a href="/utm-link-builder" class="text-blue-700 underline">Analytics UTM Campaign Link Builder</a></li>
         <li><a href="/qr-code-size-calculator" class="text-blue-700 underline">Print Distance &amp; Minimum QR Size Calculator</a></li>
       </ul>
@@ -382,6 +386,133 @@ function renderHtmlSitemapFallbackHtml() {
       <h2 class="text-lg font-bold">English Guides &amp; Tutorials</h2>
       <ul class="list-disc pl-5 space-y-1">${formatList(englishPosts)}</ul>
     </div>
+  </section>`;
+}
+
+function renderToolDedicatedFallbackHtml(item) {
+  const switcherLinks = [
+    { path: '/qr-code-scanner', label: 'QR Code Scanner' },
+    { path: '/bulk-qr-code-generator', label: 'Bulk QR Code Generator' },
+    { path: '/barcode-generator', label: 'Barcode Generator' },
+  ]
+    .map(
+      (tab) =>
+        `<a href="${escapeHtml(tab.path)}"${
+          tab.path === item.path ? ' aria-current="page"' : ''
+        } class="px-3 py-1.5 rounded-lg text-sm font-semibold">${escapeHtml(tab.label)}</a>`
+    )
+    .join('\n      ');
+
+  const stepsHtml = item.howTo.steps.map((st) => `<li>${escapeHtml(st)}</li>`).join('\n');
+  const examplesHtml = item.whereToUse.examples
+    .map(
+      (ex) => `<div class="space-y-1">
+        <h3 class="text-base font-bold">${escapeHtml(ex.title)}</h3>
+        <p>${escapeHtml(ex.description)}</p>
+      </div>`
+    )
+    .join('\n');
+  const tipsHtml = item.tips.items
+    .map(
+      (tip) => `<div class="space-y-1">
+        <h3 class="text-base font-bold">${escapeHtml(tip.title)}</h3>
+        <p>${escapeHtml(tip.description)}</p>
+      </div>`
+    )
+    .join('\n');
+  const mistakesHtml = item.mistakes.items.map((m) => `<li>${escapeHtml(m)}</li>`).join('\n');
+  const faqsHtml = item.faqs
+    .map(
+      (faq) => `<div class="space-y-1">
+        <h3 class="text-base font-bold">${escapeHtml(faq.q)}</h3>
+        <p>${escapeHtml(faq.a)}</p>
+      </div>`
+    )
+    .join('\n');
+  const relatedHtml = item.relatedLinks
+    .map(
+      (rel) =>
+        `<li><a href="${escapeHtml(rel.to)}" class="text-blue-700 underline font-medium">${escapeHtml(
+          rel.label
+        )}</a></li>`
+    )
+    .join('\n');
+
+  return `<div class="space-y-6">
+    <nav aria-label="QR and Barcode Tool Navigation" class="flex flex-wrap items-center gap-2">
+      <a href="/tools" class="text-sm font-semibold text-slate-700 underline">All Tools Hub</a>
+      ${switcherLinks}
+    </nav>
+    <article class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-6 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+      <section class="space-y-3">
+        <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">${escapeHtml(item.howTo.heading)}</h2>
+        <p>${escapeHtml(item.howTo.intro)}</p>
+        <ol class="list-decimal pl-5 space-y-2">${stepsHtml}</ol>
+      </section>
+      <section class="space-y-3">
+        <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">${escapeHtml(item.whereToUse.heading)}</h2>
+        <p>${escapeHtml(item.whereToUse.intro)}</p>
+        ${examplesHtml}
+      </section>
+      <section class="space-y-3">
+        <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">${escapeHtml(item.tips.heading)}</h2>
+        ${tipsHtml}
+      </section>
+      <section class="space-y-3">
+        <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">${escapeHtml(item.mistakes.heading)}</h2>
+        <ul class="list-disc pl-5 space-y-2">${mistakesHtml}</ul>
+      </section>
+      <section class="space-y-3">
+        <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Frequently Asked Questions</h2>
+        ${faqsHtml}
+      </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">Related QR &amp; Barcode Utilities</h2>
+        <ul class="list-disc pl-5 space-y-1">${relatedHtml}</ul>
+      </section>
+    </article>
+  </div>`;
+}
+
+function renderToolsHubFallbackHtml() {
+  const cards = [
+    {
+      to: '/qr-code-scanner',
+      title: 'QR Code Image Scanner',
+      desc: 'Decode PNG, JPG, WebP, SVG, or clipboard screenshots locally in your browser with zero file uploads.',
+    },
+    {
+      to: '/bulk-qr-code-generator',
+      title: 'Bulk QR Code Generator',
+      desc: 'Batch-create up to 200 labeled QR codes from CSV spreadsheets or text lines and export PNG/SVG ZIP archives or A4 PDF sheets.',
+    },
+    {
+      to: '/barcode-generator',
+      title: '1D Barcode Generator',
+      desc: 'Create laser-ready Code 128, EAN-13, UPC-A, and Code 39 barcodes with automatic check digits and PNG or SVG download.',
+    },
+    {
+      to: '/utm-link-builder',
+      title: 'UTM Campaign Link Builder',
+      desc: 'Add campaign source, medium, and campaign tags to track offline print QR scans cleanly in Google Analytics.',
+    },
+    {
+      to: '/qr-code-size-calculator',
+      title: 'Print QR Size Calculator Tool',
+      desc: 'Calculate exact minimum print dimensions in cm, inches, and PNG pixel resolution from camera scan distance.',
+    },
+  ];
+  const cardsHtml = cards
+    .map(
+      (c) => `<section class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">
+        <h2 class="text-lg font-bold"><a href="${escapeHtml(c.to)}" class="text-blue-700 underline">${escapeHtml(c.title)}</a></h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400">${escapeHtml(c.desc)}</p>
+      </section>`
+    )
+    .join('\n');
+
+  return `<section aria-label="QR and Barcode Tools Hub" class="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    ${cardsHtml}
   </section>`;
 }
 
@@ -517,12 +648,17 @@ function renderFallbackHtml(page, canonicalUrl) {
   ).join('\n');
 
   const newLandingItem = NEW_QR_LANDING_DATA.find((d) => d.path === page.path);
+  const toolItem = TOOL_PAGES_DATA.find((t) => t.path === page.path);
 
   let extraSection = '';
   if (page.path === '/') {
     extraSection = HOME_SEO_GUIDE_HTML;
   } else if (page.path === '/qr-code-types') {
     extraSection = `\n${renderQrCodeTypesFallbackHtml()}`;
+  } else if (page.path === '/tools') {
+    extraSection = `\n${renderToolsHubFallbackHtml()}`;
+  } else if (toolItem) {
+    extraSection = `\n${renderToolDedicatedFallbackHtml(toolItem)}`;
   } else if (newLandingItem) {
     extraSection = `\n${renderNewQrLandingFallbackHtml(newLandingItem)}`;
   } else if (page.path === '/blog') {

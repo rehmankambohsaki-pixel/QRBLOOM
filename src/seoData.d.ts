@@ -91,6 +91,7 @@ export interface SeoPageEntry {
   intro: string;
   articleSlug?: string;
   isNewLanding?: boolean;
+  isToolPage?: boolean;
 }
 
 export declare const SITE_URL: string;

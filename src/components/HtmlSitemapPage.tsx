@@ -147,7 +147,22 @@ export function HtmlSitemapPage() {
               </li>
               <li>
                 <Link to="/tools" onClick={scrollTop} className="hover:underline">
-                  QR Image Scanner, CSV Bulk &amp; Barcode Suite
+                  QR &amp; Barcode Utilities Directory Hub
+                </Link>
+              </li>
+              <li>
+                <Link to="/qr-code-scanner" onClick={scrollTop} className="hover:underline">
+                  Browser QR Code Image Scanner (PNG, JPG, WebP, SVG)
+                </Link>
+              </li>
+              <li>
+                <Link to="/bulk-qr-code-generator" onClick={scrollTop} className="hover:underline">
+                  Bulk QR Code Generator (CSV to ZIP &amp; A4 PDF)
+                </Link>
+              </li>
+              <li>
+                <Link to="/barcode-generator" onClick={scrollTop} className="hover:underline">
+                  1D Barcode Generator (Code 128, EAN-13, UPC-A, Code 39)
                 </Link>
               </li>
               <li>

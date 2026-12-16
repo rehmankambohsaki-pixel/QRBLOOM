@@ -36,7 +36,7 @@ function sanitizeFilename(input: string, fallbackIndex: number): string {
 export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
   const csvInputRef = useRef<HTMLInputElement | null>(null);
   const [bulkText, setBulkText] = useState(
-    'Website, https://qrbloom.online\nTools, https://qrbloom.online/tools\nSupport, mailto:support@qrbloom.app'
+    'Website, https://qrbloom.online\nTools, https://qrbloom.online/tools\nSupport, mailto:qrbloom.contact@gmail.com'
   );
   const [bulkFgColor, setBulkFgColor] = useState('#0F172A');
   const [bulkBgColor, setBulkBgColor] = useState('#FFFFFF');
@@ -327,7 +327,7 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
                 type="button"
                 onClick={() =>
                   setBulkText(
-                    'Table 1, https://example.com/menu?t=1\nTable 2, https://example.com/menu?t=2\nTable 3, https://example.com/menu?t=3\nTable 4, https://example.com/menu?t=4\nGuest WiFi, WIFI:T:WPA;S:CafeGuest;P:espresso26;;'
+                    'Home Studio, https://qrbloom.online\nWiFi QR, https://qrbloom.online/wifi-qr-code-generator\nTemplates, https://qrbloom.online/templates\nTools Hub, https://qrbloom.online/tools\nSupport, mailto:qrbloom.contact@gmail.com'
                   )
                 }
                 className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
@@ -351,7 +351,7 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
             rows={8}
             value={bulkText}
             onChange={(e) => setBulkText(e.target.value)}
-            placeholder={'https://example.com/1\nhttps://example.com/2\nLabel, https://example.com/3'}
+            placeholder={'https://qrbloom.online/wifi-qr-code-generator\nhttps://qrbloom.online/templates\nSupport, mailto:qrbloom.contact@gmail.com'}
             className="w-full px-3.5 py-3 text-sm font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600"
           />
 

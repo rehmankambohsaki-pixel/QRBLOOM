@@ -4,6 +4,7 @@ import {
 } from './blogArticlesExtended.js';
 import { ROMAN_URDU_BLOG_ARTICLES } from './blogArticlesRomanUrdu.js';
 import { NEW_QR_LANDING_DATA } from './data/qrTypeLandingData.js';
+import { TOOL_PAGES_DATA } from './data/toolPagesData.js';
 
 export const SITE_URL = 'https://qrbloom.online';
 export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
@@ -33,7 +34,10 @@ export const FALLBACK_NAV_LINKS = [
   { href: '/event-qr-code-generator', label: 'Page: Calendar Event QR Maker' },
   { href: '/social-media-qr-code-generator', label: 'Page: Social Media Channels Maker' },
   { href: '/templates', label: 'Gallery: QR Code Templates' },
-  { href: '/tools', label: 'Suite: QR Scanner, Bulk & Barcode' },
+  { href: '/tools', label: 'Hub: QR & Barcode Tools' },
+  { href: '/qr-code-scanner', label: 'Tool: QR Code Image Scanner' },
+  { href: '/bulk-qr-code-generator', label: 'Tool: Bulk QR ZIP Exporter' },
+  { href: '/barcode-generator', label: 'Tool: 1D Barcode Maker' },
   { href: '/utm-link-builder', label: 'Utility: UTM Link Builder' },
   { href: '/qr-code-size-calculator', label: 'Utility: QR Size Calculator' },
   { href: '/blog', label: 'Guides: QR Code Blog' },
@@ -271,14 +275,28 @@ export const CORE_SEO_PAGES = {
   },
   '/tools': {
     path: '/tools',
-    title: 'QR Scanner, Bulk QR & Barcode Generator | QRBloom',
+    title: 'QR & Barcode Tools – Scanner, Bulk & Barcode | QRBloom',
     description:
-      'Scan QR code images, batch-generate QR codes into a ZIP file, or create Code128, EAN-13, UPC, and Code39 barcodes locally in your browser.',
+      'Access browser-only QR image scanner, CSV bulk QR ZIP generator, 1D barcode creator, UTM link builder, and QR print size calculator.',
     ogType: 'website',
-    h1: 'QR Scanner, Bulk QR & Barcode Tools',
+    h1: 'QR & Barcode Tools',
     intro:
-      'Decode uploaded QR code images, batch-generate up to 200 custom QR codes into a single ZIP archive or printable A4 PDF sheet, or create Code128, EAN-13, UPC-A, and Code39 barcodes. Every scanning and batch export operation runs directly in your browser with zero server uploads.',
+      'Choose a free browser-only QRBloom tool below to decode QR code images, batch-generate up to 200 custom QR codes into a ZIP or A4 PDF, create 1D retail barcodes, tag campaign UTM links, or calculate print QR sizes.',
   },
+  ...Object.fromEntries(
+    TOOL_PAGES_DATA.map((item) => [
+      item.path,
+      {
+        path: item.path,
+        title: item.seoTitle,
+        description: item.metaDescription,
+        ogType: 'website',
+        h1: item.h1,
+        intro: item.subtitle,
+        isToolPage: true,
+      },
+    ])
+  ),
   '/utm-link-builder': {
     path: '/utm-link-builder',
     title: 'Free UTM Link Builder & QR Code Generator | QRBloom',
@@ -436,6 +454,7 @@ export const PRERENDER_ROUTES = [
   ...NEW_QR_LANDING_DATA.map((d) => d.path),
   '/templates',
   '/tools',
+  ...TOOL_PAGES_DATA.map((item) => item.path),
   '/utm-link-builder',
   '/qr-code-size-calculator',
   '/blog',
@@ -643,8 +662,65 @@ export function buildJsonLdForSeoPath(pathname, page) {
     };
   }
 
+  const toolMatch = TOOL_PAGES_DATA.find((t) => t.path === route);
+
+  if (toolMatch) {
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'SoftwareApplication',
+          name: page.title.split('|')[0].trim(),
+          url: canonicalUrl,
+          applicationCategory: 'UtilitiesApplication',
+          operatingSystem: 'All',
+          browserRequirements: 'Requires JavaScript. Works in all modern desktop and mobile browsers.',
+          description: page.description,
+          offers: {
+            '@type': 'Offer',
+            price: '0',
+            priceCurrency: 'USD',
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Home',
+              item: `${SITE_URL}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'Tools',
+              item: `${SITE_URL}/tools`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: toolMatch.h1,
+              item: canonicalUrl,
+            },
+          ],
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: toolMatch.faqs.map((item) => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.a,
+            },
+          })),
+        },
+      ],
+    };
+  }
+
   if (
-    route === '/tools' ||
     route === '/utm-link-builder' ||
     route === '/qr-code-size-calculator'
   ) {
