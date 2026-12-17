@@ -37,7 +37,7 @@
       ]
     },
     {
-      "source": "/(ads\\.txt|robots\\.txt|sitemap\\.xml)",
+      "source": "/(ads\\.txt|robots\\.txt|sitemap\\.xml|89bdfbff7b4e541e1e1e48c1a868cf78\\.txt)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -48,7 +48,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|fonts/|ads\\.txt$|robots\\.txt$|sitemap\\.xml$|4e8a9c3f1b7d205e6a4c8f0b3d917e24\\.txt$|favicon\\.svg$|favicon-32x32\\.png$|apple-touch-icon\\.png$|favicon-v2\\.svg$|favicon-v2-32x32\\.png$|apple-touch-icon-v2\\.png$|icon-192-v2\\.png$|icon-512-v2\\.png$|logo-v2\\.webp$|logo-v2\\.png$|og-image\\.png$|site\\.webmanifest$).*)",
+      "source": "/((?!assets/|fonts/|ads\\.txt$|robots\\.txt$|sitemap\\.xml$|89bdfbff7b4e541e1e1e48c1a868cf78\\.txt$|favicon\\.svg$|favicon-32x32\\.png$|apple-touch-icon\\.png$|favicon-v2\\.svg$|favicon-v2-32x32\\.png$|apple-touch-icon-v2\\.png$|icon-192-v2\\.png$|icon-512-v2\\.png$|logo-v2\\.webp$|logo-v2\\.png$|og-image\\.png$|site\\.webmanifest$).*)",
       "destination": "/index.html"
     }
   ]
