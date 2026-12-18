@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   Palette,
@@ -30,7 +30,7 @@ import {
   SavedStylePreset,
   StickerIconId,
 } from '../types/qr';
-import { DEFAULT_QR_STYLE, normalizeQRStyle } from '../utils/qrRenderer';
+import { DEFAULT_QR_STYLE, normalizeQRStyle, optimizeLogoDataUrl } from '../utils/qrRenderer';
 import {
   addSavedStylePreset,
   deleteSavedStylePreset,
@@ -590,35 +590,527 @@ function renderFramePreviewSvg(frame: FrameStyle) {
   }
 }
 
-export function QRCustomizationPanel({
-  style: rawStyle,
-  onChange,
-  t,
-}: QRCustomizationPanelProps) {
-  const style = normalizeQRStyle(rawStyle);
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    shapes: true,
-    colors: true,
-    background: false,
-    logo: false,
-    frame: true,
-    quality: false,
-  });
+const OPTION_BTN_BASE =
+  'rounded-xl border font-medium transition-colors duration-75 cursor-pointer active:scale-[0.98]';
+const OPTION_BTN_ACTIVE =
+  'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300';
+const OPTION_BTN_IDLE =
+  'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300';
+
+// Memoized accordion subcomponents so updating one section never re-renders any other section
+const ShapesSection = memo(function ShapesSection({
+  dotShape,
+  eyeFrameShape,
+  eyeCenterShape,
+  onUpdate,
+}: {
+  dotShape: DotShape;
+  eyeFrameShape: EyeFrameShape;
+  eyeCenterShape: EyeCenterShape;
+  onUpdate: (patch: Partial<QRStyleConfig>) => void;
+}) {
+  return (
+    <div className="px-5 sm:px-6 pb-5 space-y-5">
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+            Dot Shape ({DOT_OPTIONS.length})
+          </span>
+          <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
+            {DOT_OPTIONS.find((d) => d.id === dotShape)?.label}
+          </span>
+        </div>
+        <div className="flex sm:grid sm:grid-cols-4 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
+          {DOT_OPTIONS.map((opt) => {
+            const active = dotShape === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onUpdate({ dotShape: opt.id })}
+                className={`shrink-0 snap-start w-[92px] sm:w-auto flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 px-2.5 py-2 text-[11px] sm:text-xs ${OPTION_BTN_BASE} ${
+                  active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                }`}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" className="shrink-0" aria-hidden="true">
+                  {renderDotPreviewSvg(opt.id)}
+                </svg>
+                <span className="truncate max-w-full">{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Corner Frame / Outer Eye ({EYE_FRAME_OPTIONS.length})
+            </span>
+            <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
+              {EYE_FRAME_OPTIONS.find((e) => e.id === eyeFrameShape)?.label}
+            </span>
+          </div>
+          <div className="flex sm:grid sm:grid-cols-4 lg:grid-cols-5 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
+            {EYE_FRAME_OPTIONS.map((opt) => {
+              const active = eyeFrameShape === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onUpdate({ eyeFrameShape: opt.id })}
+                  className={`shrink-0 snap-start w-[88px] sm:w-auto flex flex-col items-center gap-1 px-2 py-2 text-[11px] ${OPTION_BTN_BASE} ${
+                    active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                  }`}
+                >
+                  <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+                    {renderEyeFramePreviewSvg(opt.id)}
+                  </svg>
+                  <span className="truncate max-w-full">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Corner Center / Inner Eye ({EYE_CENTER_OPTIONS.length})
+            </span>
+            <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
+              {EYE_CENTER_OPTIONS.find((e) => e.id === eyeCenterShape)?.label}
+            </span>
+          </div>
+          <div className="flex sm:grid sm:grid-cols-5 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
+            {EYE_CENTER_OPTIONS.map((opt) => {
+              const active = eyeCenterShape === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onUpdate({ eyeCenterShape: opt.id })}
+                  className={`shrink-0 snap-start w-[80px] sm:w-auto flex flex-col items-center gap-1 px-2 py-2 text-[11px] ${OPTION_BTN_BASE} ${
+                    active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                  }`}
+                >
+                  <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+                    {renderEyeCenterPreviewSvg(opt.id)}
+                  </svg>
+                  <span className="truncate max-w-full">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+const ColorsSection = memo(function ColorsSection({
+  gradientMode,
+  fgColor,
+  gradientColor2,
+  gradientAngle,
+  customEyeColors,
+  eyeFrameColor,
+  eyeCenterColor,
+  onUpdate,
+}: {
+  gradientMode: GradientMode;
+  fgColor: string;
+  gradientColor2: string;
+  gradientAngle: number;
+  customEyeColors: boolean;
+  eyeFrameColor: string;
+  eyeCenterColor: string;
+  onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
+}) {
+  return (
+    <div className="px-5 sm:px-6 pb-5 space-y-4">
+      <div>
+        <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+          Foreground Fill Type
+        </span>
+        <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+          {(
+            [
+              { id: 'none', label: 'Solid Color' },
+              { id: 'linear', label: 'Linear Gradient' },
+              { id: 'radial', label: 'Radial Gradient' },
+            ] as { id: GradientMode; label: string }[]
+          ).map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => onUpdate({ gradientMode: mode.id })}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors duration-75 cursor-pointer ${
+                gradientMode === mode.id
+                  ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="fg-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+            {gradientMode === 'none' ? 'Dot Color' : 'Gradient Start Color'}
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              id="fg-color"
+              type="color"
+              value={fgColor}
+              onChange={(e) => onUpdate({ fgColor: e.target.value }, true)}
+              className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+            />
+            <input
+              type="text"
+              value={fgColor}
+              onChange={(e) => onUpdate({ fgColor: e.target.value })}
+              aria-label="Foreground hex color"
+              className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+            />
+          </div>
+        </div>
+
+        {gradientMode !== 'none' && (
+          <div>
+            <label htmlFor="grad2-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+              Gradient End Color
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id="grad2-color"
+                type="color"
+                value={gradientColor2}
+                onChange={(e) => onUpdate({ gradientColor2: e.target.value }, true)}
+                className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+              />
+              <input
+                type="text"
+                value={gradientColor2}
+                onChange={(e) => onUpdate({ gradientColor2: e.target.value })}
+                aria-label="Gradient end hex color"
+                className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {gradientMode === 'linear' && (
+        <div>
+          <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+            <label htmlFor="grad-angle">Gradient Angle</label>
+            <span className="font-mono tabular-nums">{gradientAngle}&deg;</span>
+          </div>
+          <input
+            id="grad-angle"
+            type="range"
+            min={0}
+            max={360}
+            step={15}
+            value={gradientAngle}
+            onChange={(e) => onUpdate({ gradientAngle: Number(e.target.value) }, true)}
+            className="w-full accent-blue-600 cursor-pointer"
+          />
+        </div>
+      )}
+
+      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
+        <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={customEyeColors}
+            onChange={(e) => onUpdate({ customEyeColors: e.target.checked })}
+            className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+          />
+          <span>Separate color for Corner Frame &amp; Corner Center</span>
+        </label>
+
+        {customEyeColors && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="eye-frame-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                Corner Frame Color
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="eye-frame-color"
+                  type="color"
+                  value={eyeFrameColor}
+                  onChange={(e) => onUpdate({ eyeFrameColor: e.target.value }, true)}
+                  className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={eyeFrameColor}
+                  onChange={(e) => onUpdate({ eyeFrameColor: e.target.value })}
+                  aria-label="Corner frame hex color"
+                  className="flex-1 px-3 py-1.5 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="eye-center-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                Corner Center Color
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="eye-center-color"
+                  type="color"
+                  value={eyeCenterColor}
+                  onChange={(e) => onUpdate({ eyeCenterColor: e.target.value }, true)}
+                  className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={eyeCenterColor}
+                  onChange={(e) => onUpdate({ eyeCenterColor: e.target.value })}
+                  aria-label="Corner center hex color"
+                  className="flex-1 px-3 py-1.5 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
+
+const BackgroundSection = memo(function BackgroundSection({
+  bgMode,
+  bgColor,
+  bgGradientColor2,
+  bgGradientAngle,
+  bgPattern,
+  bgCardRounded,
+  bgCardPadding,
+  onUpdate,
+}: {
+  bgMode: BgMode;
+  bgColor: string;
+  bgGradientColor2: string;
+  bgGradientAngle: number;
+  bgPattern: BgPattern;
+  bgCardRounded: boolean;
+  bgCardPadding: number;
+  onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
+}) {
+  return (
+    <div className="px-5 sm:px-6 pb-5 space-y-4">
+      <div>
+        <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+          Background Mode
+        </span>
+        <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+          {(
+            [
+              { id: 'solid', label: 'Solid' },
+              { id: 'gradient', label: 'Gradient' },
+              { id: 'transparent', label: 'Transparent' },
+            ] as { id: BgMode; label: string }[]
+          ).map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() =>
+                onUpdate({
+                  bgMode: mode.id,
+                  transparentBg: mode.id === 'transparent',
+                })
+              }
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors duration-75 cursor-pointer ${
+                bgMode === mode.id
+                  ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {bgMode !== 'transparent' && (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="bg-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                {bgMode === 'gradient' ? 'Background Start Color' : 'Background Color'}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="bg-color"
+                  type="color"
+                  value={bgColor}
+                  onChange={(e) => onUpdate({ bgColor: e.target.value }, true)}
+                  className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={bgColor}
+                  onChange={(e) => onUpdate({ bgColor: e.target.value })}
+                  aria-label="Background hex color"
+                  className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                />
+              </div>
+            </div>
+
+            {bgMode === 'gradient' && (
+              <div>
+                <label htmlFor="bg-grad2-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                  Background End Color
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="bg-grad2-color"
+                    type="color"
+                    value={bgGradientColor2}
+                    onChange={(e) => onUpdate({ bgGradientColor2: e.target.value }, true)}
+                    className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                  />
+                  <input
+                    type="text"
+                    value={bgGradientColor2}
+                    onChange={(e) => onUpdate({ bgGradientColor2: e.target.value })}
+                    aria-label="Background gradient end hex color"
+                    className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {bgMode === 'gradient' && (
+            <div>
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                <label htmlFor="bg-grad-angle">Background Gradient Angle</label>
+                <span className="font-mono tabular-nums">{bgGradientAngle}&deg;</span>
+              </div>
+              <input
+                id="bg-grad-angle"
+                type="range"
+                min={0}
+                max={360}
+                step={15}
+                value={bgGradientAngle}
+                onChange={(e) => onUpdate({ bgGradientAngle: Number(e.target.value) }, true)}
+                className="w-full accent-blue-600 cursor-pointer"
+              />
+            </div>
+          )}
+
+          <div>
+            <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+              Subtle Background Pattern
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {BG_PATTERNS.map((pat) => {
+                const active = bgPattern === pat.id;
+                return (
+                  <button
+                    key={pat.id}
+                    type="button"
+                    onClick={() => onUpdate({ bgPattern: pat.id })}
+                    className={`px-3 py-2 text-xs ${OPTION_BTN_BASE} ${
+                      active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                    }`}
+                  >
+                    {pat.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-1">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={bgCardRounded}
+                onChange={(e) => onUpdate({ bgCardRounded: e.target.checked })}
+                className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+              />
+              <span>Rounded card background</span>
+            </label>
+            <div>
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label htmlFor="bg-card-pad">Card Quiet Padding</label>
+                <span className="font-mono tabular-nums">{bgCardPadding}px</span>
+              </div>
+              <input
+                id="bg-card-pad"
+                type="range"
+                min={0}
+                max={24}
+                step={2}
+                value={bgCardPadding}
+                onChange={(e) => onUpdate({ bgCardPadding: Number(e.target.value) }, true)}
+                className="w-full accent-blue-600 cursor-pointer"
+              />
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+});
+
+const LogoSection = memo(function LogoSection({
+  stickerId,
+  logoDataUrl,
+  errorCorrection,
+  logoShape,
+  logoSizePercent,
+  logoPaddingPercent,
+  logoBgEnabled,
+  onUpdate,
+}: {
+  stickerId: StickerIconId | null;
+  logoDataUrl: string | null;
+  errorCorrection: ErrorCorrectionLevel;
+  logoShape: LogoShape;
+  logoSizePercent: number;
+  logoPaddingPercent: number;
+  logoBgEnabled: boolean;
+  onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
+}) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
-  const [savedStyles, setSavedStyles] = useState<SavedStylePreset[]>(() => loadSavedStyles());
-  const [styleNameInput, setStyleNameInput] = useState('');
-  const [styleSavedToast, setStyleSavedToast] = useState(false);
+  const hasActiveLogo = Boolean(logoDataUrl || stickerId);
 
-  const toggleSection = (key: string) => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  const stickerIcons = useMemo(
+    () =>
+      BUILTIN_STICKERS.map((stk) => ({
+        ...stk,
+        iconUrl: getStickerIconDataUrl(stk.id),
+      })),
+    []
+  );
+
+  const handleSelectSticker = (id: StickerIconId) => {
+    if (stickerId === id) {
+      onUpdate({ stickerId: null, logoDataUrl: null });
+      return;
+    }
+    onUpdate({
+      stickerId: id,
+      logoDataUrl: getStickerIconDataUrl(id),
+      errorCorrection: 'H',
+    });
   };
 
-  const update = (patch: Partial<QRStyleConfig>) => {
-    onChange(normalizeQRStyle({ ...style, ...patch }));
-  };
-
-  const handleLogoUpload = (file: File | undefined) => {
+  const handleLogoUpload = async (file: File | undefined) => {
     if (!file) return;
     setLogoError(null);
     if (!file.type.startsWith('image/')) {
@@ -629,36 +1121,531 @@ export function QRCustomizationPanel({
       setLogoError('Image must be smaller than 4 MB.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        update({
-          logoDataUrl: reader.result,
-          stickerId: null,
-          errorCorrection: 'H',
-        });
+    try {
+      const optimized = await optimizeLogoDataUrl(file);
+      onUpdate({
+        logoDataUrl: optimized,
+        stickerId: null,
+        errorCorrection: 'H',
+      });
+    } catch {
+      setLogoError('Unable to process selected logo image.');
+    }
+  };
+
+  return (
+    <div className="px-5 sm:px-6 pb-5 space-y-4">
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+            Built-In Vector Stickers
+          </span>
+          {stickerId && (
+            <button
+              type="button"
+              onClick={() => onUpdate({ stickerId: null, logoDataUrl: null })}
+              className="text-[11px] font-medium text-slate-500 hover:text-red-600 cursor-pointer"
+            >
+              Clear sticker
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+          {stickerIcons.map((stk) => {
+            const active = stickerId === stk.id;
+            return (
+              <button
+                key={stk.id}
+                type="button"
+                onClick={() => handleSelectSticker(stk.id)}
+                className={`flex flex-col items-center gap-1 p-2 text-[11px] ${OPTION_BTN_BASE} ${
+                  active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                }`}
+              >
+                <img
+                  src={stk.iconUrl}
+                  alt={stk.label}
+                  width={28}
+                  height={28}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-7 h-7 rounded-lg"
+                />
+                <span className="truncate max-w-full">{stk.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/svg+xml,image/webp"
+        className="hidden"
+        onChange={(e) => {
+          void handleLogoUpload(e.target.files?.[0]);
+        }}
+      />
+
+      {!hasActiveLogo ? (
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="w-full py-5 px-4 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 rounded-xl flex flex-col items-center justify-center gap-1.5 text-center transition-colors duration-75 cursor-pointer"
+        >
+          <ImagePlus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+          <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+            Or Upload Custom Logo Image
+          </span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            PNG, JPG, SVG, or WebP · Error correction upgrades to H automatically
+          </span>
+        </button>
+      ) : (
+        <div className="flex items-center justify-between gap-4 p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src={logoDataUrl || (stickerId ? getStickerIconDataUrl(stickerId) : '')}
+              alt="Active QR center logo"
+              width={44}
+              height={44}
+              decoding="async"
+              className={`w-11 h-11 object-cover border border-slate-200 dark:border-slate-700 bg-white shrink-0 ${
+                logoShape === 'circle'
+                  ? 'rounded-full'
+                  : logoShape === 'rounded'
+                    ? 'rounded-lg'
+                    : 'rounded-none'
+              }`}
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
+                {stickerId
+                  ? `${BUILTIN_STICKERS.find((s) => s.id === stickerId)?.label} sticker active`
+                  : 'Custom center logo active'}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Clean {logoShape} cutout · Error correction {errorCorrection}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 rounded-lg transition-colors duration-75 cursor-pointer"
+            >
+              Upload own
+            </button>
+            <button
+              type="button"
+              onClick={() => onUpdate({ logoDataUrl: null, stickerId: null })}
+              aria-label="Remove logo"
+              className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors duration-75 cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {logoError && (
+        <p className="text-xs font-medium text-red-600">{logoError}</p>
+      )}
+
+      {hasActiveLogo && (
+        <div className="space-y-4 pt-1 border-t border-slate-100 dark:border-slate-800">
+          <div>
+            <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+              Cleared Logo Shape (No half-cut dots)
+            </span>
+            <div className="grid grid-cols-4 gap-2">
+              {LOGO_SHAPES.map((opt) => {
+                const active = logoShape === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onUpdate({ logoShape: opt.id })}
+                    className={`px-2.5 py-2 text-xs ${OPTION_BTN_BASE} ${
+                      active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                <label htmlFor="logo-size">Logo Size</label>
+                <span className="font-mono tabular-nums">{logoSizePercent}%</span>
+              </div>
+              <input
+                id="logo-size"
+                type="range"
+                min={12}
+                max={34}
+                step={1}
+                value={logoSizePercent}
+                onChange={(e) => onUpdate({ logoSizePercent: Number(e.target.value) }, true)}
+                className="w-full accent-blue-600 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                <label htmlFor="logo-padding">Logo Padding</label>
+                <span className="font-mono tabular-nums">{logoPaddingPercent}%</span>
+              </div>
+              <input
+                id="logo-padding"
+                type="range"
+                min={0}
+                max={28}
+                step={2}
+                value={logoPaddingPercent}
+                onChange={(e) => onUpdate({ logoPaddingPercent: Number(e.target.value) }, true)}
+                className="w-full accent-blue-600 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {logoSizePercent > 25 && (
+            <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                Logo sizes above 25% cover more data modules. Keep below 25% or verify the live scan badge below before printing.
+              </span>
+            </div>
+          )}
+
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={logoBgEnabled}
+              onChange={(e) =>
+                onUpdate({
+                  logoBgEnabled: e.target.checked,
+                  logoPadding: e.target.checked,
+                })
+              }
+              className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+            />
+            <span>White background behind logo</span>
+          </label>
+        </div>
+      )}
+    </div>
+  );
+});
+
+const FrameSection = memo(function FrameSection({
+  frameStyle,
+  frameText,
+  frameColor,
+  frameTextColor,
+  frameFontSize,
+  onUpdate,
+}: {
+  frameStyle: FrameStyle;
+  frameText: string;
+  frameColor: string;
+  frameTextColor: string;
+  frameFontSize: FrameFontSize;
+  onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
+}) {
+  return (
+    <div className="px-5 sm:px-6 pb-5 space-y-4">
+      <div className="flex sm:grid sm:grid-cols-5 lg:grid-cols-7 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
+        {FRAME_OPTIONS.map((opt) => {
+          const active = frameStyle === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onUpdate({ frameStyle: opt.id })}
+              className={`shrink-0 snap-start w-[78px] sm:w-auto flex flex-col items-center justify-center gap-1.5 p-2 text-[11px] ${OPTION_BTN_BASE} ${
+                active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+              }`}
+            >
+              <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true">
+                {renderFramePreviewSvg(opt.id)}
+              </svg>
+              <span className="truncate max-w-full">{opt.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {frameStyle !== 'none' && (
+        <div className="space-y-3.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label htmlFor="frame-text" className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                Frame Label Text
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_FRAME_LABELS.map((lbl) => (
+                  <button
+                    key={lbl}
+                    type="button"
+                    onClick={() => onUpdate({ frameText: lbl })}
+                    className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors duration-75 cursor-pointer ${
+                      frameText === lbl
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <input
+              id="frame-text"
+              type="text"
+              maxLength={28}
+              value={frameText}
+              onChange={(e) => onUpdate({ frameText: e.target.value })}
+              placeholder="Scan me"
+              className="w-full px-3 py-2 text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label htmlFor="frame-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                Frame Color
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="frame-color"
+                  type="color"
+                  value={frameColor}
+                  onChange={(e) => onUpdate({ frameColor: e.target.value }, true)}
+                  className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={frameColor}
+                  onChange={(e) => onUpdate({ frameColor: e.target.value })}
+                  aria-label="Frame hex color"
+                  className="w-full px-2.5 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="frame-text-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                Font Color
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="frame-text-color"
+                  type="color"
+                  value={frameTextColor}
+                  onChange={(e) => onUpdate({ frameTextColor: e.target.value }, true)}
+                  className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={frameTextColor}
+                  onChange={(e) => onUpdate({ frameTextColor: e.target.value })}
+                  aria-label="Frame font hex color"
+                  className="w-full px-2.5 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                />
+              </div>
+            </div>
+
+            <div>
+              <span className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                Font Size
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'sm', label: 'Small' },
+                    { id: 'md', label: 'Medium' },
+                    { id: 'lg', label: 'Large' },
+                  ] as { id: FrameFontSize; label: string }[]
+                ).map((sz) => (
+                  <button
+                    key={sz.id}
+                    type="button"
+                    onClick={() => onUpdate({ frameFontSize: sz.id })}
+                    className={`py-2 px-2 rounded-lg border text-xs font-medium transition-colors duration-75 cursor-pointer ${
+                      frameFontSize === sz.id
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    {sz.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+});
+
+const QualitySection = memo(function QualitySection({
+  exportSize,
+  errorCorrection,
+  onUpdate,
+}: {
+  exportSize: number;
+  errorCorrection: ErrorCorrectionLevel;
+  onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
+}) {
+  return (
+    <div className="px-5 sm:px-6 pb-5 space-y-5">
+      <div>
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+          <label htmlFor="export-size-slider">PNG Export Resolution</label>
+          <span className="font-mono tabular-nums text-blue-700 dark:text-blue-400">
+            {exportSize} &times; {exportSize} px
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 mb-2.5">
+          {EXPORT_SIZES.map((sz) => (
+            <button
+              key={sz}
+              type="button"
+              onClick={() => onUpdate({ exportSize: sz })}
+              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition-colors duration-75 cursor-pointer tabular-nums ${
+                exportSize === sz
+                  ? 'bg-blue-600 text-white border-blue-600'
+                  : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+              }`}
+            >
+              {sz}px
+            </button>
+          ))}
+        </div>
+        <input
+          id="export-size-slider"
+          type="range"
+          min={256}
+          max={4000}
+          step={64}
+          value={exportSize}
+          onChange={(e) => onUpdate({ exportSize: Number(e.target.value) }, true)}
+          className="w-full accent-blue-600 cursor-pointer"
+        />
+      </div>
+
+      <div>
+        <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+          Error Correction Level
+        </span>
+        <div className="grid grid-cols-4 gap-2">
+          {ERROR_LEVELS.map((lvl) => {
+            const active = errorCorrection === lvl.id;
+            return (
+              <button
+                key={lvl.id}
+                type="button"
+                onClick={() => onUpdate({ errorCorrection: lvl.id })}
+                className={`py-2 px-3 text-center ${OPTION_BTN_BASE} ${
+                  active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                }`}
+              >
+                <div className="text-sm font-bold">{lvl.label}</div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{lvl.pct}</div>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          Higher levels (Q or H) add redundancy so QR codes remain scannable even with center logos or minor wear.
+        </p>
+      </div>
+    </div>
+  );
+});
+
+export const QRCustomizationPanel = memo(function QRCustomizationPanel({
+  style: rawStyle,
+  onChange,
+  t,
+}: QRCustomizationPanelProps) {
+  // Keep instant local draft so taps & sliders highlight immediately before preview commits
+  const [draftStyle, setDraftStyle] = useState<QRStyleConfig>(() => normalizeQRStyle(rawStyle));
+  const draftRef = useRef<QRStyleConfig>(draftStyle);
+  const rafCommitRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const normalized = normalizeQRStyle(rawStyle);
+    draftRef.current = normalized;
+    setDraftStyle(normalized);
+  }, [rawStyle]);
+
+  useEffect(() => {
+    return () => {
+      if (rafCommitRef.current !== null) {
+        window.cancelAnimationFrame(rafCommitRef.current);
       }
     };
-    reader.readAsDataURL(file);
-  };
+  }, []);
 
-  const handleSelectSticker = (stickerId: StickerIconId) => {
-    const isAlready = style.stickerId === stickerId;
-    if (isAlready) {
-      update({
-        stickerId: null,
-        logoDataUrl: null,
+  // All customization accordion sections start collapsed by default and mount only when opened
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    shapes: false,
+    colors: false,
+    background: false,
+    logo: false,
+    frame: false,
+    quality: false,
+  });
+
+  const [savedStyles, setSavedStyles] = useState<SavedStylePreset[]>(() => loadSavedStyles());
+  const [styleNameInput, setStyleNameInput] = useState('');
+  const [styleSavedToast, setStyleSavedToast] = useState(false);
+
+  const toggleSection = useCallback((key: string) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  const commitStyleAsync = useCallback(
+    (next: QRStyleConfig) => {
+      if (rafCommitRef.current !== null) {
+        window.cancelAnimationFrame(rafCommitRef.current);
+      }
+      rafCommitRef.current = window.requestAnimationFrame(() => {
+        rafCommitRef.current = null;
+        startTransition(() => {
+          onChange(next);
+        });
       });
-      return;
-    }
-    update({
-      stickerId,
-      logoDataUrl: getStickerIconDataUrl(stickerId),
-      errorCorrection: 'H',
-    });
-  };
+    },
+    [onChange]
+  );
 
-  const handleRandomStyle = () => {
+  const update = useCallback(
+    (patch: Partial<QRStyleConfig>, _coalesce = false) => {
+      const next = normalizeQRStyle({ ...draftRef.current, ...patch });
+      draftRef.current = next;
+      setDraftStyle(next);
+      commitStyleAsync(next);
+    },
+    [commitStyleAsync]
+  );
+
+  const handleReset = useCallback(() => {
+    draftRef.current = DEFAULT_QR_STYLE;
+    setDraftStyle(DEFAULT_QR_STYLE);
+    commitStyleAsync(DEFAULT_QR_STYLE);
+  }, [commitStyleAsync]);
+
+  const handleRandomStyle = useCallback(() => {
     const preset = pickRandom(COLOR_PRESETS.filter((p) => p.name !== 'Classic Ink'));
     const dotShape = pickRandom(SAFE_RANDOM_DOTS);
     const eyeFrameShape = pickRandom(EYE_FRAME_OPTIONS.filter((e) => e.id !== 'dotted-ring')).id;
@@ -696,21 +1683,25 @@ export function QRCustomizationPanel({
       frameColor: preset.eyeFrame,
       frameTextColor: '#FFFFFF',
     });
-  };
+  }, [update]);
 
-  const handleSaveMyStyle = (e: React.FormEvent) => {
-    e.preventDefault();
-    const next = addSavedStylePreset(savedStyles, styleNameInput, style);
-    setSavedStyles(next);
-    setStyleNameInput('');
-    setStyleSavedToast(true);
-    setTimeout(() => setStyleSavedToast(false), 2000);
-  };
+  const handleSaveMyStyle = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
+      const next = addSavedStylePreset(savedStyles, styleNameInput, draftRef.current);
+      setSavedStyles(next);
+      setStyleNameInput('');
+      setStyleSavedToast(true);
+      window.setTimeout(() => setStyleSavedToast(false), 2000);
+    },
+    [savedStyles, styleNameInput]
+  );
 
-  const handleDeleteSavedStyle = (id: string) => {
+  const handleDeleteSavedStyle = useCallback((id: string) => {
     setSavedStyles((prev) => deleteSavedStylePreset(prev, id));
-  };
+  }, []);
 
+  const style = draftStyle;
   const hasActiveLogo = Boolean(style.logoDataUrl || style.stickerId);
 
   return (
@@ -729,15 +1720,15 @@ export function QRCustomizationPanel({
           <button
             type="button"
             onClick={handleRandomStyle}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg transition-colors duration-75 active:scale-[0.98] cursor-pointer"
           >
             <Shuffle className="w-3.5 h-3.5" />
             <span>Random style</span>
           </button>
           <button
             type="button"
-            onClick={() => onChange(DEFAULT_QR_STYLE)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-lg transition-colors cursor-pointer"
+            onClick={handleReset}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-lg transition-colors duration-75 active:scale-[0.98] cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{t.resetStyle}</span>
@@ -773,7 +1764,7 @@ export function QRCustomizationPanel({
                     transparentBg: false,
                   })
                 }
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors duration-75 active:scale-[0.97] cursor-pointer ${
                   isSelected
                     ? 'bg-white dark:bg-slate-900 border-blue-600 text-blue-700 dark:text-blue-300 shadow-xs'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300'
@@ -808,7 +1799,7 @@ export function QRCustomizationPanel({
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 border border-blue-200 dark:border-blue-800 rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 border border-blue-200 dark:border-blue-800 rounded-lg transition-colors duration-75 cursor-pointer"
             >
               <BookmarkPlus className="w-3.5 h-3.5" />
               <span>{styleSavedToast ? 'Style saved!' : 'Save my style'}</span>
@@ -827,7 +1818,12 @@ export function QRCustomizationPanel({
                 >
                   <button
                     type="button"
-                    onClick={() => onChange(normalizeQRStyle(saved.style))}
+                    onClick={() => {
+                      const next = normalizeQRStyle(saved.style);
+                      draftRef.current = next;
+                      setDraftStyle(next);
+                      commitStyleAsync(next);
+                    }}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
                   >
                     <span
@@ -856,7 +1852,7 @@ export function QRCustomizationPanel({
         </div>
       </div>
 
-      {/* Accordion Sections */}
+      {/* Accordion Sections — all collapsed by default and mounted only when opened */}
       <div className="divide-y divide-slate-100 dark:divide-slate-800">
         {/* 1. Dot & Corner Shapes */}
         <div>
@@ -864,7 +1860,7 @@ export function QRCustomizationPanel({
             type="button"
             onClick={() => toggleSection('shapes')}
             aria-expanded={openSections.shapes}
-            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-75 cursor-pointer"
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Shapes className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -878,110 +1874,12 @@ export function QRCustomizationPanel({
           </button>
 
           {openSections.shapes && (
-            <div className="px-5 sm:px-6 pb-5 space-y-5">
-              {/* 16 Dot Shapes */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    Dot Shape ({DOT_OPTIONS.length})
-                  </span>
-                  <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
-                    {DOT_OPTIONS.find((d) => d.id === style.dotShape)?.label}
-                  </span>
-                </div>
-                <div className="flex sm:grid sm:grid-cols-4 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
-                  {DOT_OPTIONS.map((opt) => {
-                    const active = style.dotShape === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => update({ dotShape: opt.id })}
-                        className={`shrink-0 snap-start w-[92px] sm:w-auto flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 px-2.5 py-2 rounded-xl border text-[11px] sm:text-xs font-medium transition-all cursor-pointer ${
-                          active
-                            ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                        }`}
-                      >
-                        <svg width="20" height="20" viewBox="0 0 24 24" className="shrink-0" aria-hidden="true">
-                          {renderDotPreviewSvg(opt.id)}
-                        </svg>
-                        <span className="truncate max-w-full">{opt.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 13 Corner Frames & 10 Corner Centers */}
-              <div className="space-y-4">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      Corner Frame / Outer Eye ({EYE_FRAME_OPTIONS.length})
-                    </span>
-                    <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
-                      {EYE_FRAME_OPTIONS.find((e) => e.id === style.eyeFrameShape)?.label}
-                    </span>
-                  </div>
-                  <div className="flex sm:grid sm:grid-cols-4 lg:grid-cols-5 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
-                    {EYE_FRAME_OPTIONS.map((opt) => {
-                      const active = style.eyeFrameShape === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => update({ eyeFrameShape: opt.id })}
-                          className={`shrink-0 snap-start w-[88px] sm:w-auto flex flex-col items-center gap-1 px-2 py-2 rounded-xl border text-[11px] font-medium transition-all cursor-pointer ${
-                            active
-                              ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                          }`}
-                        >
-                          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
-                            {renderEyeFramePreviewSvg(opt.id)}
-                          </svg>
-                          <span className="truncate max-w-full">{opt.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      Corner Center / Inner Eye ({EYE_CENTER_OPTIONS.length})
-                    </span>
-                    <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
-                      {EYE_CENTER_OPTIONS.find((e) => e.id === style.eyeCenterShape)?.label}
-                    </span>
-                  </div>
-                  <div className="flex sm:grid sm:grid-cols-5 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
-                    {EYE_CENTER_OPTIONS.map((opt) => {
-                      const active = style.eyeCenterShape === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => update({ eyeCenterShape: opt.id })}
-                          className={`shrink-0 snap-start w-[80px] sm:w-auto flex flex-col items-center gap-1 px-2 py-2 rounded-xl border text-[11px] font-medium transition-all cursor-pointer ${
-                            active
-                              ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                          }`}
-                        >
-                          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
-                            {renderEyeCenterPreviewSvg(opt.id)}
-                          </svg>
-                          <span className="truncate max-w-full">{opt.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <ShapesSection
+              dotShape={style.dotShape}
+              eyeFrameShape={style.eyeFrameShape}
+              eyeCenterShape={style.eyeCenterShape}
+              onUpdate={update}
+            />
           )}
         </div>
 
@@ -991,7 +1889,7 @@ export function QRCustomizationPanel({
             type="button"
             onClick={() => toggleSection('colors')}
             aria-expanded={openSections.colors}
-            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-75 cursor-pointer"
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Palette className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -1005,162 +1903,16 @@ export function QRCustomizationPanel({
           </button>
 
           {openSections.colors && (
-            <div className="px-5 sm:px-6 pb-5 space-y-4">
-              <div>
-                <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                  Foreground Fill Type
-                </span>
-                <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
-                  {(
-                    [
-                      { id: 'none', label: 'Solid Color' },
-                      { id: 'linear', label: 'Linear Gradient' },
-                      { id: 'radial', label: 'Radial Gradient' },
-                    ] as { id: GradientMode; label: string }[]
-                  ).map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => update({ gradientMode: mode.id })}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                        style.gradientMode === mode.id
-                          ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="fg-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                    {style.gradientMode === 'none' ? 'Dot Color' : 'Gradient Start Color'}
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="fg-color"
-                      type="color"
-                      value={style.fgColor}
-                      onChange={(e) => update({ fgColor: e.target.value })}
-                      className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
-                    />
-                    <input
-                      type="text"
-                      value={style.fgColor}
-                      onChange={(e) => update({ fgColor: e.target.value })}
-                      aria-label="Foreground hex color"
-                      className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
-                    />
-                  </div>
-                </div>
-
-                {style.gradientMode !== 'none' && (
-                  <div>
-                    <label htmlFor="grad2-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                      Gradient End Color
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="grad2-color"
-                        type="color"
-                        value={style.gradientColor2}
-                        onChange={(e) => update({ gradientColor2: e.target.value })}
-                        className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
-                      />
-                      <input
-                        type="text"
-                        value={style.gradientColor2}
-                        onChange={(e) => update({ gradientColor2: e.target.value })}
-                        aria-label="Gradient end hex color"
-                        className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {style.gradientMode === 'linear' && (
-                <div>
-                  <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                    <label htmlFor="grad-angle">Gradient Angle</label>
-                    <span className="font-mono tabular-nums">{style.gradientAngle}&deg;</span>
-                  </div>
-                  <input
-                    id="grad-angle"
-                    type="range"
-                    min={0}
-                    max={360}
-                    step={15}
-                    value={style.gradientAngle}
-                    onChange={(e) => update({ gradientAngle: Number(e.target.value) })}
-                    className="w-full accent-blue-600 cursor-pointer"
-                  />
-                </div>
-              )}
-
-              {/* Separate Corner Eye Colors */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={style.customEyeColors}
-                    onChange={(e) => update({ customEyeColors: e.target.checked })}
-                    className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                  />
-                  <span>Separate color for Corner Frame &amp; Corner Center</span>
-                </label>
-
-                {style.customEyeColors && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="eye-frame-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        Corner Frame Color
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          id="eye-frame-color"
-                          type="color"
-                          value={style.eyeFrameColor}
-                          onChange={(e) => update({ eyeFrameColor: e.target.value })}
-                          className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
-                        />
-                        <input
-                          type="text"
-                          value={style.eyeFrameColor}
-                          onChange={(e) => update({ eyeFrameColor: e.target.value })}
-                          aria-label="Corner frame hex color"
-                          className="flex-1 px-3 py-1.5 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label htmlFor="eye-center-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        Corner Center Color
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          id="eye-center-color"
-                          type="color"
-                          value={style.eyeCenterColor}
-                          onChange={(e) => update({ eyeCenterColor: e.target.value })}
-                          className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
-                        />
-                        <input
-                          type="text"
-                          value={style.eyeCenterColor}
-                          onChange={(e) => update({ eyeCenterColor: e.target.value })}
-                          aria-label="Corner center hex color"
-                          className="flex-1 px-3 py-1.5 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+            <ColorsSection
+              gradientMode={style.gradientMode}
+              fgColor={style.fgColor}
+              gradientColor2={style.gradientColor2}
+              gradientAngle={style.gradientAngle}
+              customEyeColors={style.customEyeColors}
+              eyeFrameColor={style.eyeFrameColor}
+              eyeCenterColor={style.eyeCenterColor}
+              onUpdate={update}
+            />
           )}
         </div>
 
@@ -1170,7 +1922,7 @@ export function QRCustomizationPanel({
             type="button"
             onClick={() => toggleSection('background')}
             aria-expanded={openSections.background}
-            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-75 cursor-pointer"
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Layers className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -1184,166 +1936,16 @@ export function QRCustomizationPanel({
           </button>
 
           {openSections.background && (
-            <div className="px-5 sm:px-6 pb-5 space-y-4">
-              <div>
-                <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                  Background Mode
-                </span>
-                <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
-                  {(
-                    [
-                      { id: 'solid', label: 'Solid' },
-                      { id: 'gradient', label: 'Gradient' },
-                      { id: 'transparent', label: 'Transparent' },
-                    ] as { id: BgMode; label: string }[]
-                  ).map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() =>
-                        update({
-                          bgMode: mode.id,
-                          transparentBg: mode.id === 'transparent',
-                        })
-                      }
-                      className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                        style.bgMode === mode.id
-                          ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {style.bgMode !== 'transparent' && (
-                <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="bg-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        {style.bgMode === 'gradient' ? 'Background Start Color' : 'Background Color'}
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          id="bg-color"
-                          type="color"
-                          value={style.bgColor}
-                          onChange={(e) => update({ bgColor: e.target.value })}
-                          className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
-                        />
-                        <input
-                          type="text"
-                          value={style.bgColor}
-                          onChange={(e) => update({ bgColor: e.target.value })}
-                          aria-label="Background hex color"
-                          className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
-                        />
-                      </div>
-                    </div>
-
-                    {style.bgMode === 'gradient' && (
-                      <div>
-                        <label htmlFor="bg-grad2-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                          Background End Color
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            id="bg-grad2-color"
-                            type="color"
-                            value={style.bgGradientColor2}
-                            onChange={(e) => update({ bgGradientColor2: e.target.value })}
-                            className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
-                          />
-                          <input
-                            type="text"
-                            value={style.bgGradientColor2}
-                            onChange={(e) => update({ bgGradientColor2: e.target.value })}
-                            aria-label="Background gradient end hex color"
-                            className="flex-1 px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {style.bgMode === 'gradient' && (
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        <label htmlFor="bg-grad-angle">Background Gradient Angle</label>
-                        <span className="font-mono tabular-nums">{style.bgGradientAngle}&deg;</span>
-                      </div>
-                      <input
-                        id="bg-grad-angle"
-                        type="range"
-                        min={0}
-                        max={360}
-                        step={15}
-                        value={style.bgGradientAngle}
-                        onChange={(e) => update({ bgGradientAngle: Number(e.target.value) })}
-                        className="w-full accent-blue-600 cursor-pointer"
-                      />
-                    </div>
-                  )}
-
-                  {/* Subtle Patterns */}
-                  <div>
-                    <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                      Subtle Background Pattern
-                    </span>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {BG_PATTERNS.map((pat) => {
-                        const active = style.bgPattern === pat.id;
-                        return (
-                          <button
-                            key={pat.id}
-                            type="button"
-                            onClick={() => update({ bgPattern: pat.id })}
-                            className={`px-3 py-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                              active
-                                ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                            }`}
-                          >
-                            {pat.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Card Corners & Quiet Margin */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-1">
-                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={style.bgCardRounded}
-                        onChange={(e) => update({ bgCardRounded: e.target.checked })}
-                        className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                      />
-                      <span>Rounded card background</span>
-                    </label>
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                        <label htmlFor="bg-card-pad">Card Quiet Padding</label>
-                        <span className="font-mono tabular-nums">{style.bgCardPadding}px</span>
-                      </div>
-                      <input
-                        id="bg-card-pad"
-                        type="range"
-                        min={0}
-                        max={24}
-                        step={2}
-                        value={style.bgCardPadding}
-                        onChange={(e) => update({ bgCardPadding: Number(e.target.value) })}
-                        className="w-full accent-blue-600 cursor-pointer"
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
+            <BackgroundSection
+              bgMode={style.bgMode}
+              bgColor={style.bgColor}
+              bgGradientColor2={style.bgGradientColor2}
+              bgGradientAngle={style.bgGradientAngle}
+              bgPattern={style.bgPattern}
+              bgCardRounded={style.bgCardRounded}
+              bgCardPadding={style.bgCardPadding}
+              onUpdate={update}
+            />
           )}
         </div>
 
@@ -1353,7 +1955,7 @@ export function QRCustomizationPanel({
             type="button"
             onClick={() => toggleSection('logo')}
             aria-expanded={openSections.logo}
-            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-75 cursor-pointer"
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <ImagePlus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -1373,218 +1975,16 @@ export function QRCustomizationPanel({
           </button>
 
           {openSections.logo && (
-            <div className="px-5 sm:px-6 pb-5 space-y-4">
-              {/* Built-in Icon Stickers */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    Built-In Vector Stickers
-                  </span>
-                  {style.stickerId && (
-                    <button
-                      type="button"
-                      onClick={() => update({ stickerId: null, logoDataUrl: null })}
-                      className="text-[11px] font-medium text-slate-500 hover:text-red-600 cursor-pointer"
-                    >
-                      Clear sticker
-                    </button>
-                  )}
-                </div>
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                  {BUILTIN_STICKERS.map((stk) => {
-                    const active = style.stickerId === stk.id;
-                    return (
-                      <button
-                        key={stk.id}
-                        type="button"
-                        onClick={() => handleSelectSticker(stk.id)}
-                        className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-[11px] font-medium transition-all cursor-pointer ${
-                          active
-                            ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                        }`}
-                      >
-                        <img
-                          src={getStickerIconDataUrl(stk.id)}
-                          alt={stk.label}
-                          width={28}
-                          height={28}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-7 h-7 rounded-lg"
-                        />
-                        <span className="truncate max-w-full">{stk.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Upload Custom Logo */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                className="hidden"
-                onChange={(e) => handleLogoUpload(e.target.files?.[0])}
-              />
-
-              {!hasActiveLogo ? (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full py-5 px-4 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 rounded-xl flex flex-col items-center justify-center gap-1.5 text-center transition-colors cursor-pointer"
-                >
-                  <ImagePlus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                  <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    Or Upload Custom Logo Image
-                  </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    PNG, JPG, SVG, or WebP · Error correction upgrades to H automatically
-                  </span>
-                </button>
-              ) : (
-                <div className="flex items-center justify-between gap-4 p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={style.logoDataUrl || (style.stickerId ? getStickerIconDataUrl(style.stickerId) : '')}
-                      alt="Active QR center logo"
-                      width={44}
-                      height={44}
-                      decoding="async"
-                      className={`w-11 h-11 object-cover border border-slate-200 dark:border-slate-700 bg-white shrink-0 ${
-                        style.logoShape === 'circle'
-                          ? 'rounded-full'
-                          : style.logoShape === 'rounded'
-                            ? 'rounded-lg'
-                            : 'rounded-none'
-                      }`}
-                    />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
-                        {style.stickerId
-                          ? `${BUILTIN_STICKERS.find((s) => s.id === style.stickerId)?.label} sticker active`
-                          : 'Custom center logo active'}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Clean {style.logoShape} cutout · Error correction {style.errorCorrection}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer"
-                    >
-                      Upload own
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => update({ logoDataUrl: null, stickerId: null })}
-                      aria-label="Remove logo"
-                      className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {logoError && (
-                <p className="text-xs font-medium text-red-600">{logoError}</p>
-              )}
-
-              {/* Clean Cutout Controls */}
-              {hasActiveLogo && (
-                <div className="space-y-4 pt-1 border-t border-slate-100 dark:border-slate-800">
-                  <div>
-                    <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                      Cleared Logo Shape (No half-cut dots)
-                    </span>
-                    <div className="grid grid-cols-4 gap-2">
-                      {LOGO_SHAPES.map((opt) => {
-                        const active = style.logoShape === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => update({ logoShape: opt.id })}
-                            className={`px-2.5 py-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                              active
-                                ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        <label htmlFor="logo-size">Logo Size</label>
-                        <span className="font-mono tabular-nums">{style.logoSizePercent}%</span>
-                      </div>
-                      <input
-                        id="logo-size"
-                        type="range"
-                        min={12}
-                        max={34}
-                        step={1}
-                        value={style.logoSizePercent}
-                        onChange={(e) => update({ logoSizePercent: Number(e.target.value) })}
-                        className="w-full accent-blue-600 cursor-pointer"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        <label htmlFor="logo-padding">Logo Padding</label>
-                        <span className="font-mono tabular-nums">{style.logoPaddingPercent}%</span>
-                      </div>
-                      <input
-                        id="logo-padding"
-                        type="range"
-                        min={0}
-                        max={28}
-                        step={2}
-                        value={style.logoPaddingPercent}
-                        onChange={(e) => update({ logoPaddingPercent: Number(e.target.value) })}
-                        className="w-full accent-blue-600 cursor-pointer"
-                      />
-                    </div>
-                  </div>
-
-                  {style.logoSizePercent > 25 && (
-                    <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                      <span>
-                        Logo sizes above 25% cover more data modules. Keep below 25% or verify the live scan badge below before printing.
-                      </span>
-                    </div>
-                  )}
-
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={style.logoBgEnabled}
-                      onChange={(e) =>
-                        update({
-                          logoBgEnabled: e.target.checked,
-                          logoPadding: e.target.checked,
-                        })
-                      }
-                      className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                    />
-                    <span>White background behind logo</span>
-                  </label>
-                </div>
-              )}
-            </div>
+            <LogoSection
+              stickerId={style.stickerId}
+              logoDataUrl={style.logoDataUrl}
+              errorCorrection={style.errorCorrection}
+              logoShape={style.logoShape}
+              logoSizePercent={style.logoSizePercent}
+              logoPaddingPercent={style.logoPaddingPercent}
+              logoBgEnabled={style.logoBgEnabled}
+              onUpdate={update}
+            />
           )}
         </div>
 
@@ -1594,7 +1994,7 @@ export function QRCustomizationPanel({
             type="button"
             onClick={() => toggleSection('frame')}
             aria-expanded={openSections.frame}
-            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-75 cursor-pointer"
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Frame className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -1608,141 +2008,14 @@ export function QRCustomizationPanel({
           </button>
 
           {openSections.frame && (
-            <div className="px-5 sm:px-6 pb-5 space-y-4">
-              <div className="flex sm:grid sm:grid-cols-5 lg:grid-cols-7 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
-                {FRAME_OPTIONS.map((opt) => {
-                  const active = style.frameStyle === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => update({ frameStyle: opt.id })}
-                      className={`shrink-0 snap-start w-[78px] sm:w-auto flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border text-[11px] font-medium transition-all cursor-pointer ${
-                        active
-                          ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                      }`}
-                    >
-                      <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true">
-                        {renderFramePreviewSvg(opt.id)}
-                      </svg>
-                      <span className="truncate max-w-full">{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {style.frameStyle !== 'none' && (
-                <div className="space-y-3.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                      <label htmlFor="frame-text" className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                        Frame Label Text
-                      </label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {QUICK_FRAME_LABELS.map((lbl) => (
-                          <button
-                            key={lbl}
-                            type="button"
-                            onClick={() => update({ frameText: lbl })}
-                            className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
-                              style.frameText === lbl
-                                ? 'bg-blue-600 text-white border-blue-600'
-                                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                            }`}
-                          >
-                            {lbl}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <input
-                      id="frame-text"
-                      type="text"
-                      maxLength={28}
-                      value={style.frameText}
-                      onChange={(e) => update({ frameText: e.target.value })}
-                      placeholder="Scan me"
-                      className="w-full px-3 py-2 text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div>
-                      <label htmlFor="frame-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        Frame Color
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          id="frame-color"
-                          type="color"
-                          value={style.frameColor}
-                          onChange={(e) => update({ frameColor: e.target.value })}
-                          className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
-                        />
-                        <input
-                          type="text"
-                          value={style.frameColor}
-                          onChange={(e) => update({ frameColor: e.target.value })}
-                          aria-label="Frame hex color"
-                          className="w-full px-2.5 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="frame-text-color" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        Font Color
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          id="frame-text-color"
-                          type="color"
-                          value={style.frameTextColor}
-                          onChange={(e) => update({ frameTextColor: e.target.value })}
-                          className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800 cursor-pointer"
-                        />
-                        <input
-                          type="text"
-                          value={style.frameTextColor}
-                          onChange={(e) => update({ frameTextColor: e.target.value })}
-                          aria-label="Frame font hex color"
-                          className="w-full px-2.5 py-2 text-xs font-mono uppercase text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <span className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                        Font Size
-                      </span>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {(
-                          [
-                            { id: 'sm', label: 'Small' },
-                            { id: 'md', label: 'Medium' },
-                            { id: 'lg', label: 'Large' },
-                          ] as { id: FrameFontSize; label: string }[]
-                        ).map((sz) => (
-                          <button
-                            key={sz.id}
-                            type="button"
-                            onClick={() => update({ frameFontSize: sz.id })}
-                            className={`py-2 px-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                              style.frameFontSize === sz.id
-                                ? 'bg-blue-600 text-white border-blue-600'
-                                : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                            }`}
-                          >
-                            {sz.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <FrameSection
+              frameStyle={style.frameStyle}
+              frameText={style.frameText}
+              frameColor={style.frameColor}
+              frameTextColor={style.frameTextColor}
+              frameFontSize={style.frameFontSize}
+              onUpdate={update}
+            />
           )}
         </div>
 
@@ -1752,7 +2025,7 @@ export function QRCustomizationPanel({
             type="button"
             onClick={() => toggleSection('quality')}
             aria-expanded={openSections.quality}
-            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+            className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-75 cursor-pointer"
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Sliders className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -1766,74 +2039,14 @@ export function QRCustomizationPanel({
           </button>
 
           {openSections.quality && (
-            <div className="px-5 sm:px-6 pb-5 space-y-5">
-              <div>
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                  <label htmlFor="export-size-slider">PNG Export Resolution</label>
-                  <span className="font-mono tabular-nums text-blue-700 dark:text-blue-400">
-                    {style.exportSize} &times; {style.exportSize} px
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 mb-2.5">
-                  {EXPORT_SIZES.map((sz) => (
-                    <button
-                      key={sz}
-                      type="button"
-                      onClick={() => update({ exportSize: sz })}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition-colors cursor-pointer tabular-nums ${
-                        style.exportSize === sz
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                      }`}
-                    >
-                      {sz}px
-                    </button>
-                  ))}
-                </div>
-                <input
-                  id="export-size-slider"
-                  type="range"
-                  min={256}
-                  max={4000}
-                  step={64}
-                  value={style.exportSize}
-                  onChange={(e) => update({ exportSize: Number(e.target.value) })}
-                  className="w-full accent-blue-600 cursor-pointer"
-                />
-              </div>
-
-              <div>
-                <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-                  Error Correction Level
-                </span>
-                <div className="grid grid-cols-4 gap-2">
-                  {ERROR_LEVELS.map((lvl) => {
-                    const active = style.errorCorrection === lvl.id;
-                    return (
-                      <button
-                        key={lvl.id}
-                        type="button"
-                        onClick={() => update({ errorCorrection: lvl.id })}
-                        className={`py-2 px-3 rounded-xl border text-center transition-all cursor-pointer ${
-                          active
-                            ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="text-sm font-bold">{lvl.label}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{lvl.pct}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                  Higher levels (Q or H) add redundancy so QR codes remain scannable even with center logos or minor wear.
-                </p>
-              </div>
-            </div>
+            <QualitySection
+              exportSize={style.exportSize}
+              errorCorrection={style.errorCorrection}
+              onUpdate={update}
+            />
           )}
         </div>
       </div>
     </div>
   );
-}
+});

@@ -102,10 +102,10 @@ export function LandingGeneratorPage({
   return (
     <div>
       {/* Dedicated Landing Page Hero with single H1 */}
-      <section className="relative pt-8 pb-7 sm:pt-11 sm:pb-9 overflow-hidden bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
+      <section className="qrb-hero relative pt-8 pb-7 sm:pt-11 sm:pb-9 overflow-hidden bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 w-[420px] h-[420px] rounded-full bg-blue-500/5 dark:bg-blue-500/10 blur-3xl"
+          className="pointer-events-none absolute -top-24 right-0 w-[420px] h-[420px] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.08)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(59,130,246,0.14)_0%,transparent_70%)]"
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
           <div className="max-w-3xl space-y-3">

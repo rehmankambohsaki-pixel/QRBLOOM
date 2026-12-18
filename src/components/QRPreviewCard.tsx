@@ -1,0 +1,741 @@
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  BookmarkPlus,
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  FileCode2,
+  FileText,
+  Image as ImageIcon,
+  Mail,
+  MessageCircle,
+  Send,
+  Share2,
+  Smartphone,
+} from 'lucide-react';
+import { QRStyleConfig, QRType } from '../types/qr';
+import {
+  AutoScanResult,
+  buildQRSvg,
+  createQRMatrix,
+  downloadQRAsPdf,
+  downloadQRAsPng,
+  downloadQRAsSvg,
+  getEffectiveLogoUrl,
+  normalizeQRStyle,
+  renderQRToCanvas,
+  runAutoScanTest,
+  svgToDataUrl,
+} from '../utils/qrRenderer';
+import { renderQRAsync } from '../utils/qrWorkerClient';
+import { TranslationDict } from '../utils/i18n';
+
+const LIVE_PREVIEW_RENDER_SIZE = 280;
+
+function hexToRgb(hex: string): [number, number, number] | null {
+  const clean = hex.replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function getLuminance([r, g, b]: [number, number, number]): number {
+  const a = [r, g, b].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+}
+
+function getContrastRatio(fg: string, bg: string): number {
+  const c1 = hexToRgb(fg);
+  const c2 = hexToRgb(bg);
+  if (!c1 || !c2) return 10;
+  const l1 = getLuminance(c1);
+  const l2 = getLuminance(c2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+interface QRPreviewCardProps {
+  activeType: QRType;
+  debouncedPayload: string;
+  livePayload: string;
+  isEmptyPlaceholder: boolean;
+  style: QRStyleConfig;
+  onSaveHistorySnapshot: (payload: string, style: QRStyleConfig) => void;
+  onQrExported?: (type: QRType) => void;
+  t: TranslationDict['generator'];
+}
+
+interface PreviewRenderState {
+  dataUrl: string | null;
+  matrixSize: number;
+  error: string | null;
+}
+
+export const QRPreviewCard = memo(function QRPreviewCard({
+  activeType,
+  debouncedPayload,
+  livePayload,
+  isEmptyPlaceholder,
+  style,
+  onSaveHistorySnapshot,
+  onQrExported,
+  t,
+}: QRPreviewCardProps) {
+  const normalizedStyle = useMemo(() => normalizeQRStyle(style), [style]);
+  const deferredPayload = useDeferredValue(debouncedPayload);
+  const deferredStyle = useDeferredValue(normalizedStyle);
+
+  // Seed initial lightweight 280px preview synchronously on mount so there is zero blank flash
+  const [previewState, setPreviewState] = useState<PreviewRenderState>(() => {
+    try {
+      const m = createQRMatrix(deferredPayload, deferredStyle.errorCorrection);
+      const svg = buildQRSvg(deferredPayload, deferredStyle, LIVE_PREVIEW_RENDER_SIZE);
+      return { dataUrl: svgToDataUrl(svg), matrixSize: m.size, error: null };
+    } catch {
+      return {
+        dataUrl: null,
+        matrixSize: 0,
+        error:
+          'Text is too long for the selected error correction level. Try shortening your input or lowering error correction to L.',
+      };
+    }
+  });
+
+  const isFirstRenderRef = useRef(true);
+  const [renderRevision, setRenderRevision] = useState(0);
+  const [downloadFeedback, setDownloadFeedback] = useState<string | null>(null);
+  const [copiedType, setCopiedType] = useState<'svg' | 'payload' | 'image' | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [scanTestState, setScanTestState] = useState<{
+    testing: boolean;
+    result: AutoScanResult | null;
+  }>({ testing: false, result: null });
+
+  // Batch preview renders via requestAnimationFrame & Web Worker off the main thread
+  useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+
+    let cancelWorker: (() => void) | null = null;
+    const rafId = window.requestAnimationFrame(() => {
+      cancelWorker = renderQRAsync(
+        deferredPayload,
+        deferredStyle,
+        LIVE_PREVIEW_RENDER_SIZE,
+        (res) => {
+          if (res.ok && res.dataUrl) {
+            setPreviewState({
+              dataUrl: res.dataUrl,
+              matrixSize: res.matrixSize,
+              error: null,
+            });
+            setRenderRevision((r) => r + 1);
+          } else {
+            setPreviewState((prev) => ({
+              dataUrl: prev.dataUrl,
+              matrixSize: 0,
+              error:
+                res.error ||
+                'Unable to render QR preview for the current input.',
+            }));
+          }
+        }
+      );
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      cancelWorker?.();
+    };
+  }, [deferredPayload, deferredStyle]);
+
+  const scannability = useMemo(() => {
+    const warnings: string[] = [];
+    const recommendations: string[] = [];
+    const activeLogo = getEffectiveLogoUrl(deferredStyle);
+    const isTransparent =
+      deferredStyle.transparentBg || deferredStyle.bgMode === 'transparent';
+
+    let minRatio = 10;
+    if (!isTransparent) {
+      const bgColors =
+        deferredStyle.bgMode === 'gradient'
+          ? [deferredStyle.bgColor, deferredStyle.bgGradientColor2]
+          : [deferredStyle.bgColor];
+      const fgColors =
+        deferredStyle.gradientMode !== 'none'
+          ? [deferredStyle.fgColor, deferredStyle.gradientColor2]
+          : [deferredStyle.fgColor];
+      minRatio = Math.min(
+        ...fgColors.flatMap((fg) => bgColors.map((bg) => getContrastRatio(fg, bg)))
+      );
+
+      if (deferredStyle.customEyeColors) {
+        const eyeMin = Math.min(
+          ...bgColors.map((bg) =>
+            Math.min(
+              getContrastRatio(deferredStyle.eyeFrameColor, bg),
+              getContrastRatio(deferredStyle.eyeCenterColor, bg)
+            )
+          )
+        );
+        minRatio = Math.min(minRatio, eyeMin);
+      }
+    }
+
+    let contrastStatus: 'pass' | 'fair' | 'warn' | 'info' = 'pass';
+    let contrastNote = 'Strong contrast ratio for fast camera autofocus on screen and print.';
+    if (isTransparent) {
+      contrastStatus = 'info';
+      contrastNote = 'Transparent background enabled — ensure strong contrast against your final print surface.';
+    } else if (minRatio < 3.0) {
+      contrastStatus = 'warn';
+      contrastNote = 'Contrast is too low (< 3.0:1). Use a darker module ink on a light background.';
+      warnings.push('Low foreground-to-background contrast (< 3.0:1).');
+      recommendations.push('Choose darker dot/eye colors or a lighter solid background.');
+    } else if (minRatio < 4.5) {
+      contrastStatus = 'fair';
+      contrastNote = 'Readable on bright screens; darker dots improve print scanning in dim light.';
+    }
+
+    if (activeLogo && deferredStyle.logoSizePercent > 25) {
+      warnings.push(`Logo covers ${deferredStyle.logoSizePercent}% of center area (above 25% recommended max).`);
+      recommendations.push('Lower logo size to 18%–24% for reliable autofocus.');
+    }
+
+    if (
+      activeLogo &&
+      (deferredStyle.errorCorrection === 'L' || deferredStyle.errorCorrection === 'M')
+    ) {
+      warnings.push('Center logo is active without High (H) error correction.');
+      recommendations.push('Switch Error Correction to H (30%) so covered dots recover cleanly.');
+    }
+
+    if (previewState.matrixSize >= 45 && deferredStyle.exportSize < 512) {
+      warnings.push(`Dense matrix (${previewState.matrixSize}×${previewState.matrixSize}) at ${deferredStyle.exportSize}px.`);
+      recommendations.push('Export at 1024px or SVG for dense payloads.');
+    }
+
+    const complexShapes = new Set(['dots', 'star', 'heart', 'triangle', 'mosaic']);
+    if (complexShapes.has(deferredStyle.dotShape) || deferredStyle.eyeFrameShape === 'dotted-ring') {
+      recommendations.push('Decorative shapes reduce solid dot area—keep contrast high and verify below.');
+    }
+
+    if (deferredStyle.bgPattern !== 'none' || deferredStyle.bgMode === 'gradient') {
+      recommendations.push('Keep background textures/gradients bright so dark dots stand out cleanly.');
+    }
+
+    const risky =
+      contrastStatus === 'warn' ||
+      (Boolean(activeLogo) && deferredStyle.logoSizePercent > 26) ||
+      (Boolean(activeLogo) && deferredStyle.errorCorrection === 'L');
+
+    return {
+      rating: (risky ? 'Risky' : 'Good') as 'Good' | 'Risky',
+      ratio: minRatio,
+      contrastStatus,
+      contrastNote,
+      warnings,
+      recommendations,
+    };
+  }, [deferredStyle, previewState.matrixSize]);
+
+  // Run jsQR decode verification strictly after settle + browser idle so typing/tapping never stalls
+  useEffect(() => {
+    if (previewState.error || !previewState.dataUrl) {
+      setScanTestState({ testing: false, result: null });
+      return;
+    }
+
+    let cancelled = false;
+    setScanTestState((prev) => ({ ...prev, testing: true }));
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | null = null;
+    const delayMs = renderRevision === 0 ? 900 : 480;
+
+    const timerId = window.setTimeout(() => {
+      const executeCheck = () => {
+        if (cancelled) return;
+        void runAutoScanTest(deferredPayload, deferredStyle)
+          .then((result) => {
+            if (!cancelled) {
+              setScanTestState({ testing: false, result });
+            }
+          })
+          .catch(() => {
+            if (!cancelled) {
+              setScanTestState({
+                testing: false,
+                result: { scanned: false, matches: false, decodedText: null },
+              });
+            }
+          });
+      };
+
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(executeCheck, { timeout: 1500 });
+      } else {
+        executeCheck();
+      }
+    }, delayMs);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timerId);
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+    };
+  }, [deferredPayload, deferredStyle, previewState.error, previewState.dataUrl, renderRevision]);
+
+  const showToast = useCallback((label: string) => {
+    setDownloadFeedback(label);
+    window.setTimeout(() => {
+      setDownloadFeedback((cur) => (cur === label ? null : cur));
+    }, 2200);
+  }, []);
+
+  const handleDownloadPng = useCallback(async () => {
+    if (previewState.error) return;
+    await downloadQRAsPng(livePayload, normalizedStyle, `qrbloom-${activeType}.png`);
+    onSaveHistorySnapshot(livePayload, normalizedStyle);
+    onQrExported?.(activeType);
+    showToast('PNG downloaded');
+  }, [previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+
+  const handleDownloadSvg = useCallback(() => {
+    if (previewState.error) return;
+    downloadQRAsSvg(livePayload, normalizedStyle, `qrbloom-${activeType}.svg`);
+    onSaveHistorySnapshot(livePayload, normalizedStyle);
+    onQrExported?.(activeType);
+    showToast('SVG downloaded');
+  }, [previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+
+  const handleDownloadPdf = useCallback(async () => {
+    if (previewState.error) return;
+    await downloadQRAsPdf(livePayload, normalizedStyle, `qrbloom-${activeType}.pdf`);
+    onSaveHistorySnapshot(livePayload, normalizedStyle);
+    onQrExported?.(activeType);
+    showToast('PDF downloaded');
+  }, [previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+
+  const handleCopySvg = useCallback(async () => {
+    if (previewState.error) return;
+    const svg = buildQRSvg(livePayload, normalizedStyle, normalizedStyle.exportSize);
+    await navigator.clipboard.writeText(svg);
+    onQrExported?.(activeType);
+    setCopiedType('svg');
+    window.setTimeout(() => setCopiedType(null), 2000);
+  }, [previewState.error, livePayload, normalizedStyle, activeType, onQrExported]);
+
+  const handleCopyPayload = useCallback(async () => {
+    await navigator.clipboard.writeText(livePayload);
+    setCopiedType('payload');
+    window.setTimeout(() => setCopiedType(null), 2000);
+  }, [livePayload]);
+
+  const handleNativeShare = useCallback(async () => {
+    if (previewState.error) return;
+    try {
+      const canvas = await renderQRToCanvas(livePayload, normalizedStyle, 800);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/png')
+      );
+      if (blob && navigator.share) {
+        const file = new File([blob], `qrbloom-${activeType}.png`, {
+          type: 'image/png',
+        });
+        const shareData: ShareData = {
+          title: 'QR Code from QRBloom',
+          text: livePayload,
+        };
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          shareData.files = [file];
+        }
+        await navigator.share(shareData);
+        setShareOpen(false);
+        return;
+      }
+      if (blob && navigator.clipboard && typeof ClipboardItem !== 'undefined') {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        setCopiedType('image');
+        window.setTimeout(() => setCopiedType(null), 2200);
+      }
+    } catch {
+      // User dismissed share sheet cleanly
+    }
+  }, [previewState.error, livePayload, normalizedStyle, activeType]);
+
+  const handleCopyPngImage = useCallback(async () => {
+    if (previewState.error) return;
+    try {
+      const canvas = await renderQRToCanvas(livePayload, normalizedStyle, 800);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/png')
+      );
+      if (blob && navigator.clipboard && typeof ClipboardItem !== 'undefined') {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        setCopiedType('image');
+        window.setTimeout(() => setCopiedType(null), 2200);
+      }
+    } catch {
+      // Clipboard write unavailable
+    }
+  }, [previewState.error, livePayload, normalizedStyle]);
+
+  const handleSaveManualHistory = useCallback(() => {
+    onSaveHistorySnapshot(livePayload, normalizedStyle);
+    onQrExported?.(activeType);
+    showToast('Saved to History');
+  }, [onSaveHistorySnapshot, livePayload, normalizedStyle, onQrExported, activeType, showToast]);
+
+  const renderError = previewState.error;
+  const previewDataUrl = previewState.dataUrl;
+  const contrastRatio = scannability.ratio;
+  const lowContrast = scannability.contrastStatus === 'warn';
+  const shareTextEncoded = encodeURIComponent(
+    `Scan or open this link from QRBloom: ${livePayload}`
+  );
+
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/50 dark:shadow-black/30 overflow-hidden min-h-[680px]">
+      {/* Preview Header */}
+      <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            {t.livePreview}
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            {previewState.matrixSize > 0
+              ? `${previewState.matrixSize} × ${previewState.matrixSize} modules · Level ${normalizedStyle.errorCorrection}`
+              : 'Invalid payload'}
+          </p>
+        </div>
+
+        {renderError ? (
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 dark:text-red-400">
+            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+            <span>Limit exceeded</span>
+          </span>
+        ) : scannability.rating === 'Risky' || (scanTestState.result && !scanTestState.result.matches) ? (
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>
+              {scanTestState.result && !scanTestState.result.matches
+                ? 'May not scan'
+                : lowContrast
+                  ? t.lowContrast
+                  : 'Risky design'}
+            </span>
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{scanTestState.result?.matches ? 'Scan test passed' : t.readyToScan}</span>
+          </span>
+        )}
+      </div>
+
+      {/* Preview Vector SVG Stage (fixed dimensions prevent CLS) */}
+      <div
+        className={`p-6 sm:p-8 flex flex-col items-center justify-center min-h-[344px] sm:min-h-[380px] ${
+          normalizedStyle.transparentBg || normalizedStyle.bgMode === 'transparent'
+            ? 'qr-checkerboard'
+            : 'qr-studio-backdrop'
+        }`}
+      >
+        {renderError || !previewDataUrl ? (
+          <div className="w-[240px] h-[240px] sm:w-[280px] sm:h-[280px] flex items-center justify-center text-center p-5 bg-white dark:bg-slate-900 rounded-xl border border-red-200 dark:border-red-900 text-sm text-red-700 dark:text-red-300">
+            {renderError || 'Unable to render QR preview.'}
+          </div>
+        ) : (
+          <div className="relative flex items-center justify-center w-[240px] h-[240px] sm:w-[280px] sm:h-[280px]">
+            <img
+              src={previewDataUrl}
+              alt="Live generated QR code preview"
+              width={280}
+              height={280}
+              decoding="async"
+              className="w-[240px] h-[240px] sm:w-[280px] sm:h-[280px] object-contain rounded-xl shadow-md"
+            />
+          </div>
+        )}
+
+        <p className="mt-3 h-5 text-xs text-slate-500 dark:text-slate-400 text-center">
+          {isEmptyPlaceholder && !renderError
+            ? 'Showing sample preview · Enter your details to update immediately'
+            : '\u00A0'}
+        </p>
+      </div>
+
+      {/* Encoded Data Preview Bar */}
+      <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <span className="block text-[11px] font-medium text-slate-400 dark:text-slate-500">
+            {t.encodedOutput}
+          </span>
+          <p className="text-xs font-mono text-slate-700 dark:text-slate-300 truncate">
+            {livePayload}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleCopyPayload}
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-white dark:hover:bg-slate-800 rounded-md border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors shrink-0 cursor-pointer"
+        >
+          {copiedType === 'payload' ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="text-emerald-700 dark:text-emerald-400">{t.copied}</span>
+            </>
+          ) : (
+            <>
+              <Copy className="w-3.5 h-3.5" />
+              <span>{t.copyText}</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Download & Share Actions */}
+      <div className="p-5 space-y-3">
+        <div className="grid grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            disabled={Boolean(renderError)}
+            onClick={handleDownloadPng}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 border border-transparent hover:border-[#F5B800] disabled:opacity-50 rounded-xl shadow-xs transition-colors duration-75 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B800] focus-visible:ring-offset-2"
+          >
+            <ImageIcon className="w-4 h-4 shrink-0" />
+            <span>PNG</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={Boolean(renderError)}
+            onClick={handleDownloadSvg}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 active:bg-blue-200/70 disabled:opacity-50 rounded-xl border border-blue-200 dark:border-blue-800 transition-colors duration-75 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            <FileCode2 className="w-4 h-4 shrink-0" />
+            <span>SVG</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={Boolean(renderError)}
+            onClick={handleDownloadPdf}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 disabled:opacity-50 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors duration-75 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            <FileText className="w-4 h-4 shrink-0" />
+            <span>PDF</span>
+          </button>
+        </div>
+
+        {/* Scannability Safety & Live jsQR Decode Test */}
+        {!renderError && (
+          <div
+            className={`p-3.5 rounded-xl border text-xs space-y-2 min-h-[124px] ${
+              scannability.rating === 'Risky' || (scanTestState.result && !scanTestState.result.matches)
+                ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/80 text-amber-900 dark:text-amber-200'
+                : 'bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-900/70 text-emerald-900 dark:text-emerald-200'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+              <span className="inline-flex items-center gap-1.5">
+                {scannability.rating === 'Risky' ? (
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                )}
+                <span>Scannability: {scannability.rating}</span>
+              </span>
+              <span className="font-mono tabular-nums">
+                {normalizedStyle.transparentBg || normalizedStyle.bgMode === 'transparent'
+                  ? `Transparent · ${normalizedStyle.exportSize}px`
+                  : `Contrast ${contrastRatio.toFixed(1)}:1 · ${normalizedStyle.exportSize}px`}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-current/15 min-h-[22px]">
+              <span className="opacity-85">Live Auto-Scan Check:</span>
+              {scanTestState.testing || !scanTestState.result ? (
+                <span className="font-medium opacity-80">Checking scan...</span>
+              ) : scanTestState.result.matches ? (
+                <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Scan test passed</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 font-bold text-red-700 dark:text-red-300">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>May not scan</span>
+                </span>
+              )}
+            </div>
+
+            <p className="opacity-90 leading-relaxed">{scannability.contrastNote}</p>
+            {scannability.warnings.map((w) => (
+              <p key={w} className="font-medium">&bull; {w}</p>
+            ))}
+            {scannability.recommendations.slice(0, 2).map((rec) => (
+              <p key={rec} className="opacity-85">&rarr; {rec}</p>
+            ))}
+          </div>
+        )}
+
+        {/* Secondary Row: Share + Copy Image + Save History + Copy SVG */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={Boolean(renderError)}
+              onClick={() => setShareOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg transition-colors duration-75 cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>{t.share}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={Boolean(renderError)}
+              onClick={handleCopyPngImage}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors duration-75 cursor-pointer"
+            >
+              {copiedType === 'image' ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="text-emerald-700 dark:text-emerald-400">Image copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy image</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={Boolean(renderError)}
+              onClick={handleSaveManualHistory}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors duration-75 cursor-pointer"
+            >
+              <BookmarkPlus className="w-3.5 h-3.5" />
+              <span>{t.saveHistory}</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={Boolean(renderError)}
+            onClick={handleCopySvg}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors duration-75 cursor-pointer"
+          >
+            {copiedType === 'svg' ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                  {t.svgCopied}
+                </span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                <span>{t.copySvg}</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Direct Share Menu */}
+        {shareOpen && !renderError && (
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Share QR Code
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={handleNativeShare}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors duration-75 cursor-pointer"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Device Share</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyPngImage}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 rounded-lg transition-colors duration-75 cursor-pointer"
+              >
+                {copiedType === 'image' ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Image Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy Image</span>
+                  </>
+                )}
+              </button>
+              <a
+                href={`https://wa.me/?text=${shareTextEncoded}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 transition-colors duration-75"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Send QR via WhatsApp</span>
+              </a>
+              <a
+                href={`https://t.me/share/url?url=${encodeURIComponent(
+                  livePayload.startsWith('http') ? livePayload : 'https://qrbloom.online'
+                )}&text=${shareTextEncoded}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-100 transition-colors duration-75"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Send QR via Telegram</span>
+              </a>
+              <a
+                href={`mailto:?subject=${encodeURIComponent(
+                  'Shared QR Code from QRBloom'
+                )}&body=${shareTextEncoded}`}
+                className="col-span-2 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 rounded-lg transition-colors duration-75"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Share via Email</span>
+              </a>
+            </div>
+          </div>
+        )}
+
+        {downloadFeedback && (
+          <div
+            role="status"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-600" />
+            <span>{downloadFeedback}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});

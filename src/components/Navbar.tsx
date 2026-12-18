@@ -549,7 +549,7 @@ export function Navbar({
     <>
       <header
         ref={headerRef}
-        className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800"
+        className="sticky top-0 z-40 bg-white/[0.97] dark:bg-slate-950/[0.97] border-b border-slate-200 dark:border-slate-800"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Left: Brand logo + QRBloom text */}

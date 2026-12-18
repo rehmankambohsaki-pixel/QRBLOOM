@@ -16,46 +16,51 @@
       window.clarity = window.clarity || function(){ (window.clarity.q = window.clarity.q || []).push(arguments); };
 
       (function () {
+        var scheduled = false;
         var loaded = false;
+
+        function appendScript(src, extraAttrs) {
+          var head = document.head || document.getElementsByTagName('head')[0];
+          if (!head) return;
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = src;
+          if (extraAttrs && extraAttrs.crossOrigin) {
+            s.crossOrigin = extraAttrs.crossOrigin;
+          }
+          head.appendChild(s);
+        }
+
         function injectThirdPartyScripts() {
           if (loaded) return;
           loaded = true;
-          var head = document.head || document.getElementsByTagName('head')[0];
 
-          var gtagScript = document.createElement('script');
-          gtagScript.async = true;
-          gtagScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-21ZD47Z89B';
-          head.appendChild(gtagScript);
-
-          var adsScript = document.createElement('script');
-          adsScript.async = true;
-          adsScript.crossOrigin = 'anonymous';
-          adsScript.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7978457689916761';
-          head.appendChild(adsScript);
-
-          var clarityScript = document.createElement('script');
-          clarityScript.async = true;
-          clarityScript.src = 'https://www.clarity.ms/tag/zsc4huldey?ref=bwt';
-          head.appendChild(clarityScript);
+          appendScript('https://www.googletagmanager.com/gtag/js?id=G-21ZD47Z89B');
+          setTimeout(function () {
+            appendScript('https://www.clarity.ms/tag/zsc4huldey?ref=bwt');
+          }, 120);
+          setTimeout(function () {
+            appendScript('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7978457689916761', {
+              crossOrigin: 'anonymous'
+            });
+          }, 260);
         }
 
-        function scheduleLoad() {
+        function scheduleAfterLoadAndIdle() {
+          if (scheduled) return;
+          scheduled = true;
           if ('requestIdleCallback' in window) {
-            window.requestIdleCallback(injectThirdPartyScripts, { timeout: 2200 });
+            window.requestIdleCallback(injectThirdPartyScripts, { timeout: 2800 });
           } else {
-            setTimeout(injectThirdPartyScripts, 1500);
+            setTimeout(injectThirdPartyScripts, 1800);
           }
         }
 
         if (document.readyState === 'complete') {
-          scheduleLoad();
+          scheduleAfterLoadAndIdle();
         } else {
-          window.addEventListener('load', scheduleLoad, { once: true });
+          window.addEventListener('load', scheduleAfterLoadAndIdle, { once: true });
         }
-
-        ['pointerdown', 'keydown', 'scroll'].forEach(function (evt) {
-          window.addEventListener(evt, injectThirdPartyScripts, { once: true, passive: true });
-        });
       })();
     </script>
     <title data-rh="true">QRBloom – Free QR Code Generator &amp; Customizer</title>

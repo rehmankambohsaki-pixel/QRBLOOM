@@ -36,12 +36,35 @@ export function AdBanner({
     const el = insRef.current;
     if (!el) return;
 
-    pushedRef.current = true;
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch {
-      // Fail silently if ad blockers or local dev prevent AdSense load
+    let cancelled = false;
+    const pushAd = () => {
+      if (cancelled || pushedRef.current) return;
+      pushedRef.current = true;
+      try {
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      } catch {
+        // Fail silently if ad blockers or local dev prevent AdSense load
+      }
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(pushAd, { timeout: 2000 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(idleId);
+      };
     }
+
+    const timer = setTimeout(pushAd, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [enabled, slotId, adSlot]);
 
   if (!enabled) {

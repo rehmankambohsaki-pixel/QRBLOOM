@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlignLeft,
@@ -52,7 +52,7 @@ const HOME_TABS: {
   },
 ];
 
-export function HomeCoreInputs({
+export const HomeCoreInputs = memo(function HomeCoreInputs({
   activeType,
   onTypeChange,
   inputs,
@@ -60,11 +60,28 @@ export function HomeCoreInputs({
 }: HomeCoreInputsProps) {
   const [showWifiPass, setShowWifiPass] = useState(false);
 
-  const currentTab: HomeCoreQRType =
+  const normalizedActiveTab: HomeCoreQRType =
     activeType === 'text' || activeType === 'wifi' ? activeType : 'url';
+  const [instantTab, setInstantTab] = useState<HomeCoreQRType>(normalizedActiveTab);
+
+  useEffect(() => {
+    setInstantTab(normalizedActiveTab);
+  }, [normalizedActiveTab]);
+
+  const currentTab = instantTab;
   const currentMeta = HOME_TABS.find((t) => t.id === currentTab) ?? HOME_TABS[0];
 
-  const loadSample = () => {
+  const handleSelectTab = useCallback(
+    (tabId: HomeCoreQRType) => {
+      setInstantTab(tabId);
+      startTransition(() => {
+        onTypeChange(tabId);
+      });
+    },
+    [onTypeChange]
+  );
+
+  const loadSample = useCallback(() => {
     if (currentTab === 'url') {
       onChange({ ...inputs, url: 'https://qrbloom.online' });
     } else if (currentTab === 'text') {
@@ -83,9 +100,9 @@ export function HomeCoreInputs({
         },
       });
     }
-  };
+  }, [currentTab, inputs, onChange]);
 
-  const clearCurrent = () => {
+  const clearCurrent = useCallback(() => {
     if (currentTab === 'url') {
       onChange({ ...inputs, url: '' });
     } else if (currentTab === 'text') {
@@ -96,7 +113,7 @@ export function HomeCoreInputs({
         wifi: { ssid: '', password: '', encryption: 'WPA', hidden: false },
       });
     }
-  };
+  }, [currentTab, inputs, onChange]);
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 min-h-[340px]">
@@ -116,8 +133,8 @@ export function HomeCoreInputs({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => onTypeChange(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                onClick={() => handleSelectTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-75 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                   active
                     ? 'bg-blue-600 text-white shadow-xs'
                     : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-700 dark:hover:text-blue-300'
@@ -133,7 +150,7 @@ export function HomeCoreInputs({
         <Link
           to="/qr-code-types"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 transition-colors duration-75 whitespace-nowrap shrink-0"
         >
           <Grid2x2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>More QR types</span>
@@ -152,7 +169,7 @@ export function HomeCoreInputs({
           <button
             type="button"
             onClick={loadSample}
-            className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors duration-75 cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Fill example</span>
@@ -160,7 +177,7 @@ export function HomeCoreInputs({
           <button
             type="button"
             onClick={clearCurrent}
-            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors duration-75 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Clear</span>
@@ -180,10 +197,10 @@ export function HomeCoreInputs({
             value={inputs.url}
             onChange={(e) => onChange({ ...inputs, url: e.target.value })}
             placeholder="Paste any link, URL, or prompt (e.g. https://yourwebsite.com)"
-            className="w-full px-4 py-4 text-base sm:text-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition-all"
+            className="w-full px-4 py-4 text-base sm:text-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition-colors duration-75"
           />
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            Updates your QR code instantaneously as you type. Static links never expire.
+            Updates your QR code smoothly as you type. Static links never expire.
           </p>
         </div>
       )}
@@ -200,7 +217,7 @@ export function HomeCoreInputs({
             value={inputs.text}
             onChange={(e) => onChange({ ...inputs, text: e.target.value })}
             placeholder="Type or paste any plain text, prompt, coupon code, or note..."
-            className="w-full px-4 py-3.5 text-base text-slate-900 dark:text-slate-100 placeholder:text-slate-400 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition-all resize-y"
+            className="w-full px-4 py-3.5 text-base text-slate-900 dark:text-slate-100 placeholder:text-slate-400 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 transition-colors duration-75 resize-y"
           />
           <div className="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             <span>Supports UTF-8 text and line breaks</span>
@@ -318,4 +335,4 @@ export function HomeCoreInputs({
       </div>
     </div>
   );
-}
+});

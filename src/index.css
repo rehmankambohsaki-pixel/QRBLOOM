@@ -44,6 +44,16 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="tab"],
+  [role="button"] {
+    touch-action: manipulation;
+  }
 }
 
 .text-balance {

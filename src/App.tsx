@@ -368,83 +368,105 @@ export default function App() {
     // Kept lightweight and local on public pages without loading Firebase SDK
   }, []);
 
-  const handleReopenHistory = (item: QRHistoryItem) => {
-    setStyle(item.style);
-    if (item.type === 'url') {
-      setActiveType('url');
-      setInputs((prev) => ({ ...prev, url: item.payload }));
-      if (route !== '/' && route !== '/url-qr-code-generator') {
-        routerNavigate('/url-qr-code-generator');
+  const handleReopenHistory = useCallback(
+    (item: QRHistoryItem) => {
+      setStyle(item.style);
+      if (item.type === 'url') {
+        setActiveType('url');
+        setInputs((prev) => ({ ...prev, url: item.payload }));
+        if (route !== '/' && route !== '/url-qr-code-generator') {
+          routerNavigate('/url-qr-code-generator');
+        }
+      } else {
+        setActiveType('text');
+        setInputs((prev) => ({ ...prev, text: item.payload }));
+        if (route !== '/' && route !== '/text-qr-code-generator') {
+          routerNavigate('/text-qr-code-generator');
+        }
       }
-    } else {
-      setActiveType('text');
-      setInputs((prev) => ({ ...prev, text: item.payload }));
-      if (route !== '/' && route !== '/text-qr-code-generator') {
-        routerNavigate('/text-qr-code-generator');
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [route, routerNavigate]
+  );
 
-  const handleDeleteHistory = (id: string) => {
+  const handleDeleteHistory = useCallback((id: string) => {
     setHistory((prev) => {
       const next = prev.filter((item) => item.id !== id);
       saveQRHistory(next);
       return next;
     });
-  };
+  }, []);
 
-  const handleClearHistory = () => {
+  const handleClearHistory = useCallback(() => {
     setHistory([]);
     saveQRHistory([]);
-  };
+  }, []);
 
-  const handleApplyTemplate = (template: QRTemplateItem) => {
-    setActiveType(template.qrType);
-    setInputs((prev) => ({ ...prev, ...template.inputPatch }));
-    setStyle(template.style);
-    if (HOME_CORE_TYPES.has(template.qrType)) {
+  const handleApplyTemplate = useCallback(
+    (template: QRTemplateItem) => {
+      setActiveType(template.qrType);
+      setInputs((prev) => ({ ...prev, ...template.inputPatch }));
+      setStyle(template.style);
+      if (HOME_CORE_TYPES.has(template.qrType)) {
+        navigate('/');
+      } else {
+        routerNavigate(getDedicatedUrlForQRType(template.qrType));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [navigate, routerNavigate]
+  );
+
+  const handleSendScannedToGenerator = useCallback(
+    (decodedText: string) => {
+      if (/^https?:\/\//i.test(decodedText)) {
+        setActiveType('url');
+        setInputs((prev) => ({ ...prev, url: decodedText }));
+      } else {
+        setActiveType('text');
+        setInputs((prev) => ({ ...prev, text: decodedText }));
+      }
       navigate('/');
-    } else {
-      routerNavigate(getDedicatedUrlForQRType(template.qrType));
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [navigate]
+  );
 
-  const handleSendScannedToGenerator = (decodedText: string) => {
-    if (/^https?:\/\//i.test(decodedText)) {
+  const handleStartFromBlog = useCallback(
+    (type: QRType) => {
+      setActiveType(type);
+      if (HOME_CORE_TYPES.has(type)) {
+        navigate('/');
+      } else {
+        routerNavigate(getDedicatedUrlForQRType(type));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [navigate, routerNavigate]
+  );
+
+  const handleUseUtmInGenerator = useCallback(
+    (utmUrl: string) => {
       setActiveType('url');
-      setInputs((prev) => ({ ...prev, url: decodedText }));
-    } else {
-      setActiveType('text');
-      setInputs((prev) => ({ ...prev, text: decodedText }));
-    }
-    navigate('/');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleStartFromBlog = (type: QRType) => {
-    setActiveType(type);
-    if (HOME_CORE_TYPES.has(type)) {
+      setInputs((prev) => ({ ...prev, url: utmUrl }));
       navigate('/');
-    } else {
-      routerNavigate(getDedicatedUrlForQRType(type));
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [navigate]
+  );
 
-  const handleUseUtmInGenerator = (utmUrl: string) => {
-    setActiveType('url');
-    setInputs((prev) => ({ ...prev, url: utmUrl }));
-    navigate('/');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const handleOpenGeneratorWithSize = useCallback(
+    (exportSize: number) => {
+      setStyle((prev) => ({ ...prev, exportSize }));
+      navigate('/');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [navigate]
+  );
 
-  const handleOpenGeneratorWithSize = (exportSize: number) => {
-    setStyle((prev) => ({ ...prev, exportSize }));
-    navigate('/');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const t = TRANSLATIONS[language];
   const isMaintenanceBlocked = siteSettings.maintenanceMode && route !== '/admin';
@@ -458,7 +480,7 @@ export default function App() {
         currentSearch={location.search}
         onNavigate={navigate}
         theme={theme}
-        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={handleToggleTheme}
         language={language}
         onChangeLanguage={setLanguage}
         enableTemplates={siteSettings.enableTemplates}
