@@ -23,7 +23,6 @@ export interface QRLandingPageConfig {
     | '/disclaimer'
     | '/terms'
     | '/site-map'
-    | '/admin'
   >;
   qrType: QRType;
   badge: string;

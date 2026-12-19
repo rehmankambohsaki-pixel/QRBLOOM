@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { BLOG_POSTS } from '../data/blogPosts';
+import { QR_FORMAT_COUNT } from '../data/formatCatalog';
 
 const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -32,7 +33,7 @@ export function HtmlSitemapPage() {
               </li>
               <li>
                 <Link to="/qr-code-types" onClick={scrollTop} className="hover:underline">
-                  All 25 QR Code Types &amp; Generators Hub
+                  All {QR_FORMAT_COUNT} QR Code Types &amp; Generators Hub
                 </Link>
               </li>
               <li>

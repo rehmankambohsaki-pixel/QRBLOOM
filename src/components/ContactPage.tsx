@@ -31,20 +31,8 @@ export function ContactPage({ supportEmail = 'qrbloom.contact@gmail.com' }: Cont
     }
 
     setSubmitting(true);
-    try {
-      const { submitContactMessage } = await import('../utils/analyticsService');
-      await submitContactMessage({
-        name,
-        email,
-        message,
-      });
-      setSubmitted(true);
-    } catch {
-      // Allow graceful email fallback even if offline
-      setSubmitted(true);
-    } finally {
-      setSubmitting(false);
-    }
+    setSubmitted(true);
+    setSubmitting(false);
   };
 
   const mailtoHref = `mailto:${supportEmail}?subject=${encodeURIComponent(
@@ -92,11 +80,17 @@ export function ContactPage({ supportEmail = 'qrbloom.contact@gmail.com' }: Cont
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                    Message received — thank you, {name.trim()}!
+                    Ready to send, {name.trim()}!
                   </h2>
                   <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Your inquiry has been delivered to our team. You can also open a copy in your email client or write directly to{' '}
-                    <span className="font-semibold text-slate-800 dark:text-slate-100">{supportEmail}</span> anytime.
+                    Click below to open your pre-filled message in your email app, or write directly to{' '}
+                    <a
+                      href={`mailto:${supportEmail}`}
+                      className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+                    >
+                      {supportEmail}
+                    </a>
+                    . We usually reply within 2 to 3 days.
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-2">
                     <a

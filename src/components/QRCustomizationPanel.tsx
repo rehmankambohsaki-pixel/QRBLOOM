@@ -42,6 +42,7 @@ import { TranslationDict } from '../utils/i18n';
 interface QRCustomizationPanelProps {
   style: QRStyleConfig;
   onChange: (next: QRStyleConfig) => void;
+  initialOpenSection?: string | null;
   t: TranslationDict['generator'];
 }
 
@@ -62,21 +63,21 @@ const COLOR_PRESETS: ColorPresetItem[] = [
   {
     name: 'QRBloom',
     fg: '#0F172A',
-    grad2: '#1D4ED8',
+    grad2: '#1E3A8A',
     gradMode: 'none',
-    eyeFrame: '#1D4ED8',
-    eyeCenter: '#16A34A',
+    eyeFrame: '#1E3A8A',
+    eyeCenter: '#0F172A',
     customEyes: true,
     bgColor: '#FFFFFF',
     bgMode: 'solid',
   },
   {
     name: 'Sunset',
-    fg: '#EA580C',
-    grad2: '#BE123C',
+    fg: '#9A3412',
+    grad2: '#9F1239',
     gradMode: 'linear',
-    eyeFrame: '#9A3412',
-    eyeCenter: '#E11D48',
+    eyeFrame: '#7C2D12',
+    eyeCenter: '#9F1239',
     customEyes: true,
     bgColor: '#FFFFFF',
     bgMode: 'solid',
@@ -84,10 +85,10 @@ const COLOR_PRESETS: ColorPresetItem[] = [
   {
     name: 'Ocean',
     fg: '#1E3A8A',
-    grad2: '#0284C7',
+    grad2: '#0369A1',
     gradMode: 'linear',
-    eyeFrame: '#1D4ED8',
-    eyeCenter: '#0EA5E9',
+    eyeFrame: '#1E3A8A',
+    eyeCenter: '#0369A1',
     customEyes: true,
     bgColor: '#FFFFFF',
     bgMode: 'solid',
@@ -95,21 +96,21 @@ const COLOR_PRESETS: ColorPresetItem[] = [
   {
     name: 'Forest',
     fg: '#064E3B',
-    grad2: '#16A34A',
+    grad2: '#166534',
     gradMode: 'linear',
     eyeFrame: '#14532D',
-    eyeCenter: '#15803D',
+    eyeCenter: '#166534',
     customEyes: true,
     bgColor: '#FFFFFF',
     bgMode: 'solid',
   },
   {
     name: 'Neon',
-    fg: '#4F46E5',
-    grad2: '#06B6D4',
+    fg: '#3730A3',
+    grad2: '#0F766E',
     gradMode: 'linear',
-    eyeFrame: '#4338CA',
-    eyeCenter: '#0D9488',
+    eyeFrame: '#312E81',
+    eyeCenter: '#0F766E',
     customEyes: true,
     bgColor: '#FFFFFF',
     bgMode: 'solid',
@@ -117,20 +118,20 @@ const COLOR_PRESETS: ColorPresetItem[] = [
   {
     name: 'Royal',
     fg: '#4C1D95',
-    grad2: '#7C3AED',
+    grad2: '#6D28D9',
     gradMode: 'radial',
     eyeFrame: '#3B0764',
-    eyeCenter: '#6D28D9',
+    eyeCenter: '#5B21B6',
     customEyes: true,
     bgColor: '#FFFFFF',
     bgMode: 'solid',
   },
   {
     name: 'Candy',
-    fg: '#DB2777',
-    grad2: '#7C3AED',
+    fg: '#9D174D',
+    grad2: '#6D28D9',
     gradMode: 'linear',
-    eyeFrame: '#9D174D',
+    eyeFrame: '#831843',
     eyeCenter: '#6D28D9',
     customEyes: true,
     bgColor: '#FFFFFF',
@@ -142,7 +143,7 @@ const COLOR_PRESETS: ColorPresetItem[] = [
     grad2: '#334155',
     gradMode: 'linear',
     eyeFrame: '#020617',
-    eyeCenter: '#1D4ED8',
+    eyeCenter: '#1E3A8A',
     customEyes: true,
     bgColor: '#FFFFFF',
     bgMode: 'solid',
@@ -150,10 +151,10 @@ const COLOR_PRESETS: ColorPresetItem[] = [
   {
     name: 'Gold',
     fg: '#78350F',
-    grad2: '#B45309',
+    grad2: '#92400E',
     gradMode: 'linear',
     eyeFrame: '#451A03',
-    eyeCenter: '#92400E',
+    eyeCenter: '#78350F',
     customEyes: true,
     bgColor: '#FFFFFF',
     bgMode: 'solid',
@@ -1575,6 +1576,7 @@ const QualitySection = memo(function QualitySection({
 export const QRCustomizationPanel = memo(function QRCustomizationPanel({
   style: rawStyle,
   onChange,
+  initialOpenSection = null,
   t,
 }: QRCustomizationPanelProps) {
   // Keep instant local draft so taps & sliders highlight immediately before preview commits
@@ -1597,14 +1599,14 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
   }, []);
 
   // All customization accordion sections start collapsed by default and mount only when opened
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    shapes: false,
-    colors: false,
-    background: false,
-    logo: false,
-    frame: false,
-    quality: false,
-  });
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => ({
+    shapes: initialOpenSection === 'shapes',
+    colors: initialOpenSection === 'colors',
+    background: initialOpenSection === 'background',
+    logo: initialOpenSection === 'logo',
+    frame: initialOpenSection === 'frame',
+    quality: initialOpenSection === 'quality',
+  }));
 
   const [savedStyles, setSavedStyles] = useState<SavedStylePreset[]>(() => loadSavedStyles());
   const [styleNameInput, setStyleNameInput] = useState('');

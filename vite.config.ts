@@ -51,7 +51,7 @@ export default defineConfig(() => {
         resolveDependencies(_filename, deps) {
           return deps.filter(
             (dep) =>
-              !/(firebase|jspdf|html2canvas|jsqr|jszip|AdminPage|ToolsPage|ToolsScannerTab|ToolsBulkTab|ToolsBarcodeTab|BlogPage|TemplatesPage|AboutPage|FaqPage|ContactPage|LegalPages|HtmlSitemapPage|LandingGeneratorPage|UtmBuilderPage|QrSizeCalculatorPage|NotFoundPage|barcodeRenderer|purify)/i.test(
+              !/(QRCustomizationPanel|csvParser|jspdf|html2canvas|jsqr|jszip|ToolsPage|ToolsScannerTab|ToolsBulkTab|ToolsBarcodeTab|QrScannerPage|BulkQrPage|BarcodeGeneratorPage|BlogPage|TemplatesPage|AboutPage|FaqPage|ContactPage|LegalPages|HtmlSitemapPage|LandingGeneratorPage|UtmBuilderPage|QrSizeCalculatorPage|NotFoundPage|barcodeRenderer|purify)/i.test(
                 dep
               )
           );
@@ -60,9 +60,6 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
-              return 'firebase-vendor';
-            }
             if (
               id.includes('node_modules/react-dom') ||
               id.includes('node_modules/react/') ||

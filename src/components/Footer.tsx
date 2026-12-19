@@ -273,18 +273,13 @@ export function Footer({
               </li>
               <li>
                 <Link to="/contact" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  Report a problem / give feedback
+                  Contact Support
                 </Link>
               </li>
               <li>
                 <a href={`mailto:${supportEmail}`} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  Email: {supportEmail}
+                  {supportEmail}
                 </a>
-              </li>
-              <li className="pt-1">
-                <Link to="/admin" onClick={scrollToTop} className="text-xs text-slate-500 dark:text-slate-500 hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  Admin Portal
-                </Link>
               </li>
             </ul>
           </div>

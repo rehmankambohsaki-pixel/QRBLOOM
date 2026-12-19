@@ -12,6 +12,11 @@ import {
 } from '../src/seoData.js';
 import { NEW_QR_LANDING_DATA } from '../src/data/qrTypeLandingData.js';
 import { TOOL_PAGES_DATA } from '../src/data/toolPagesData.js';
+import {
+  BARCODE_FORMAT_COUNT,
+  QR_FORMAT_COUNT,
+  SUPPORT_EMAIL,
+} from '../src/data/formatCatalog.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -258,8 +263,18 @@ function renderAboutFallbackHtml() {
     <p>QRBloom is an independent, browser-first QR code and barcode studio built for small businesses, creators, educators, shops, and everyday users. We started QRBloom after seeing people locked out of printed menus, flyers, and posters when free-trial dynamic links expired behind paywalls.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Why QRBloom Was Built &amp; What Makes It Different</h2>
     <p>Every matrix calculation, scannability contrast check, SVG vector path, high-resolution PNG up to 4000px, printable A4 PDF, CSV bulk ZIP archive, and image QR scan executes locally inside your browser. Sensitive WiFi passwords, personal phone numbers, vCards, and UPI Virtual Payment Addresses never leave your device.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Why people can trust QRBloom</h2>
+    <ul class="list-disc pl-5 space-y-1.5">
+      <li>${QR_FORMAT_COUNT} QR formats</li>
+      <li>${BARCODE_FORMAT_COUNT} barcode formats</li>
+      <li>No signup, no watermark</li>
+      <li>Runs in your browser: your data is not uploaded or stored</li>
+      <li>PNG, SVG, and PDF downloads</li>
+      <li>Static QR codes that never expire</li>
+    </ul>
+    <p>Questions? Email <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline font-medium">${escapeHtml(SUPPORT_EMAIL)}</a>. For full details on browser-local processing, analytics, and cookies, read our <a href="/privacy-policy" class="text-blue-700 underline font-medium">Privacy Policy</a>.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Contact QRBloom Team</h2>
-    <p>Questions or feedback? Reach us via <a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline font-medium">Write to qrbloom.contact@gmail.com</a> or visit the <a href="/contact" class="text-blue-700 underline font-medium">QRBloom Contact &amp; Feedback Form</a>.</p>
+    <p>Questions or feedback? Reach us via <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline font-medium">Write to ${escapeHtml(SUPPORT_EMAIL)}</a> or visit the <a href="/contact" class="text-blue-700 underline font-medium">QRBloom Contact &amp; Feedback Form</a>.</p>
   </section>`;
 }
 
@@ -333,7 +348,7 @@ function renderHtmlSitemapFallbackHtml() {
       <h2 class="text-lg font-bold">QR Generators &amp; Tools</h2>
       <ul class="list-disc pl-5 space-y-1">
         <li><a href="/" class="text-blue-700 underline">Main Browser QR Code Studio &amp; Customizer</a></li>
-        <li><a href="/qr-code-types" class="text-blue-700 underline">All 25 QR Code Types &amp; Generators Hub</a></li>
+        <li><a href="/qr-code-types" class="text-blue-700 underline">All ${QR_FORMAT_COUNT} QR Code Types &amp; Generators Hub</a></li>
         <li><a href="/url-qr-code-generator" class="text-blue-700 underline">Website Link &amp; URL QR Generator</a></li>
         <li><a href="/text-qr-code-generator" class="text-blue-700 underline">Offline Plain Text QR Generator</a></li>
         <li><a href="/wifi-qr-code-generator" class="text-blue-700 underline">WiFi Network QR Code Generator</a></li>
@@ -706,10 +721,7 @@ function renderFallbackHtml(page, canonicalUrl) {
               <div class="lg:hidden w-10 h-10 rounded-lg"></div>
             </div>
           </div>
-        </header>
-        <div class="qrb-container max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2">
-          <div class="qrb-ad-top w-full h-[60px] sm:h-[90px]" aria-hidden="true"></div>
-        </div>`;
+        </header>`;
 
   const footerHtml = `<footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
           <div class="flex flex-wrap items-center gap-3">
@@ -727,8 +739,8 @@ function renderFallbackHtml(page, canonicalUrl) {
             <a href="/disclaimer">Website Disclaimer</a>
             <a href="/terms">Terms and Conditions</a>
             <a href="/site-map">HTML Sitemap</a>
-            <a href="/contact">Report a problem / give feedback</a>
-            <a href="mailto:qrbloom.contact@gmail.com">Email: qrbloom.contact@gmail.com</a>
+            <a href="/contact">Contact Support</a>
+            <a href="mailto:qrbloom.contact@gmail.com">qrbloom.contact@gmail.com</a>
           </div>
         </footer>`;
 
@@ -742,7 +754,7 @@ function renderFallbackHtml(page, canonicalUrl) {
               <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                 <div class="max-w-3xl space-y-3">
                   <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                    <span class="text-blue-700 dark:text-blue-400 font-semibold">25 QR Formats</span>
+                    <span class="text-blue-700 dark:text-blue-400 font-semibold">${QR_FORMAT_COUNT} QR Formats</span>
                     <span aria-hidden="true">·</span>
                     <span>PNG up to 4000px, SVG &amp; PDF</span>
                     <span aria-hidden="true">·</span>
@@ -774,6 +786,19 @@ function renderFallbackHtml(page, canonicalUrl) {
               </div>
               <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-[680px]"></div>
             </div>
+            <section aria-label="QRBloom facts and trust" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 px-5 py-4 sm:px-6 min-h-[208px] sm:min-h-[140px] lg:min-h-[104px] flex flex-col justify-center gap-3 text-xs sm:text-[13px]">
+              <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-x-4 gap-y-2.5 font-medium text-slate-700 dark:text-slate-200 list-none m-0 p-0">
+                <li>${QR_FORMAT_COUNT} QR formats</li>
+                <li>${BARCODE_FORMAT_COUNT} barcode formats</li>
+                <li>No signup, no watermark</li>
+                <li>Runs in your browser: your data is not uploaded or stored</li>
+                <li>PNG, SVG, and PDF downloads</li>
+                <li>Static QR codes that never expire</li>
+              </ul>
+              <p class="m-0 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                Questions? Email <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="font-semibold text-blue-700 dark:text-blue-400 underline">${escapeHtml(SUPPORT_EMAIL)}</a>
+              </p>
+            </section>
             <nav aria-label="QRBloom site directory" class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-blue-700 dark:text-blue-400">
 ${navLinksHtml}
             </nav>${extraSection}

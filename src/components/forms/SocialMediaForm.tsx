@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { QRType, SocialPlatformType } from '../../types/qr';
+import { SOCIAL_QR_TYPES } from '../../data/formatCatalog';
 import { getPlatformIconDataUrl } from '../../utils/platformIcons';
 import { DedicatedFormProps, SingleTypeFormShell } from './SingleTypeFormShell';
 
@@ -70,9 +71,7 @@ export const SOCIAL_PLATFORM_TABS: {
   },
 ];
 
-export const SOCIAL_PLATFORM_IDS = new Set<string>(
-  SOCIAL_PLATFORM_TABS.map((s) => s.id)
-);
+export const SOCIAL_PLATFORM_IDS = new Set<string>(SOCIAL_QR_TYPES);
 
 interface SocialMediaFormProps extends DedicatedFormProps {
   activeType: QRType;

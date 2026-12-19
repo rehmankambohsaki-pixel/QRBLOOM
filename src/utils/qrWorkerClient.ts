@@ -19,7 +19,43 @@ let sharedWorker: Worker | null = null;
 let workerFailed = false;
 let nextRequestId = 1;
 
-const pendingCallbacks = new Map<number, (result: QRRenderOutput) => void>();
+interface PendingRequest {
+  payload: string;
+  style: QRStyleConfig;
+  size: number;
+  cb: (result: QRRenderOutput) => void;
+}
+
+const pendingCallbacks = new Map<number, PendingRequest>();
+
+function runLocalFallback(
+  payload: string,
+  style: QRStyleConfig,
+  size: number,
+  callback: (result: QRRenderOutput) => void
+) {
+  try {
+    const normalized = normalizeQRStyle(style);
+    const matrix = createQRMatrix(payload, normalized.errorCorrection);
+    const svg = buildQRSvg(payload, normalized, size);
+    callback({
+      ok: true,
+      matrixSize: matrix.size,
+      svg,
+      dataUrl: svgToDataUrl(svg),
+      error: null,
+    });
+  } catch {
+    callback({
+      ok: false,
+      matrixSize: 0,
+      svg: null,
+      dataUrl: null,
+      error:
+        'Text is too long for the selected error correction level. Try shortening your input or lowering error correction to L.',
+    });
+  }
+}
 
 function getWorker(): Worker | null {
   if (workerFailed || typeof window === 'undefined' || typeof Worker === 'undefined') {
@@ -33,10 +69,10 @@ function getWorker(): Worker | null {
       );
       sharedWorker.onmessage = (event: MessageEvent<QRWorkerResponse>) => {
         const res = event.data;
-        const cb = pendingCallbacks.get(res.id);
-        if (cb) {
+        const entry = pendingCallbacks.get(res.id);
+        if (entry) {
           pendingCallbacks.delete(res.id);
-          cb({
+          entry.cb({
             ok: res.ok,
             matrixSize: res.matrixSize,
             svg: res.svg,
@@ -50,15 +86,9 @@ function getWorker(): Worker | null {
         sharedWorker?.terminate();
         sharedWorker = null;
         // Flush pending requests gracefully via main-thread fallback
-        for (const [id, cb] of pendingCallbacks.entries()) {
+        for (const [id, entry] of pendingCallbacks.entries()) {
           pendingCallbacks.delete(id);
-          cb({
-            ok: false,
-            matrixSize: 0,
-            svg: null,
-            dataUrl: null,
-            error: 'Preview worker interrupted; retrying locally.',
-          });
+          runLocalFallback(entry.payload, entry.style, entry.size, entry.cb);
         }
       };
     } catch {
@@ -82,10 +112,15 @@ export function renderQRAsync(
   let timerId: number | null = null;
 
   if (worker) {
-    pendingCallbacks.set(id, (result) => {
-      if (!cancelled) {
-        callback(result);
-      }
+    pendingCallbacks.set(id, {
+      payload,
+      style,
+      size,
+      cb: (result) => {
+        if (!cancelled) {
+          callback(result);
+        }
+      },
     });
     worker.postMessage({ id, payload, style, size });
 
@@ -98,27 +133,7 @@ export function renderQRAsync(
   // Fallback for restricted/non-worker environments scheduled during idle/next frame
   const runFallback = () => {
     if (cancelled) return;
-    try {
-      const normalized = normalizeQRStyle(style);
-      const matrix = createQRMatrix(payload, normalized.errorCorrection);
-      const svg = buildQRSvg(payload, normalized, size);
-      callback({
-        ok: true,
-        matrixSize: matrix.size,
-        svg,
-        dataUrl: svgToDataUrl(svg),
-        error: null,
-      });
-    } catch {
-      callback({
-        ok: false,
-        matrixSize: 0,
-        svg: null,
-        dataUrl: null,
-        error:
-          'Text is too long for the selected error correction level. Try shortening your input or lowering error correction to L.',
-      });
-    }
+    runLocalFallback(payload, style, size, callback);
   };
 
   const win = window as Window & {

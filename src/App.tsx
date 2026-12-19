@@ -7,7 +7,7 @@ import {
   useNavigate,
   useParams,
 } from 'react-router-dom';
-import { X, Download, Wrench } from 'lucide-react';
+import { X, Download } from 'lucide-react';
 import {
   LanguageCode,
   QRHistoryItem,
@@ -20,6 +20,7 @@ import {
 import { INITIAL_QR_INPUTS } from './utils/qrPayload';
 import { DEFAULT_QR_STYLE } from './utils/qrRenderer';
 import { getDedicatedUrlForQRType } from './utils/qrRoutes';
+import { ALL_QR_TYPES } from './data/formatCatalog';
 import { getSeoForRoute, normalizeRoutePath } from './utils/seo';
 import { trackGa4PageView } from './utils/ga4';
 import { isRtlLanguage, TRANSLATIONS } from './utils/i18n';
@@ -30,10 +31,10 @@ import {
   saveQRHistory,
 } from './utils/historyStorage';
 import {
-  fetchSiteSettingsLightweight,
-  getCachedSiteSettings,
+  DEFAULT_SITE_SETTINGS,
   SiteSettings,
 } from './utils/siteSettings';
+import { ADS_ENABLED } from './utils/adsConfig';
 import { QRTemplateItem } from './data/templates';
 import { QR_LANDING_PAGES } from './data/landingPages';
 import { Navbar } from './components/Navbar';
@@ -89,9 +90,6 @@ const HtmlSitemapPage = lazy(() =>
 const NotFoundPage = lazy(() =>
   import('./components/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
-const AdminPage = lazy(() =>
-  import('./components/AdminPage').then((m) => ({ default: m.AdminPage }))
-);
 const LandingGeneratorPage = lazy(() =>
   import('./components/LandingGeneratorPage').then((m) => ({
     default: m.LandingGeneratorPage,
@@ -115,33 +113,7 @@ const QrCodeTypesPage = lazy(() =>
 
 const HOME_CORE_TYPES: ReadonlySet<QRType> = new Set<QRType>(['url', 'text', 'wifi']);
 
-const VALID_QR_TYPES: ReadonlySet<string> = new Set<QRType>([
-  'url',
-  'text',
-  'wifi',
-  'whatsapp',
-  'telegram',
-  'sms',
-  'email',
-  'phone',
-  'vcard',
-  'upi',
-  'geo',
-  'googlemaps',
-  'meeting',
-  'paypal',
-  'crypto',
-  'appstore',
-  'pdfmenu',
-  'event',
-  'instagram',
-  'youtube',
-  'facebook',
-  'tiktok',
-  'twitter',
-  'linkedin',
-  'snapchat',
-]);
+const VALID_QR_TYPES: ReadonlySet<string> = new Set<QRType>(ALL_QR_TYPES);
 
 function RouteLoadingFallback() {
   return (
@@ -207,9 +179,7 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadSavedTheme());
   const [language, setLanguage] = useState<LanguageCode>(() => loadSavedLanguage());
 
-  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() =>
-    getCachedSiteSettings()
-  );
+  const siteSettings: SiteSettings = DEFAULT_SITE_SETTINGS;
   const [activeType, setActiveType] = useState<QRType>(() => {
     const typeParam = new URLSearchParams(window.location.search).get('type');
     return typeParam && HOME_CORE_TYPES.has(typeParam as QRType)
@@ -251,44 +221,7 @@ export default function App() {
     return menuId ? getLocalMenuDoc(menuId) : null;
   });
 
-  // Load global site settings lightly after idle without bundling Firebase SDK
-  useEffect(() => {
-    let active = true;
-    const run = () => {
-      void fetchSiteSettingsLightweight().then((loaded) => {
-        if (!active) return;
-        setSiteSettings(loaded);
-        setStyle((prev) => ({
-          ...prev,
-          errorCorrection: loaded.defaultErrorCorrection,
-          exportSize: loaded.defaultExportSize,
-        }));
-      });
-    };
-
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    let idleId: number | null = null;
-    let timerId: number | null = null;
-
-    if (typeof win.requestIdleCallback === 'function') {
-      idleId = win.requestIdleCallback(run, { timeout: 2500 });
-    } else {
-      timerId = window.setTimeout(run, 1200);
-    }
-
-    return () => {
-      active = false;
-      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
-        win.cancelIdleCallback(idleId);
-      }
-      if (timerId !== null) {
-        window.clearTimeout(timerId);
-      }
-    };
-  }, []);
+  // Site settings are static and local — no Firebase or Firestore calls at runtime.
 
   // Track GA4 SPA page views on initial load and route transitions
   useEffect(() => {
@@ -469,7 +402,6 @@ export default function App() {
   }, []);
 
   const t = TRANSLATIONS[language];
-  const isMaintenanceBlocked = siteSettings.maintenanceMode && route !== '/admin';
 
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
@@ -489,46 +421,20 @@ export default function App() {
         t={t.nav}
       />
 
-      {/* Top-of-page Fixed-Height AdSense Container (reserved height prevents layout shift) */}
-      {route !== '/admin' && !isMaintenanceBlocked && (
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2">
-          {siteSettings.adsenseEnabled ? (
-            <AdBanner
-              slotId="top-leaderboard"
-              placement="top"
-              enabled={siteSettings.adsenseEnabled}
-            />
-          ) : (
-            <div className="h-[60px] sm:h-[90px]" aria-hidden="true" />
-          )}
+      {/* Top AdSense slot renders only when VITE_ADS_ENABLED=true and AdSense reports a filled ad */}
+      {ADS_ENABLED && siteSettings.adsenseEnabled && (
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+          <AdBanner
+            slotId="top-leaderboard"
+            placement="top"
+            enabled={siteSettings.adsenseEnabled}
+          />
         </div>
       )}
 
       <main className="flex-1">
-        {isMaintenanceBlocked ? (
-          <div className="py-20 px-4">
-            <div className="max-w-lg mx-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 text-center space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
-                <Wrench className="w-6 h-6" />
-              </div>
-              <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-50">
-                Scheduled Maintenance
-              </h1>
-              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                QRBloom is currently undergoing brief maintenance and upgrades. Please check back shortly.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate('/admin')}
-                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-              >
-                Admin Login
-              </button>
-            </div>
-          </div>
-        ) : (
-          <Suspense fallback={<RouteLoadingFallback />}>
-            <Routes>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
               <Route
                 path="/"
                 element={
@@ -705,20 +611,9 @@ export default function App() {
                 element={<TermsPage supportEmail={siteSettings.supportEmail} />}
               />
               <Route path="/site-map" element={<HtmlSitemapPage />} />
-              <Route
-                path="/admin"
-                element={
-                  <AdminPage
-                    currentSettings={siteSettings}
-                    onSettingsUpdated={setSiteSettings}
-                    onNavigate={navigate}
-                  />
-                }
-              />
               <Route path="*" element={<NotFoundPage onNavigate={navigate} />} />
             </Routes>
           </Suspense>
-        )}
       </main>
 
       <Footer
@@ -732,8 +627,7 @@ export default function App() {
       {/* Non-shifting bottom floating announcement notice */}
       {!announcementDismissed &&
         siteSettings.announcementEnabled &&
-        siteSettings.announcementText.trim().length > 0 &&
-        route !== '/admin' && (
+        siteSettings.announcementText.trim().length > 0 && (
           <div
             role="status"
             className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-md z-40 bg-slate-900 text-white border border-[#F5B800]/60 rounded-xl shadow-xl px-4 py-3 flex items-center justify-between gap-3 text-xs sm:text-sm font-medium"

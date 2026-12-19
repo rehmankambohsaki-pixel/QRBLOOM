@@ -17,7 +17,6 @@ export type RoutePath =
   | '/disclaimer'
   | '/terms'
   | '/site-map'
-  | '/admin'
   | '/qr-code-types'
   | '/wifi-qr-code-generator'
   | '/whatsapp-qr-code-generator'

@@ -1,4 +1,4 @@
-import { ReactNode, Suspense, lazy, memo, useCallback, useMemo } from 'react';
+import { ReactNode, Suspense, lazy, memo, useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -7,6 +7,17 @@ import {
   LayoutTemplate,
   QrCode,
   ArrowRight,
+  ChevronDown,
+  Shapes,
+  Palette,
+  ImagePlus,
+  Frame,
+  Sliders,
+  Barcode,
+  Ban,
+  Download,
+  Infinity as InfinityIcon,
+  Mail,
 } from 'lucide-react';
 import {
   ErrorCorrectionLevel,
@@ -18,16 +29,67 @@ import {
 } from '../types/qr';
 import { buildQRPayload, isUserInputEmpty } from '../utils/qrPayload';
 import { normalizeQRStyle } from '../utils/qrRenderer';
+import { ADS_ENABLED } from '../utils/adsConfig';
+import {
+  BARCODE_FORMAT_COUNT,
+  QR_FORMAT_COUNT,
+  SUPPORT_EMAIL,
+} from '../data/formatCatalog';
 import { TranslationDict } from '../utils/i18n';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { HomeCoreInputs } from './forms/HomeCoreInputs';
-import { QRCustomizationPanel } from './QRCustomizationPanel';
 import { QRPreviewCard } from './QRPreviewCard';
 import { AdBanner } from './AdBanner';
+
+const QRCustomizationPanel = lazy(() =>
+  import('./QRCustomizationPanel').then((m) => ({
+    default: m.QRCustomizationPanel,
+  }))
+);
 
 const QRHistorySection = lazy(() =>
   import('./QRHistorySection').then((m) => ({ default: m.QRHistorySection }))
 );
+
+const CUSTOMIZE_SHELL_SECTIONS = [
+  { key: 'shapes', label: 'Dot Shapes & Corner Eyes', icon: Shapes },
+  { key: 'colors', label: 'Colors & Gradients', icon: Palette },
+  { key: 'background', label: 'Background & Pattern', icon: Layers },
+  { key: 'logo', label: 'Center Logo & Built-In Stickers', icon: ImagePlus },
+  { key: 'frame', label: 'Frame Styles & Call-to-Action Labels', icon: Frame },
+  { key: 'quality', label: 'Export Size & Error Correction', icon: Sliders },
+] as const;
+
+function CustomizationPanelSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading customization panel"
+      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[430px] animate-pulse"
+    >
+      <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="space-y-2">
+          <div className="h-4 w-36 rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="h-3 w-56 rounded bg-slate-100 dark:bg-slate-800/70" />
+        </div>
+        <div className="h-7 w-24 rounded-lg bg-slate-100 dark:bg-slate-800" />
+      </div>
+      <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex gap-2">
+        <div className="h-7 w-20 rounded-md bg-slate-100 dark:bg-slate-800" />
+        <div className="h-7 w-20 rounded-md bg-slate-100 dark:bg-slate-800" />
+        <div className="h-7 w-20 rounded-md bg-slate-100 dark:bg-slate-800" />
+      </div>
+      <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="px-5 sm:px-6 py-4 h-[52px] flex items-center justify-between">
+            <div className="h-4 w-48 rounded bg-slate-100 dark:bg-slate-800" />
+            <div className="h-4 w-4 rounded bg-slate-100 dark:bg-slate-800" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface QRGeneratorHomeProps {
   activeType: QRType;
@@ -92,6 +154,14 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
   renderDedicatedForm,
   t,
 }: QRGeneratorHomeProps) {
+  const [customizerOpen, setCustomizerOpen] = useState(false);
+  const [initialCustomizerSection, setInitialCustomizerSection] = useState<string | null>(null);
+
+  const handleOpenCustomizer = useCallback((sectionKey: string | null = null) => {
+    setInitialCustomizerSection(sectionKey);
+    setCustomizerOpen(true);
+  }, []);
+
   const payload = useMemo(
     () => buildQRPayload(activeType, inputs),
     [activeType, inputs]
@@ -158,7 +228,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="max-w-3xl space-y-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                  <span className="text-blue-700 dark:text-blue-400 font-semibold">25 QR Formats</span>
+                  <span className="text-blue-700 dark:text-blue-400 font-semibold">{QR_FORMAT_COUNT} QR Formats</span>
                   <span aria-hidden="true">·</span>
                   <span>PNG up to 4000px, SVG &amp; PDF</span>
                   <span aria-hidden="true">·</span>
@@ -214,11 +284,56 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 />
               )}
 
-              <QRCustomizationPanel
-                style={style}
-                onChange={onStyleChange}
-                t={t.generator}
-              />
+              {customizerOpen ? (
+                <Suspense fallback={<CustomizationPanelSkeleton />}>
+                  <QRCustomizationPanel
+                    style={style}
+                    onChange={onStyleChange}
+                    initialOpenSection={initialCustomizerSection}
+                    t={t.generator}
+                  />
+                </Suspense>
+              ) : (
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[430px]">
+                  <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                        {t.generator.customizeDesign}
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {t.generator.customizeSubtitle}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCustomizer('colors')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 rounded-lg transition-colors duration-75 cursor-pointer"
+                    >
+                      <span>Open Customizer</span>
+                    </button>
+                  </div>
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {CUSTOMIZE_SHELL_SECTIONS.map((sec) => {
+                      const Icon = sec.icon;
+                      return (
+                        <button
+                          key={sec.key}
+                          type="button"
+                          onClick={() => handleOpenCustomizer(sec.key)}
+                          aria-expanded={false}
+                          className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-75 cursor-pointer"
+                        >
+                          <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            <Icon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                            <span>{sec.label}</span>
+                          </span>
+                          <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Right Column: Memoized Live Preview & Downloads */}
@@ -238,10 +353,61 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
         </div>
       </section>
 
-      {/* Responsive AdSense Slot */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
-        <AdBanner slotId="home-below-generator" placement="below-generator" enabled={adsenseEnabled} />
-      </div>
+      {/* Truthful Trust Section (Home only, fixed min-height to prevent layout shift) */}
+      {!embedded && (
+        <section
+          aria-label="QRBloom facts and trust"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8"
+        >
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 px-5 py-4 sm:px-6 min-h-[208px] sm:min-h-[140px] lg:min-h-[104px] flex flex-col justify-center gap-3">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-x-4 gap-y-2.5 text-xs sm:text-[13px] font-medium text-slate-700 dark:text-slate-200">
+              <li className="flex items-center gap-2 min-w-0">
+                <QrCode className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+                <span>{QR_FORMAT_COUNT} QR formats</span>
+              </li>
+              <li className="flex items-center gap-2 min-w-0">
+                <Barcode className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+                <span>{BARCODE_FORMAT_COUNT} barcode formats</span>
+              </li>
+              <li className="flex items-center gap-2 min-w-0">
+                <Ban className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                <span>No signup, no watermark</span>
+              </li>
+              <li className="flex items-start gap-2 min-w-0">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 lg:mt-0" aria-hidden="true" />
+                <span className="leading-snug">Runs in your browser: your data is not uploaded or stored</span>
+              </li>
+              <li className="flex items-center gap-2 min-w-0">
+                <Download className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+                <span>PNG, SVG, and PDF downloads</span>
+              </li>
+              <li className="flex items-center gap-2 min-w-0">
+                <InfinityIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                <span>Static QR codes that never expire</span>
+              </li>
+            </ul>
+            <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center gap-2 text-xs sm:text-[13px] text-slate-600 dark:text-slate-300">
+              <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+              <span>
+                Questions? Email{' '}
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+                >
+                  {SUPPORT_EMAIL}
+                </a>
+              </span>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Responsive AdSense Slot (renders nothing while VITE_ADS_ENABLED=false) */}
+      {ADS_ENABLED && adsenseEnabled && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <AdBanner slotId="home-below-generator" placement="below-generator" enabled={adsenseEnabled} />
+        </div>
+      )}
 
       {/* QR History Section (Last 20) — lazy-loaded below the fold with exact height reservation */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
@@ -302,7 +468,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                   Scanner, Bulk ZIP &amp; Barcodes
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Decode QR images, batch-generate up to 200 QR codes into one ZIP file, or create Code128, EAN-13, UPC, and Code39 barcodes.
+                  Decode QR images, batch-generate up to 200 QR codes into one ZIP file, or create {BARCODE_FORMAT_COUNT} barcode formats: Code128, EAN-13, UPC-A, and Code39.
                 </p>
               </div>
               {enableTools && (
@@ -396,7 +562,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                   UPI Payments &amp; Barcodes
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Generate instant UPI payment QR codes or switch to Tools for Code128, EAN-13, UPC-A, and Code39 retail barcodes.
+                  Generate instant UPI payment QR codes or switch to Tools for {BARCODE_FORMAT_COUNT} retail barcode formats (Code128, EAN-13, UPC-A, and Code39).
                 </p>
                 <Link
                   to="/upi-qr-code-generator"
@@ -502,7 +668,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 3 Simple Steps to Create a Custom QR Code
               </h2>
               <p>
-                Step 1: Choose URL, Text, or WiFi above—or open More QR types for WhatsApp, UPI, vCard, SMS, phone call, email, location, Google Maps review, Zoom or Google Meet, PayPal, social channels, or cryptocurrency wallets—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+                Step 1: Choose URL, Text, or WiFi above—or open More QR types to browse all {QR_FORMAT_COUNT} QR formats including WhatsApp, UPI, vCard, SMS, phone call, email, location, Google Maps review, Zoom or Google Meet, PayPal, social channels, or cryptocurrency wallets—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
               </p>
 
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">

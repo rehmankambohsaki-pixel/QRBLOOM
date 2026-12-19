@@ -5,6 +5,11 @@ import {
 import { ROMAN_URDU_BLOG_ARTICLES } from './blogArticlesRomanUrdu.js';
 import { NEW_QR_LANDING_DATA } from './data/qrTypeLandingData.js';
 import { TOOL_PAGES_DATA } from './data/toolPagesData.js';
+import {
+  BARCODE_FORMAT_COUNT,
+  QR_FORMAT_COUNT,
+  SUPPORT_EMAIL,
+} from './data/formatCatalog.js';
 
 export const SITE_URL = 'https://qrbloom.online';
 export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
@@ -62,7 +67,7 @@ export const HOME_SEO_GUIDE_HTML = `
             3 Simple Steps to Create a Custom QR Code
           </h2>
           <p>
-            Step 1: Choose URL, Text, or WiFi above—or open More QR types for WhatsApp, UPI, vCard, SMS, phone call, email, location, Google Maps review, Zoom or Google Meet, PayPal, social channels, or cryptocurrency wallets—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+            Step 1: Choose URL, Text, or WiFi above—or open More QR types to browse all ${QR_FORMAT_COUNT} QR formats including WhatsApp, UPI, vCard, SMS, phone call, email, location, Google Maps review, Zoom or Google Meet, PayPal, social channels, or cryptocurrency wallets—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
           </p>
 
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
@@ -86,7 +91,7 @@ export const HOME_SEO_GUIDE_HTML = `
 export const FAQ_SEO_ITEMS = [
   {
     q: 'Are QR codes created on QRBloom really free?',
-    a: 'Yes. All QR code types, templates, social media QR icons, barcode formats, dot and corner customizations, gradients, center logo uploads, frame templates, PNG/SVG/PDF downloads, bulk ZIP exports, and image scanning are 100% free with no account required.',
+    a: `Yes. All ${QR_FORMAT_COUNT} QR code formats, templates, social media QR icons, ${BARCODE_FORMAT_COUNT} barcode formats, dot and corner customizations, gradients, center logo uploads, frame templates, PNG/SVG/PDF downloads, bulk ZIP exports, and image scanning are 100% free with no account required.`,
   },
   {
     q: 'Do QRBloom QR codes ever expire?',
@@ -114,7 +119,7 @@ export const FAQ_SEO_ITEMS = [
   },
   {
     q: 'What barcode standards are supported on the Tools page?',
-    a: 'QRBloom supports Code 128, EAN-13 (with automatic check-digit calculation), UPC-A (with automatic check-digit calculation), and Code 39—each downloadable as crisp PNG or vector SVG.',
+    a: `QRBloom supports ${BARCODE_FORMAT_COUNT} 1D barcode standards—Code 128, EAN-13 (with automatic check-digit calculation), UPC-A (with automatic check-digit calculation), and Code 39—each downloadable as crisp PNG or vector SVG.`,
   },
   {
     q: 'Can I use QRBloom QR codes for commercial packaging and marketing?',
@@ -232,22 +237,18 @@ export const CORE_SEO_PAGES = {
   '/': {
     path: '/',
     title: 'QRBloom – Free QR Code Generator & Customizer',
-    description:
-      'Create custom QR codes with dot shapes, gradients, logos, and frames for free. Download print-ready PNG, SVG, or PDF instantly with zero login.',
+    description: `Create ${QR_FORMAT_COUNT} custom QR code formats and ${BARCODE_FORMAT_COUNT} barcode standards free. Add logos, colors, and frames, then export PNG, SVG, or PDF with zero login.`,
     ogType: 'website',
     h1: 'QR Code Generator and Customizer – QRBloom',
-    intro:
-      'Paste any link, WiFi network, WhatsApp chat, UPI payment link, contact card, social profile, or menu to generate a permanent custom QR code directly in your browser. Customize dot shapes, corner eyes, gradients, center logos, and frames—then export crisp PNG, SVG, or PDF free without signing up.',
+    intro: `Create permanent static QR codes across ${QR_FORMAT_COUNT} formats—including links, WiFi, WhatsApp, UPI, vCard, social profiles, and menus—plus ${BARCODE_FORMAT_COUNT} barcode formats directly in your browser. Customize dot shapes, corner eyes, gradients, center logos, and frames, then export PNG, SVG, or PDF free with zero login.`,
   },
   '/qr-code-types': {
     path: '/qr-code-types',
     title: 'All Free QR Code Types & Generators | QRBloom',
-    description:
-      'Explore 25 free QR code types on QRBloom: URL, WiFi, WhatsApp, UPI, vCard, Email, Phone, SMS, Location, Google Review, Instagram, YouTube, App Store, PDF.',
+    description: `Explore ${QR_FORMAT_COUNT} free QR code types on QRBloom: URL, WiFi, WhatsApp, UPI, vCard, Email, Phone, SMS, Location, Google Review, Instagram, YouTube, App Store, PDF.`,
     ogType: 'website',
     h1: 'All QR Code Types & Generators',
-    intro:
-      'Explore every QR format supported in QRBloom—from dedicated step-by-step generator workspaces to social channels, payment links, and calendar invites. Every code is built statically inside your browser for free with zero expiration or login.',
+    intro: `Explore all ${QR_FORMAT_COUNT} QR formats supported in QRBloom—from dedicated step-by-step generator workspaces to social channels, payment links, and calendar invites. Every code is built statically inside your browser for free with zero expiration or login.`,
   },
   ...Object.fromEntries(
     NEW_QR_LANDING_DATA.map((item) => [
@@ -276,12 +277,10 @@ export const CORE_SEO_PAGES = {
   '/tools': {
     path: '/tools',
     title: 'QR & Barcode Tools – Scanner, Bulk & Barcode | QRBloom',
-    description:
-      'Access browser-only QR image scanner, CSV bulk QR ZIP generator, 1D barcode creator, UTM link builder, and QR print size calculator.',
+    description: `Access browser-only QR image scanner, CSV bulk QR ZIP generator, ${BARCODE_FORMAT_COUNT}-format 1D barcode creator, UTM link builder, and QR print size calculator.`,
     ogType: 'website',
     h1: 'QR & Barcode Tools',
-    intro:
-      'Choose a free browser-only QRBloom tool below to decode QR code images, batch-generate up to 200 custom QR codes into a ZIP or A4 PDF, create 1D retail barcodes, tag campaign UTM links, or calculate print QR sizes.',
+    intro: `Choose a free browser-only QRBloom tool below to decode QR code images, batch-generate up to 200 custom QR codes into a ZIP or A4 PDF, create ${BARCODE_FORMAT_COUNT} 1D retail barcode formats, tag campaign UTM links, or calculate print QR sizes.`,
   },
   ...Object.fromEntries(
     TOOL_PAGES_DATA.map((item) => [
@@ -330,12 +329,10 @@ export const CORE_SEO_PAGES = {
   '/about': {
     path: '/about',
     title: 'About QRBloom – Free Browser-Based QR Generator',
-    description:
-      'Learn how QRBloom generates custom static QR codes in your browser without storing user data, adding tracking redirects, or requiring sign-up.',
+    description: `Learn how QRBloom generates ${QR_FORMAT_COUNT} static QR formats and ${BARCODE_FORMAT_COUNT} barcodes in your browser with no data storage, no watermark, and zero login.`,
     ogType: 'website',
     h1: 'Built to make custom QR codes fast, free, and genuinely private',
-    intro:
-      'QRBloom is an independent, browser-first QR code and barcode studio designed so anyone can create permanent static QR codes without accounts or monthly fees. All matrix rendering, SVG/PDF export, logo embedding, and scanning run directly inside your browser.',
+    intro: `QRBloom is an independent, browser-first QR code and barcode studio offering ${QR_FORMAT_COUNT} static QR formats and ${BARCODE_FORMAT_COUNT} barcode formats without accounts or watermarks. All matrix rendering, SVG/PDF export, logo embedding, and scanning run directly inside your browser.`,
   },
   '/faq': {
     path: '/faq',
@@ -407,16 +404,6 @@ export const CORE_SEO_PAGES = {
     intro:
       'Explore every free QR code generator, design template gallery, scanner and CSV bulk tool, trust page, and English or Roman Urdu guide published on QRBloom.',
   },
-  '/admin': {
-    path: '/admin',
-    title: 'Admin Console – QRBloom',
-    description: 'Restricted administrative console for QRBloom site management.',
-    ogType: 'website',
-    robots: 'noindex, nofollow',
-    h1: 'QRBloom Admin Login',
-    intro:
-      'Restricted administrative console for QRBloom site analytics, contact inquiries, and live platform settings.',
-  },
 };
 
 export const NOT_FOUND_SEO_PAGE = {
@@ -484,12 +471,12 @@ export function buildJsonLdForSeoPath(pathname, page) {
   const route = normalizeSeoPath(pathname);
   const canonicalUrl = page.path === '/' ? `${SITE_URL}/` : `${SITE_URL}${page.path}`;
 
-  if (route === '/admin' || page.path === '/404') {
+  if (page.path === '/404') {
     return {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: page.title,
-      url: page.path === '/404' ? `${SITE_URL}${route === '/' ? '/404' : route}` : canonicalUrl,
+      url: `${SITE_URL}${route === '/' ? '/404' : route}`,
     };
   }
 
@@ -533,7 +520,7 @@ export function buildJsonLdForSeoPath(pathname, page) {
             '@type': 'Organization',
             name: 'QRBloom',
             url: `${SITE_URL}/`,
-            email: 'qrbloom.contact@gmail.com',
+            email: SUPPORT_EMAIL,
             logo: {
               '@type': 'ImageObject',
               url: `${SITE_URL}/logo-v2.png`,
@@ -576,7 +563,7 @@ export function buildJsonLdForSeoPath(pathname, page) {
           '@type': 'Organization',
           name: 'QRBloom',
           url: SITE_URL,
-          email: 'qrbloom.contact@gmail.com',
+          email: SUPPORT_EMAIL,
           logo: `${SITE_URL}/logo-v2.png`,
         },
         {

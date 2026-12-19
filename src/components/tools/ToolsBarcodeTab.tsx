@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, FileCode2, Image as ImageIcon } from 'lucide-react';
 import { BarcodeFormat } from '../../types/qr';
+import { BARCODE_FORMATS } from '../../data/formatCatalog';
 import {
   BarcodeConfig,
   downloadBarcodePng,
@@ -9,16 +10,13 @@ import {
   renderBarcodeToCanvas,
 } from '../../utils/barcodeRenderer';
 
-const BARCODE_SAMPLES: Record<BarcodeFormat, string> = {
-  CODE128: 'QRBLOOM-2026',
-  EAN13: '590123412345',
-  UPCA: '03600029145',
-  CODE39: 'INV-4820',
-};
+const BARCODE_FORMAT_MAP = Object.fromEntries(
+  BARCODE_FORMATS.map((fmt) => [fmt.id, fmt])
+) as Record<BarcodeFormat, (typeof BARCODE_FORMATS)[number]>;
 
 export function ToolsBarcodeTab() {
-  const [barcodeFormat, setBarcodeFormat] = useState<BarcodeFormat>('CODE128');
-  const [barcodeValue, setBarcodeValue] = useState<string>(BARCODE_SAMPLES.CODE128);
+  const [barcodeFormat, setBarcodeFormat] = useState<BarcodeFormat>(BARCODE_FORMATS[0].id);
+  const [barcodeValue, setBarcodeValue] = useState<string>(BARCODE_FORMATS[0].sample);
   const [barColor, setBarColor] = useState('#0F172A');
   const [barBgColor, setBarBgColor] = useState('#FFFFFF');
   const [barWidth, setBarWidth] = useState(2);
@@ -66,20 +64,13 @@ export function ToolsBarcodeTab() {
               Barcode Standard
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {(
-                [
-                  { id: 'CODE128', label: 'Code 128' },
-                  { id: 'EAN13', label: 'EAN-13' },
-                  { id: 'UPCA', label: 'UPC-A' },
-                  { id: 'CODE39', label: 'Code 39' },
-                ] as { id: BarcodeFormat; label: string }[]
-              ).map((fmt) => (
+              {BARCODE_FORMATS.map((fmt) => (
                 <button
                   key={fmt.id}
                   type="button"
                   onClick={() => {
                     setBarcodeFormat(fmt.id);
-                    setBarcodeValue(BARCODE_SAMPLES[fmt.id]);
+                    setBarcodeValue(fmt.sample);
                   }}
                   className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                     barcodeFormat === fmt.id
@@ -105,14 +96,11 @@ export function ToolsBarcodeTab() {
               type="text"
               value={barcodeValue}
               onChange={(e) => setBarcodeValue(e.target.value)}
-              placeholder={BARCODE_SAMPLES[barcodeFormat]}
+              placeholder={BARCODE_FORMAT_MAP[barcodeFormat].sample}
               className="w-full px-4 py-3 text-base font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-600"
             />
             <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-              {barcodeFormat === 'CODE128' && 'Supports any ASCII letters, digits, and symbols.'}
-              {barcodeFormat === 'EAN13' && 'Enter 12 digits (check digit added automatically) or 13 digits.'}
-              {barcodeFormat === 'UPCA' && 'Enter 11 digits (check digit added automatically) or 12 digits.'}
-              {barcodeFormat === 'CODE39' && 'Supports A-Z, 0-9, space, and - . $ / + %.'}
+              {BARCODE_FORMAT_MAP[barcodeFormat].helper}
             </p>
           </div>
 

@@ -1,4 +1,5 @@
 import { QRType } from '../types/qr';
+import { SOCIAL_QR_TYPES } from '../data/formatCatalog';
 
 const TYPE_TO_DEDICATED_URL: Record<QRType, string> = {
   url: '/url-qr-code-generator',
@@ -28,15 +29,7 @@ const TYPE_TO_DEDICATED_URL: Record<QRType, string> = {
   snapchat: '/social-media-qr-code-generator?platform=snapchat',
 };
 
-export const SOCIAL_PLATFORM_IDS = new Set<string>([
-  'instagram',
-  'youtube',
-  'facebook',
-  'tiktok',
-  'twitter',
-  'linkedin',
-  'snapchat',
-]);
+export const SOCIAL_PLATFORM_IDS = new Set<string>(SOCIAL_QR_TYPES);
 
 export function getDedicatedUrlForQRType(type: QRType): string {
   return TYPE_TO_DEDICATED_URL[type] || '/qr-code-types';

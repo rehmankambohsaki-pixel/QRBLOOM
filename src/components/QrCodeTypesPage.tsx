@@ -30,6 +30,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { QRType } from '../types/qr';
+import { QR_FORMAT_COUNT } from '../data/formatCatalog';
 
 interface TypeCardItem {
   id: string;
@@ -290,7 +291,7 @@ export function QrCodeTypesPage() {
         <div className="max-w-3xl space-y-3 border-b border-slate-200 dark:border-slate-800 pb-7">
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-400">
             <QrCode className="w-4 h-4" />
-            <span>25 Static QR Formats · Browser-Private</span>
+            <span>{QR_FORMAT_COUNT} Static QR Formats · Browser-Private</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
             All QR Code Types &amp; Generators

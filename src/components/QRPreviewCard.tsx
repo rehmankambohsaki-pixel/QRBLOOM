@@ -193,23 +193,29 @@ export const QRPreviewCard = memo(function QRPreviewCard({
     }
 
     let contrastStatus: 'pass' | 'fair' | 'warn' | 'info' = 'pass';
-    let contrastNote = 'Strong contrast ratio for fast camera autofocus on screen and print.';
+    let contrastNote =
+      'Strong contrast (7:1+) for fast camera autofocus on screens and print. Print at least 2 cm wide and test in dim light and when printed.';
     if (isTransparent) {
       contrastStatus = 'info';
-      contrastNote = 'Transparent background enabled — ensure strong contrast against your final print surface.';
-    } else if (minRatio < 3.0) {
-      contrastStatus = 'warn';
-      contrastNote = 'Contrast is too low (< 3.0:1). Use a darker module ink on a light background.';
-      warnings.push('Low foreground-to-background contrast (< 3.0:1).');
-      recommendations.push('Choose darker dot/eye colors or a lighter solid background.');
+      contrastNote =
+        'Transparent background enabled — ensure at least 4.5:1 contrast against your print surface. Print at least 2 cm wide and test in dim light and when printed.';
     } else if (minRatio < 4.5) {
+      contrastStatus = 'warn';
+      contrastNote =
+        'Contrast is below 4.5:1 and may fail to scan reliably. Use darker dots and eyes on a light background.';
+      warnings.push(`Low contrast (${minRatio.toFixed(1)}:1, below 4.5:1 minimum).`);
+      recommendations.push('Choose darker dot and eye colors on a clean white or light background.');
+    } else if (minRatio < 7.0) {
       contrastStatus = 'fair';
-      contrastNote = 'Readable on bright screens; darker dots improve print scanning in dim light.';
+      contrastNote =
+        'Good readability (4.5:1+); darker navy or black dots (7:1+) perform best in dim light and on matte print.';
     }
 
     if (activeLogo && deferredStyle.logoSizePercent > 25) {
       warnings.push(`Logo covers ${deferredStyle.logoSizePercent}% of center area (above 25% recommended max).`);
       recommendations.push('Lower logo size to 18%–24% for reliable autofocus.');
+    } else if (activeLogo) {
+      recommendations.push('Center logo is active — verify scan after printing at least 2 cm wide.');
     }
 
     if (
@@ -220,6 +226,10 @@ export const QRPreviewCard = memo(function QRPreviewCard({
       recommendations.push('Switch Error Correction to H (30%) so covered dots recover cleanly.');
     }
 
+    if (deferredStyle.gradientMode !== 'none') {
+      recommendations.push('Gradients can reduce contrast in dim light — keep both colors dark and test when printed.');
+    }
+
     if (previewState.matrixSize >= 45 && deferredStyle.exportSize < 512) {
       warnings.push(`Dense matrix (${previewState.matrixSize}×${previewState.matrixSize}) at ${deferredStyle.exportSize}px.`);
       recommendations.push('Export at 1024px or SVG for dense payloads.');
@@ -227,11 +237,17 @@ export const QRPreviewCard = memo(function QRPreviewCard({
 
     const complexShapes = new Set(['dots', 'star', 'heart', 'triangle', 'mosaic']);
     if (complexShapes.has(deferredStyle.dotShape) || deferredStyle.eyeFrameShape === 'dotted-ring') {
-      recommendations.push('Decorative shapes reduce solid dot area—keep contrast high and verify below.');
+      warnings.push('Decorative dot style reduces solid module area and may slow scanning.');
+      recommendations.push('Print at least 2 cm wide and test in dim light before bulk printing.');
     }
 
     if (deferredStyle.bgPattern !== 'none' || deferredStyle.bgMode === 'gradient') {
       recommendations.push('Keep background textures/gradients bright so dark dots stand out cleanly.');
+    }
+
+    const printAdvice = 'Always print at least 2 cm wide and test in dim light and when printed.';
+    if (!recommendations.some((r) => r.includes('2 cm'))) {
+      recommendations.push(printAdvice);
     }
 
     const risky =
@@ -590,7 +606,7 @@ export const QRPreviewCard = memo(function QRPreviewCard({
             {scannability.warnings.map((w) => (
               <p key={w} className="font-medium">&bull; {w}</p>
             ))}
-            {scannability.recommendations.slice(0, 2).map((rec) => (
+            {scannability.recommendations.slice(0, 4).map((rec) => (
               <p key={rec} className="opacity-85">&rarr; {rec}</p>
             ))}
           </div>

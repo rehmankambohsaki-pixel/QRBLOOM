@@ -1,6 +1,23 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Zap, Sparkles, LockKeyhole, ArrowRight, Mail } from 'lucide-react';
+import {
+  ShieldCheck,
+  Zap,
+  Sparkles,
+  LockKeyhole,
+  ArrowRight,
+  Mail,
+  QrCode,
+  Barcode,
+  Ban,
+  Download,
+  Infinity as InfinityIcon,
+} from 'lucide-react';
 import { RoutePath } from '../types/qr';
+import {
+  BARCODE_FORMAT_COUNT,
+  QR_FORMAT_COUNT,
+  SUPPORT_EMAIL,
+} from '../data/formatCatalog';
 
 interface AboutPageProps {
   onNavigate: (route: RoutePath) => void;
@@ -9,7 +26,7 @@ interface AboutPageProps {
 
 export function AboutPage({
   onNavigate,
-  supportEmail = 'qrbloom.contact@gmail.com',
+  supportEmail = SUPPORT_EMAIL,
 }: AboutPageProps) {
   return (
     <div className="py-12 sm:py-16">
@@ -82,6 +99,76 @@ export function AboutPage({
             </p>
           </div>
         </div>
+
+        <section
+          aria-labelledby="about-trust-heading"
+          className="p-6 sm:p-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs space-y-5"
+        >
+          <div className="space-y-1.5">
+            <h2
+              id="about-trust-heading"
+              className="text-xl font-bold text-slate-900 dark:text-slate-100"
+            >
+              Why people can trust QRBloom
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Plain facts about how QRBloom works—no sign-ups, no tracking redirects, and no hidden limits.
+            </p>
+          </div>
+
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm text-slate-700 dark:text-slate-300">
+            <li className="flex items-start gap-2.5">
+              <QrCode className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{QR_FORMAT_COUNT} QR formats</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Barcode className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{BARCODE_FORMAT_COUNT} barcode formats</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Ban className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>No signup, no watermark</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>Runs in your browser: your data is not uploaded or stored</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Download className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>PNG, SVG, and PDF downloads</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <InfinityIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>Static QR codes that never expire</span>
+            </li>
+          </ul>
+
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+            <p className="flex items-center gap-2">
+              <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+              <span>
+                Questions? Email{' '}
+                <a
+                  href={`mailto:${supportEmail}`}
+                  className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+                >
+                  {supportEmail}
+                </a>
+              </span>
+            </p>
+            <p>
+              For full details on browser-local processing, analytics, and cookies, read our{' '}
+              <Link
+                to="/privacy-policy"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
 
         <section className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-2.5">
           <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">

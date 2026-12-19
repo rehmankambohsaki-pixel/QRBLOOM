@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ADS_ENABLED } from '../utils/adsConfig';
 
 declare global {
   interface Window {
@@ -16,6 +17,8 @@ interface AdBannerProps {
   className?: string;
 }
 
+type AdFillState = 'pending' | 'filled' | 'unfilled';
+
 export function AdBanner({
   slotId,
   placement,
@@ -25,26 +28,42 @@ export function AdBanner({
 }: AdBannerProps) {
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
+  const [fillState, setFillState] = useState<AdFillState>('pending');
 
-  const slotFixedHeightClass =
-    placement === 'top'
-      ? 'h-[60px] sm:h-[90px]'
-      : 'h-[100px] sm:h-[120px]';
+  const active = ADS_ENABLED && enabled;
 
   useEffect(() => {
-    if (!enabled || pushedRef.current) return;
+    if (!active || pushedRef.current) return;
     const el = insRef.current;
     if (!el) return;
 
     let cancelled = false;
+
+    const updateStatus = () => {
+      if (cancelled) return;
+      const status = el.getAttribute('data-ad-status');
+      if (status === 'filled') {
+        setFillState('filled');
+      } else if (status === 'unfilled') {
+        setFillState('unfilled');
+      }
+    };
+
+    const observer = new MutationObserver(updateStatus);
+    observer.observe(el, {
+      attributes: true,
+      attributeFilter: ['data-ad-status'],
+    });
+
     const pushAd = () => {
       if (cancelled || pushedRef.current) return;
       pushedRef.current = true;
       try {
         (window.adsbygoogle = window.adsbygoogle || []).push({});
       } catch {
-        // Fail silently if ad blockers or local dev prevent AdSense load
+        setFillState('unfilled');
       }
+      updateStatus();
     };
 
     const win = window as Window & {
@@ -52,32 +71,56 @@ export function AdBanner({
       cancelIdleCallback?: (id: number) => void;
     };
 
+    let idleId: number | null = null;
+    let pushTimer: number | null = null;
+
     if (typeof win.requestIdleCallback === 'function') {
-      const idleId = win.requestIdleCallback(pushAd, { timeout: 2000 });
-      return () => {
-        cancelled = true;
-        win.cancelIdleCallback?.(idleId);
-      };
+      idleId = win.requestIdleCallback(pushAd, { timeout: 2000 });
+    } else {
+      pushTimer = window.setTimeout(pushAd, 400);
     }
 
-    const timer = setTimeout(pushAd, 400);
+    // Collapse permanently if AdSense does not report a filled creative
+    const fallbackTimer = window.setTimeout(() => {
+      if (!cancelled && el.getAttribute('data-ad-status') !== 'filled') {
+        setFillState('unfilled');
+      }
+    }, 6000);
+
     return () => {
       cancelled = true;
-      clearTimeout(timer);
+      observer.disconnect();
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (pushTimer !== null) {
+        window.clearTimeout(pushTimer);
+      }
+      window.clearTimeout(fallbackTimer);
     };
-  }, [enabled, slotId, adSlot]);
+  }, [active, slotId, adSlot]);
 
-  if (!enabled) {
+  if (!active || fillState === 'unfilled') {
     return null;
   }
+
+  const isFilled = fillState === 'filled';
+  const filledHeightClass =
+    placement === 'top'
+      ? 'h-[60px] sm:h-[90px] my-2'
+      : 'h-[100px] sm:h-[120px] my-4';
 
   return (
     <aside
       aria-label="Advertisement"
+      aria-hidden={!isFilled}
       data-ad-placement={slotId}
-      className={`w-full overflow-hidden ${slotFixedHeightClass} ${className}`}
+      data-ad-fill-state={fillState}
+      className={`w-full overflow-hidden transition-[height,opacity] duration-200 ${
+        isFilled ? `${filledHeightClass} opacity-100` : 'h-0 m-0 opacity-0 pointer-events-none'
+      } ${className}`}
     >
-      <div className={`w-full flex items-center justify-center rounded-xl overflow-hidden ${slotFixedHeightClass}`}>
+      <div className="w-full h-full flex items-center justify-center rounded-xl overflow-hidden">
         <ins
           ref={insRef}
           className="adsbygoogle block w-full h-full text-center"
