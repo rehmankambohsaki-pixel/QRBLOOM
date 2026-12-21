@@ -217,7 +217,7 @@ export function Footer({
                     </Link>
                   </li>
                   <li>
-                    <Link to="/blog?lang=roman-urdu" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                    <Link to="/blog/roman-urdu" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
                       Roman Urdu Guides
                     </Link>
                   </li>
@@ -231,11 +231,6 @@ export function Footer({
               <li>
                 <Link to="/faq" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
                   {t.footer.links.faq}
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
-                  {t.footer.links.contact}
                 </Link>
               </li>
             </ul>

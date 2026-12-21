@@ -22,6 +22,7 @@ import { NotFoundPage } from './NotFoundPage';
 
 interface BlogPageProps {
   slug: string | null;
+  initialLang?: BlogLanguageFilter;
   onNavigate: (route: RoutePath) => void;
   onStartGeneratorWithType: (type: QRType) => void;
   adsenseEnabled?: boolean;
@@ -473,33 +474,35 @@ function ArticleIllustration({ illustration }: { illustration: BlogIllustrationD
 
 export function BlogPage({
   slug,
+  initialLang = 'all',
   onNavigate,
   onStartGeneratorWithType,
   adsenseEnabled = true,
   t,
 }: BlogPageProps) {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [category, setCategory] = useState<string>('All');
   const [copiedArticle, setCopiedArticle] = useState(false);
 
   const langParam = searchParams.get('lang');
   const languageFilter: BlogLanguageFilter =
-    langParam === 'roman-urdu'
-      ? 'ur-Latn'
-      : langParam === 'english'
-        ? 'en'
-        : 'all';
+    initialLang !== 'all'
+      ? initialLang
+      : langParam === 'roman-urdu'
+        ? 'ur-Latn'
+        : langParam === 'english'
+          ? 'en'
+          : 'all';
 
   const handleLanguageFilterChange = (nextLang: BlogLanguageFilter) => {
-    const nextParams = new URLSearchParams(searchParams);
     if (nextLang === 'ur-Latn') {
-      nextParams.set('lang', 'roman-urdu');
+      onNavigate('/blog/roman-urdu');
     } else if (nextLang === 'en') {
-      nextParams.set('lang', 'english');
+      onNavigate('/blog');
     } else {
-      nextParams.delete('lang');
+      onNavigate('/blog');
     }
-    setSearchParams(nextParams, { replace: true });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const activePost: BlogPost | undefined = slug
@@ -940,10 +943,12 @@ export function BlogPage({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="max-w-3xl space-y-3">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
-            {t.title}
+            {initialLang === 'ur-Latn' ? 'Roman Urdu QR Code Guides' : t.title}
           </h1>
           <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            {t.subtitle}
+            {initialLang === 'ur-Latn'
+              ? 'Read easy, step-by-step tutorials in Roman Urdu covering free static QR code creation, guest WiFi sharing, WhatsApp chat links, UPI payments, and safe logo placement.'
+              : t.subtitle}
           </p>
         </div>
 

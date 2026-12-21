@@ -225,7 +225,7 @@ export function HtmlSitemapPage() {
                 </Link>
               </li>
               <li>
-                <Link to="/blog?lang=roman-urdu" onClick={scrollTop} className="hover:underline">
+                <Link to="/blog/roman-urdu" onClick={scrollTop} className="hover:underline">
                   Roman Urdu QR Tutorials Collection
                 </Link>
               </li>

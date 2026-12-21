@@ -107,133 +107,133 @@ export function Navbar({
         title: 'Create QR Codes',
         items: [
           {
-            label: 'Link',
+            label: 'URL QR Code',
             to: '/url-qr-code-generator',
             icon: LinkIcon,
             match: (r) => r === '/url-qr-code-generator',
           },
           {
-            label: 'Text',
+            label: 'Text QR Code',
             to: '/text-qr-code-generator',
             icon: AlignLeft,
             match: (r) => r === '/text-qr-code-generator',
           },
           {
-            label: 'WiFi',
+            label: 'WiFi QR Code',
             to: '/wifi-qr-code-generator',
             icon: Wifi,
             match: (r) => r === '/wifi-qr-code-generator',
           },
           {
-            label: 'WhatsApp',
+            label: 'WhatsApp QR Code',
             to: '/whatsapp-qr-code-generator',
             icon: MessageCircle,
             match: (r) => r === '/whatsapp-qr-code-generator',
           },
           {
-            label: 'UPI Payment',
+            label: 'UPI Payment QR Code',
             to: '/upi-qr-code-generator',
             icon: IndianRupee,
             match: (r) => r === '/upi-qr-code-generator',
           },
           {
-            label: 'vCard',
+            label: 'vCard QR Code',
             to: '/vcard-qr-code-generator',
             icon: Contact,
             match: (r) => r === '/vcard-qr-code-generator',
           },
           {
-            label: 'Email',
+            label: 'Email QR Code',
             to: '/email-qr-code-generator',
             icon: Mail,
             match: (r) => r === '/email-qr-code-generator',
           },
           {
-            label: 'Phone',
+            label: 'Phone QR Code',
             to: '/phone-qr-code-generator',
             icon: Phone,
             match: (r) => r === '/phone-qr-code-generator',
           },
           {
-            label: 'SMS',
+            label: 'SMS QR Code',
             to: '/sms-qr-code-generator',
             icon: MessageSquare,
             match: (r) => r === '/sms-qr-code-generator',
           },
           {
-            label: 'Location',
+            label: 'Location QR Code',
             to: '/location-qr-code-generator',
             icon: MapPin,
             match: (r) => r === '/location-qr-code-generator',
           },
           {
-            label: 'Google Review',
+            label: 'Google Review QR Code',
             to: '/google-review-qr-code-generator',
             icon: Star,
             match: (r) => r === '/google-review-qr-code-generator',
           },
           {
-            label: 'Instagram',
+            label: 'Instagram QR Code',
             to: '/instagram-qr-code-generator',
             icon: Instagram,
             match: (r) => r === '/instagram-qr-code-generator',
           },
           {
-            label: 'YouTube',
+            label: 'YouTube QR Code',
             to: '/youtube-qr-code-generator',
             icon: Youtube,
             match: (r) => r === '/youtube-qr-code-generator',
           },
           {
-            label: 'App Store',
+            label: 'App Store QR Code',
             to: '/app-store-qr-code-generator',
             icon: Smartphone,
             match: (r) => r === '/app-store-qr-code-generator',
           },
           {
-            label: 'PDF / Menu',
+            label: 'PDF & Menu QR Code',
             to: '/pdf-menu-qr-code-generator',
             icon: FileUp,
             match: (r) => r === '/pdf-menu-qr-code-generator',
           },
           {
-            label: 'Telegram',
+            label: 'Telegram QR Code',
             to: '/telegram-qr-code-generator',
             icon: Send,
             match: (r) => r === '/telegram-qr-code-generator',
           },
           {
-            label: 'Zoom / Meet',
+            label: 'Zoom & Meet QR Code',
             to: '/zoom-meeting-qr-code-generator',
             icon: Video,
             match: (r) => r === '/zoom-meeting-qr-code-generator',
           },
           {
-            label: 'PayPal',
+            label: 'PayPal QR Code',
             to: '/paypal-qr-code-generator',
             icon: CreditCard,
             match: (r) => r === '/paypal-qr-code-generator',
           },
           {
-            label: 'Crypto Wallet',
+            label: 'Crypto Wallet QR Code',
             to: '/crypto-wallet-qr-code-generator',
             icon: Coins,
             match: (r) => r === '/crypto-wallet-qr-code-generator',
           },
           {
-            label: 'Calendar Event',
+            label: 'Calendar Event QR Code',
             to: '/event-qr-code-generator',
             icon: Calendar,
             match: (r) => r === '/event-qr-code-generator',
           },
           {
-            label: 'Social Media',
+            label: 'Social Media QR Code',
             to: '/social-media-qr-code-generator',
             icon: Share2,
             match: (r) => r === '/social-media-qr-code-generator',
           },
           {
-            label: 'All QR types',
+            label: 'All QR Types',
             to: '/qr-code-types',
             icon: Grid2x2,
             match: (r) => r === '/qr-code-types',
@@ -311,16 +311,19 @@ export function Navbar({
             label: 'English Articles',
             to: '/blog',
             icon: BookOpen,
-            match: (r, s) =>
-              (r === '/blog' && new URLSearchParams(s).get('lang') !== 'roman-urdu') ||
-              (r.startsWith('/blog/') && !r.includes('kaise-banaye') && !r.includes('kaise-lagaye')),
+            match: (r) =>
+              r === '/blog' ||
+              (r.startsWith('/blog/') &&
+                r !== '/blog/roman-urdu' &&
+                !r.includes('kaise-banaye') &&
+                !r.includes('kaise-lagaye')),
           },
           {
             label: 'Roman Urdu Articles',
-            to: '/blog?lang=roman-urdu',
+            to: '/blog/roman-urdu',
             icon: Languages,
-            match: (r, s) =>
-              (r === '/blog' && new URLSearchParams(s).get('lang') === 'roman-urdu') ||
+            match: (r) =>
+              r === '/blog/roman-urdu' ||
               r.includes('kaise-banaye') ||
               r.includes('kaise-lagaye'),
           },

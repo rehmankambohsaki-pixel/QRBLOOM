@@ -1,6 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
-  Navigate,
   Route,
   Routes,
   useLocation,
@@ -22,6 +21,16 @@ import { DEFAULT_QR_STYLE } from './utils/qrRenderer';
 import { getDedicatedUrlForQRType } from './utils/qrRoutes';
 import { ALL_QR_TYPES } from './data/formatCatalog';
 import { getSeoForRoute, normalizeRoutePath } from './utils/seo';
+
+const AD_EXCLUDED_PATHS: ReadonlySet<string> = new Set([
+  '/404',
+  '/site-map',
+  '/privacy-policy',
+  '/cookie-policy',
+  '/disclaimer',
+  '/terms',
+  '/contact',
+]);
 import { trackGa4PageView } from './utils/ga4';
 import { isRtlLanguage, TRANSLATIONS } from './utils/i18n';
 import {
@@ -421,16 +430,18 @@ export default function App() {
         t={t.nav}
       />
 
-      {/* Top AdSense slot renders only when VITE_ADS_ENABLED=true and AdSense reports a filled ad */}
-      {ADS_ENABLED && siteSettings.adsenseEnabled && (
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
-          <AdBanner
-            slotId="top-leaderboard"
-            placement="top"
-            enabled={siteSettings.adsenseEnabled}
-          />
-        </div>
-      )}
+      {/* Top AdSense slot renders only when VITE_ADS_ENABLED=true, on content-rich routes, and when filled */}
+      {ADS_ENABLED &&
+        siteSettings.adsenseEnabled &&
+        !AD_EXCLUDED_PATHS.has(getSeoForRoute(location.pathname).path) && (
+          <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+            <AdBanner
+              slotId="top-leaderboard"
+              placement="top"
+              enabled={siteSettings.adsenseEnabled}
+            />
+          </div>
+        )}
 
       <main className="flex-1">
         <Suspense fallback={<RouteLoadingFallback />}>
@@ -566,6 +577,19 @@ export default function App() {
                 }
               />
               <Route
+                path="/blog/roman-urdu"
+                element={
+                  <BlogPage
+                    slug={null}
+                    initialLang="ur-Latn"
+                    onNavigate={navigate}
+                    onStartGeneratorWithType={handleStartFromBlog}
+                    adsenseEnabled={siteSettings.adsenseEnabled}
+                    t={t.blogPage}
+                  />
+                }
+              />
+              <Route
                 path="/blog/:slug"
                 element={
                   <BlogArticleRoute
@@ -593,10 +617,6 @@ export default function App() {
               <Route
                 path="/privacy-policy"
                 element={<PrivacyPolicyPage supportEmail={siteSettings.supportEmail} />}
-              />
-              <Route
-                path="/privacy"
-                element={<Navigate to="/privacy-policy" replace />}
               />
               <Route
                 path="/cookie-policy"

@@ -258,6 +258,27 @@ function renderBlogIndexFallbackHtml() {
   </section>`;
 }
 
+function renderRomanUrduBlogIndexFallbackHtml() {
+  const romanPosts = BLOG_SEO_ENTRIES.filter((p) => p.language === 'ur-Latn');
+  const listItems = romanPosts
+    .map(
+      (post) => `<li class="space-y-1">
+      <h2 class="text-lg font-bold"><a href="/blog/${escapeHtml(
+        post.slug
+      )}" class="text-blue-700 underline">${escapeHtml(post.title)}</a></h2>
+      <p class="text-xs text-slate-500">${escapeHtml(post.category)}${
+        post.languageBadge ? ` · ${escapeHtml(post.languageBadge)}` : ''
+      } · ${escapeHtml(post.publishedDate)} · ${escapeHtml(post.readTime)}</p>
+      <p class="text-sm">${escapeHtml(post.excerpt)}</p>
+    </li>`
+    )
+    .join('\n');
+  return `<section aria-label="Roman Urdu QRBloom guides" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+    <p class="text-sm"><a href="/blog" class="text-blue-700 underline font-medium">Browse all English and Roman Urdu guides</a></p>
+    <ul class="space-y-4">${listItems}</ul>
+  </section>`;
+}
+
 function renderAboutFallbackHtml() {
   return `<section aria-label="About QRBloom Details" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
     <p>QRBloom is an independent, browser-first QR code and barcode studio built for small businesses, creators, educators, shops, and everyday users. We started QRBloom after seeing people locked out of printed menus, flyers, and posters when free-trial dynamic links expired behind paywalls.</p>
@@ -274,7 +295,7 @@ function renderAboutFallbackHtml() {
     </ul>
     <p>Questions? Email <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline font-medium">${escapeHtml(SUPPORT_EMAIL)}</a>. For full details on browser-local processing, analytics, and cookies, read our <a href="/privacy-policy" class="text-blue-700 underline font-medium">Privacy Policy</a>.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Contact QRBloom Team</h2>
-    <p>Questions or feedback? Reach us via <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline font-medium">Write to ${escapeHtml(SUPPORT_EMAIL)}</a> or visit the <a href="/contact" class="text-blue-700 underline font-medium">QRBloom Contact &amp; Feedback Form</a>.</p>
+    <p>Questions or feedback? Reach us via <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline font-medium">Write to ${escapeHtml(SUPPORT_EMAIL)}</a> or visit the <a href="/contact" class="text-blue-700 underline font-medium">Contact Form</a>.</p>
   </section>`;
 }
 
@@ -282,10 +303,14 @@ function renderPrivacyFallbackHtml() {
   return `<section aria-label="Privacy Policy Sections" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Browser-Only QR Generation &amp; Zero Server Storage</h2>
     <p>All QR encoding, customization, logo embedding, PDF/SVG export, and image scanning runs strictly in your browser. QRBloom does not store encoded URLs, WiFi passwords, vCards, or UPI VPAs on our servers.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 &amp; Google AdSense</h2>
-    <p>QRBloom uses Google Analytics 4 (G-21ZD47Z89B) to understand aggregate site traffic and Google AdSense to keep tools free. Google and partners may use cookies for ad serving and personalization, which you can manage in <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ads Personalization Settings</a> or review in our <a href="/cookie-policy" class="text-blue-700 underline">QRBloom Cookie Policy page</a>.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Support &amp; Privacy Contact</h2>
-    <p>Write to <a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline">Privacy Support (qrbloom.contact@gmail.com)</a> with any privacy inquiry.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 (GA4)</h2>
+    <p>QRBloom uses Google Analytics 4 (G-21ZD47Z89B) to understand aggregate site traffic using cookies without collecting private QR contents. You can opt out using browser cookie controls or the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Analytics Opt-out Browser Add-on</a>.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Microsoft Clarity</h2>
+    <p>QRBloom uses Microsoft Clarity (project ID: zsc4huldey) for aggregated usability insights with sensitive form fields masked. Review the <a href="https://privacy.microsoft.com/en-us/privacystatement" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Microsoft Privacy Statement</a> or enable Do Not Track / block cookies in your browser to opt out.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">4. Google AdSense, Cookies &amp; Ad Personalization</h2>
+    <p>QRBloom uses Google AdSense. Google and third-party partners may use cookies to serve ads based on prior visits. Opt out anytime at <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ads Personalization Settings</a> or <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">YourAdChoices Opt-Out Tool</a>, or read our <a href="/cookie-policy" class="text-blue-700 underline">Cookie Policy</a>.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">5. Support &amp; Privacy Contact</h2>
+    <p>Write to <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline">${escapeHtml(SUPPORT_EMAIL)}</a> with any privacy inquiry.</p>
   </section>`;
 }
 
@@ -293,10 +318,14 @@ function renderCookieFallbackHtml() {
   return `<section aria-label="Cookie Policy Sections" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Browser Storage &amp; Preferences</h2>
     <p>QRBloom uses browser localStorage to remember your theme mode, interface language, saved QR style presets, and up to 20 local history entries strictly on your device.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 &amp; AdSense Cookies</h2>
-    <p>Google Analytics 4 measures overall site traffic anonymously. Google AdSense and third-party vendors use cookies to display and personalize ads. You can adjust ad personalization anytime via <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ad Controls</a> or opt out through browser settings.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Managing Cookies &amp; Contact</h2>
-    <p>Clear or block cookies anytime in browser privacy controls, or write to <a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline">Cookie Inquiries (qrbloom.contact@gmail.com)</a>.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 Cookies</h2>
+    <p>Google Analytics 4 (G-21ZD47Z89B) measures overall site traffic anonymously. Opt out via browser settings or the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Analytics Opt-out Browser Add-on</a>.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Microsoft Clarity Cookies</h2>
+    <p>Microsoft Clarity (project ID: zsc4huldey) sets cookies (_clck, _clsk) for aggregated usability metrics with sensitive inputs masked. Review the <a href="https://privacy.microsoft.com/en-us/privacystatement" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Microsoft Privacy Statement</a> or enable Do Not Track / block cookies to opt out.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">4. Google AdSense &amp; Ad Personalization</h2>
+    <p>Google AdSense and third-party vendors use cookies to display and personalize ads based on prior visits. Opt out anytime via <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ad Controls</a> or <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">YourAdChoices Opt-Out Tool</a>.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">5. Managing Cookies &amp; Contact</h2>
+    <p>Clear or block cookies anytime in browser privacy controls, read our <a href="/privacy-policy" class="text-blue-700 underline">Privacy Policy</a>, or write to <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline">${escapeHtml(SUPPORT_EMAIL)}</a>.</p>
   </section>`;
 }
 
@@ -390,7 +419,7 @@ function renderHtmlSitemapFallbackHtml() {
         <li><a href="/disclaimer" class="text-blue-700 underline">Static QR &amp; Print Verification Disclaimer</a></li>
         <li><a href="/terms" class="text-blue-700 underline">Commercial License &amp; Terms of Use</a></li>
         <li><a href="/blog" class="text-blue-700 underline">Complete QRBloom Guides &amp; Tutorials Archive</a></li>
-        <li><a href="/blog?lang=roman-urdu" class="text-blue-700 underline">Roman Urdu QR Tutorials Collection</a></li>
+        <li><a href="/blog/roman-urdu" class="text-blue-700 underline">Roman Urdu QR Tutorials Collection</a></li>
       </ul>
     </div>
     <div class="space-y-2">
@@ -678,6 +707,8 @@ function renderFallbackHtml(page, canonicalUrl) {
     extraSection = `\n${renderNewQrLandingFallbackHtml(newLandingItem)}`;
   } else if (page.path === '/blog') {
     extraSection = `\n${renderBlogIndexFallbackHtml()}`;
+  } else if (page.path === '/blog/roman-urdu') {
+    extraSection = `\n${renderRomanUrduBlogIndexFallbackHtml()}`;
   } else if (page.path === '/about') {
     extraSection = `\n${renderAboutFallbackHtml()}`;
   } else if (page.path === '/privacy-policy') {
@@ -733,7 +764,7 @@ function renderFallbackHtml(page, canonicalUrl) {
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <a href="/qr-code-types">Explore All QR Types</a>
-            <a href="/blog?lang=roman-urdu">Roman Urdu Guides</a>
+            <a href="/blog/roman-urdu">Roman Urdu Guides</a>
             <a href="/privacy-policy">Privacy Policy</a>
             <a href="/cookie-policy">Cookie Policy</a>
             <a href="/disclaimer">Website Disclaimer</a>

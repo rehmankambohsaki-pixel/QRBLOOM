@@ -15,40 +15,14 @@ export const SITE_URL = 'https://qrbloom.online';
 export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 
 export const FALLBACK_NAV_LINKS = [
-  { href: '/', label: 'Home – QR Code Studio' },
-  { href: '/qr-code-types', label: 'Directory: All QR Types' },
-  { href: '/url-qr-code-generator', label: 'Page: URL QR Maker' },
-  { href: '/text-qr-code-generator', label: 'Page: Text QR Maker' },
-  { href: '/wifi-qr-code-generator', label: 'Page: WiFi QR Maker' },
-  { href: '/whatsapp-qr-code-generator', label: 'Page: WhatsApp QR Maker' },
-  { href: '/upi-qr-code-generator', label: 'Page: UPI Payment QR Maker' },
-  { href: '/vcard-qr-code-generator', label: 'Page: vCard Contact QR Maker' },
-  { href: '/email-qr-code-generator', label: 'Page: Email QR Maker' },
-  { href: '/phone-qr-code-generator', label: 'Page: Phone Call QR Maker' },
-  { href: '/sms-qr-code-generator', label: 'Page: SMS Message QR Maker' },
-  { href: '/location-qr-code-generator', label: 'Page: Location Map QR Maker' },
-  { href: '/google-review-qr-code-generator', label: 'Page: Google Review QR Maker' },
-  { href: '/instagram-qr-code-generator', label: 'Page: Instagram QR Maker' },
-  { href: '/youtube-qr-code-generator', label: 'Page: YouTube Video QR Maker' },
-  { href: '/app-store-qr-code-generator', label: 'Page: App Store QR Maker' },
-  { href: '/pdf-menu-qr-code-generator', label: 'Page: PDF & Menu QR Maker' },
-  { href: '/telegram-qr-code-generator', label: 'Page: Telegram QR Maker' },
-  { href: '/zoom-meeting-qr-code-generator', label: 'Page: Zoom & Meet QR Maker' },
-  { href: '/paypal-qr-code-generator', label: 'Page: PayPal Checkout QR Maker' },
-  { href: '/crypto-wallet-qr-code-generator', label: 'Page: Crypto Wallet QR Maker' },
-  { href: '/event-qr-code-generator', label: 'Page: Calendar Event QR Maker' },
-  { href: '/social-media-qr-code-generator', label: 'Page: Social Media Channels Maker' },
-  { href: '/templates', label: 'Gallery: QR Code Templates' },
-  { href: '/tools', label: 'Hub: QR & Barcode Tools' },
-  { href: '/qr-code-scanner', label: 'Tool: QR Code Image Scanner' },
-  { href: '/bulk-qr-code-generator', label: 'Tool: Bulk QR ZIP Exporter' },
-  { href: '/barcode-generator', label: 'Tool: 1D Barcode Maker' },
-  { href: '/utm-link-builder', label: 'Utility: UTM Link Builder' },
-  { href: '/qr-code-size-calculator', label: 'Utility: QR Size Calculator' },
-  { href: '/blog', label: 'Guides: QR Code Blog' },
-  { href: '/about', label: 'Info: About QRBloom' },
-  { href: '/faq', label: 'Help: Frequently Asked Questions' },
-  { href: '/contact', label: 'Support: Contact QRBloom' },
+  { href: '/', label: 'Home' },
+  { href: '/qr-code-types', label: 'All QR Types' },
+  { href: '/templates', label: 'Templates' },
+  { href: '/tools', label: 'Tools' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/about', label: 'About' },
+  { href: '/faq', label: 'FAQ' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 export const HOME_SEO_GUIDE_HTML = `
@@ -326,6 +300,16 @@ export const CORE_SEO_PAGES = {
     intro:
       'Explore step-by-step guides and comparisons covering free static QR code creation, WhatsApp customer chat links, guest WiFi signage, logo safety margins, and vector SVG vs PNG printing.',
   },
+  '/blog/roman-urdu': {
+    path: '/blog/roman-urdu',
+    title: 'Roman Urdu QR Code Guides & Tutorials | QRBloom',
+    description:
+      'Step-by-step Roman Urdu QR code guides covering free QR creation, WiFi sharing, WhatsApp chats, UPI payments, and center logo setup.',
+    ogType: 'website',
+    h1: 'Roman Urdu QR Code Guides',
+    intro:
+      'Read easy, step-by-step tutorials in Roman Urdu covering free static QR code creation, guest WiFi sharing, WhatsApp chat links, UPI payments, and safe logo placement.',
+  },
   '/about': {
     path: '/about',
     title: 'About QRBloom – Free Browser-Based QR Generator',
@@ -445,6 +429,7 @@ export const PRERENDER_ROUTES = [
   '/utm-link-builder',
   '/qr-code-size-calculator',
   '/blog',
+  '/blog/roman-urdu',
   '/about',
   '/faq',
   '/contact',
@@ -492,6 +477,40 @@ export function buildJsonLdForSeoPath(pathname, page) {
           text: item.a,
         },
       })),
+    };
+  }
+
+  if (route === '/blog/roman-urdu') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: page.title,
+      description: page.description,
+      inLanguage: 'ur-Latn',
+      url: canonicalUrl,
+      breadcrumb: {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Blog',
+            item: `${SITE_URL}/blog`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: 'Roman Urdu Guides',
+            item: canonicalUrl,
+          },
+        ],
+      },
     };
   }
 

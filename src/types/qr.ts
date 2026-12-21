@@ -8,6 +8,7 @@ export type RoutePath =
   | '/utm-link-builder'
   | '/qr-code-size-calculator'
   | '/blog'
+  | '/blog/roman-urdu'
   | `/blog/${string}`
   | '/about'
   | '/faq'
