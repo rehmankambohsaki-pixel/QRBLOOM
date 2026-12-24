@@ -100,21 +100,28 @@ export function PageSEO({ pathname }: PageSEOProps) {
     upsertMeta('name', 'robots', robots);
     upsertCanonical(canonicalUrl);
 
+    const ogDescription = seo.ogDescription || seo.description;
+    const twitterDescription = seo.twitterDescription || ogDescription;
+    const imageAlt = seo.imageAlt || seo.title;
+
     upsertMeta('property', 'og:type', seo.ogType || 'website');
     upsertMeta('property', 'og:site_name', 'QRBloom');
     upsertMeta('property', 'og:locale', 'en_US');
     upsertMeta('property', 'og:url', canonicalUrl);
     upsertMeta('property', 'og:title', seo.title);
-    upsertMeta('property', 'og:description', seo.description);
+    upsertMeta('property', 'og:description', ogDescription);
     upsertMeta('property', 'og:image', OG_IMAGE_URL);
+    upsertMeta('property', 'og:image:secure_url', OG_IMAGE_URL);
+    upsertMeta('property', 'og:image:type', 'image/png');
     upsertMeta('property', 'og:image:width', '1200');
     upsertMeta('property', 'og:image:height', '630');
-    upsertMeta('property', 'og:image:alt', seo.title);
+    upsertMeta('property', 'og:image:alt', imageAlt);
 
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', seo.title);
-    upsertMeta('name', 'twitter:description', seo.description);
+    upsertMeta('name', 'twitter:description', twitterDescription);
     upsertMeta('name', 'twitter:image', OG_IMAGE_URL);
+    upsertMeta('name', 'twitter:image:alt', imageAlt);
 
     upsertJsonLd(jsonLd);
   }, [pathname]);

@@ -211,7 +211,11 @@ export const CORE_SEO_PAGES = {
   '/': {
     path: '/',
     title: 'QRBloom – Free QR Code Generator & Customizer',
-    description: `Create ${QR_FORMAT_COUNT} custom QR code formats and ${BARCODE_FORMAT_COUNT} barcode standards free. Add logos, colors, and frames, then export PNG, SVG, or PDF with zero login.`,
+    description:
+      'Create free custom QR codes for links, WiFi, WhatsApp, UPI and more. Customize dots, eyes, colors and logos. Export PNG, SVG or PDF. No login, no watermark.',
+    ogDescription: `${QR_FORMAT_COUNT} QR formats, custom designs, PNG/SVG/PDF export. No login, no watermark.`,
+    twitterDescription: `${QR_FORMAT_COUNT} QR formats, custom designs, PNG/SVG/PDF export. No login.`,
+    imageAlt: 'QRBloom – Free QR Code Generator and Customizer',
     ogType: 'website',
     h1: 'QR Code Generator and Customizer – QRBloom',
     intro: `Create permanent static QR codes across ${QR_FORMAT_COUNT} formats—including links, WiFi, WhatsApp, UPI, vCard, social profiles, and menus—plus ${BARCODE_FORMAT_COUNT} barcode formats directly in your browser. Customize dot shapes, corner eyes, gradients, center logos, and frames, then export PNG, SVG, or PDF free with zero login.`,

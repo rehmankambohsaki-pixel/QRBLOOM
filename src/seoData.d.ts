@@ -85,6 +85,9 @@ export interface SeoPageEntry {
   path: string;
   title: string;
   description: string;
+  ogDescription?: string;
+  twitterDescription?: string;
+  imageAlt?: string;
   ogType?: 'website' | 'article';
   robots?: string;
   h1: string;

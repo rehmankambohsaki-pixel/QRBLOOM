@@ -107,6 +107,49 @@ function main() {
       errors.push(`[SEO] ${relFile}: expected 1 <h1>, found ${h1Matches.length}`);
     }
 
+    // 1b. Check required Open Graph, Twitter Card, and theme-color tags are present and non-empty
+    const requiredMeta = [
+      ['name', 'theme-color'],
+      ['property', 'og:type'],
+      ['property', 'og:site_name'],
+      ['property', 'og:locale'],
+      ['property', 'og:url'],
+      ['property', 'og:title'],
+      ['property', 'og:description'],
+      ['property', 'og:image'],
+      ['property', 'og:image:secure_url'],
+      ['property', 'og:image:type'],
+      ['property', 'og:image:width'],
+      ['property', 'og:image:height'],
+      ['property', 'og:image:alt'],
+      ['name', 'twitter:card'],
+      ['name', 'twitter:title'],
+      ['name', 'twitter:description'],
+      ['name', 'twitter:image'],
+      ['name', 'twitter:image:alt'],
+    ];
+    for (const [attr, key] of requiredMeta) {
+      const tagRe = new RegExp(
+        `<meta\\b[^>]*\\b${attr}=["']${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'][^>]*>`,
+        'gi'
+      );
+      const matches = rawHtml.match(tagRe) || [];
+      if (matches.length !== 1) {
+        errors.push(`[Meta] ${relFile}: expected 1 meta[${attr}="${key}"], found ${matches.length}`);
+        continue;
+      }
+      const contentMatch = matches[0].match(/\bcontent=["']([^"']*)["']/i);
+      const content = contentMatch ? contentMatch[1].trim() : '';
+      if (!content) {
+        errors.push(`[Meta] ${relFile}: empty content in meta[${attr}="${key}"]`);
+      } else if (
+        (key === 'og:url' || key === 'og:image' || key === 'og:image:secure_url' || key === 'twitter:image') &&
+        !content.startsWith('https://')
+      ) {
+        errors.push(`[Meta] ${relFile}: meta[${attr}="${key}"] must be an absolute https:// URL, got "${content}"`);
+      }
+    }
+
     // 2. Check no AdSense ad container elements are pre-rendered
     const adContainers = visibleHtml.match(/<ins\b[^>]*class=["'][^"']*adsbygoogle[^"']*["'][^>]*>/gi) || [];
     if (adContainers.length > 0) {

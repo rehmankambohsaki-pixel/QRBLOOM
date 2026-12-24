@@ -866,6 +866,11 @@ function generateRouteHtml(templateHtml, route) {
   const canonicalUrl = page.path === '/' ? `${SITE_URL}/` : `${SITE_URL}${page.path}`;
   const escapedTitle = escapeHtml(page.title);
   const escapedDesc = escapeHtml(page.description);
+  const escapedOgDesc = escapeHtml(page.ogDescription || page.description);
+  const escapedTwitterDesc = escapeHtml(
+    page.twitterDescription || page.ogDescription || page.description
+  );
+  const escapedImageAlt = escapeHtml(page.imageAlt || page.title);
   const ogType = page.ogType || 'website';
   const jsonLdString = JSON.stringify(buildJsonLdForSeoPath(route, page));
 
@@ -933,7 +938,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*property=["']og:description["'][^>]*>/,
-    `<meta data-rh="true" property="og:description" content="${escapedDesc}" />`,
+    `<meta data-rh="true" property="og:description" content="${escapedOgDesc}" />`,
     'meta[property="og:description"]',
     route
   );
@@ -941,7 +946,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*property=["']og:image:alt["'][^>]*>/,
-    `<meta data-rh="true" property="og:image:alt" content="${escapedTitle}" />`,
+    `<meta data-rh="true" property="og:image:alt" content="${escapedImageAlt}" />`,
     'meta[property="og:image:alt"]',
     route
   );
@@ -957,8 +962,16 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*name=["']twitter:description["'][^>]*>/,
-    `<meta data-rh="true" name="twitter:description" content="${escapedDesc}" />`,
+    `<meta data-rh="true" name="twitter:description" content="${escapedTwitterDesc}" />`,
     'meta[name="twitter:description"]',
+    route
+  );
+
+  html = replaceTag(
+    html,
+    /<meta[^>]*name=["']twitter:image:alt["'][^>]*>/,
+    `<meta data-rh="true" name="twitter:image:alt" content="${escapedImageAlt}" />`,
+    'meta[name="twitter:image:alt"]',
     route
   );
 
