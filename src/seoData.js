@@ -12,7 +12,7 @@ import {
 } from './data/formatCatalog.js';
 
 export const SITE_URL = 'https://qrbloom.online';
-export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
+export const OG_IMAGE_URL = `${SITE_URL}/og-image-v2.png`;
 
 export const FALLBACK_NAV_LINKS = [
   { href: '/', label: 'Home' },
@@ -213,8 +213,8 @@ export const CORE_SEO_PAGES = {
     title: 'QRBloom – Free QR Code Generator & Customizer',
     description:
       'Create free custom QR codes for links, WiFi, WhatsApp, UPI and more. Customize dots, eyes, colors and logos. Export PNG, SVG or PDF. No login, no watermark.',
-    ogDescription: `${QR_FORMAT_COUNT} QR formats, custom designs, PNG/SVG/PDF export. No login, no watermark.`,
-    twitterDescription: `${QR_FORMAT_COUNT} QR formats, custom designs, PNG/SVG/PDF export. No login.`,
+    ogDescription: `Create free custom QR codes in ${QR_FORMAT_COUNT} formats for links, WiFi, WhatsApp, UPI and more. Customize dots, colors and logos, then export PNG, SVG or PDF with no login or watermark.`,
+    twitterDescription: `Create free custom QR codes in ${QR_FORMAT_COUNT} formats for links, WiFi, WhatsApp, UPI and more. Export PNG, SVG or PDF with no login or watermark.`,
     imageAlt: 'QRBloom – Free QR Code Generator and Customizer',
     ogType: 'website',
     h1: 'QR Code Generator and Customizer – QRBloom',

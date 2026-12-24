@@ -882,7 +882,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<title[^>]*>[\s\S]*?<\/title>/,
-    `<title data-rh="true">${escapedTitle}</title>`,
+    `<title>${escapedTitle}</title>`,
     '<title>',
     route
   );
@@ -890,7 +890,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*name=["']description["'][^>]*>/,
-    `<meta data-rh="true" name="description" content="${escapedDesc}" />`,
+    `<meta name="description" content="${escapedDesc}" />`,
     'meta[name="description"]',
     route
   );
@@ -898,7 +898,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*name=["']robots["'][^>]*>/,
-    `<meta data-rh="true" name="robots" content="${escapeHtml(robots)}" />`,
+    `<meta name="robots" content="${escapeHtml(robots)}" />`,
     'meta[name="robots"]',
     route
   );
@@ -906,7 +906,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<link[^>]*rel=["']canonical["'][^>]*>/,
-    `<link data-rh="true" rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
+    `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
     'link[rel="canonical"]',
     route
   );
@@ -914,7 +914,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*property=["']og:type["'][^>]*>/,
-    `<meta data-rh="true" property="og:type" content="${escapeHtml(ogType)}" />`,
+    `<meta property="og:type" content="${escapeHtml(ogType)}" />`,
     'meta[property="og:type"]',
     route
   );
@@ -922,7 +922,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*property=["']og:url["'][^>]*>/,
-    `<meta data-rh="true" property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
+    `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
     'meta[property="og:url"]',
     route
   );
@@ -930,7 +930,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*property=["']og:title["'][^>]*>/,
-    `<meta data-rh="true" property="og:title" content="${escapedTitle}" />`,
+    `<meta property="og:title" content="${escapedTitle}" />`,
     'meta[property="og:title"]',
     route
   );
@@ -938,7 +938,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*property=["']og:description["'][^>]*>/,
-    `<meta data-rh="true" property="og:description" content="${escapedOgDesc}" />`,
+    `<meta property="og:description" content="${escapedOgDesc}" />`,
     'meta[property="og:description"]',
     route
   );
@@ -946,7 +946,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*property=["']og:image:alt["'][^>]*>/,
-    `<meta data-rh="true" property="og:image:alt" content="${escapedImageAlt}" />`,
+    `<meta property="og:image:alt" content="${escapedImageAlt}" />`,
     'meta[property="og:image:alt"]',
     route
   );
@@ -954,7 +954,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*name=["']twitter:title["'][^>]*>/,
-    `<meta data-rh="true" name="twitter:title" content="${escapedTitle}" />`,
+    `<meta name="twitter:title" content="${escapedTitle}" />`,
     'meta[name="twitter:title"]',
     route
   );
@@ -962,7 +962,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*name=["']twitter:description["'][^>]*>/,
-    `<meta data-rh="true" name="twitter:description" content="${escapedTwitterDesc}" />`,
+    `<meta name="twitter:description" content="${escapedTwitterDesc}" />`,
     'meta[name="twitter:description"]',
     route
   );
@@ -970,7 +970,7 @@ function generateRouteHtml(templateHtml, route) {
   html = replaceTag(
     html,
     /<meta[^>]*name=["']twitter:image:alt["'][^>]*>/,
-    `<meta data-rh="true" name="twitter:image:alt" content="${escapedImageAlt}" />`,
+    `<meta name="twitter:image:alt" content="${escapedImageAlt}" />`,
     'meta[name="twitter:image:alt"]',
     route
   );
