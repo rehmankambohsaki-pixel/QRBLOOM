@@ -51,6 +51,7 @@ import { Footer } from './components/Footer';
 import { AdBanner } from './components/AdBanner';
 import { PageSEO } from './components/PageSEO';
 import { QRGeneratorHome } from './components/QRGeneratorHome';
+import { AiAssistantWidget } from './components/AiAssistantWidget';
 
 const TemplatesPage = lazy(() =>
   import('./components/TemplatesPage').then((m) => ({ default: m.TemplatesPage }))
@@ -717,6 +718,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <AiAssistantWidget />
     </div>
   );
 }

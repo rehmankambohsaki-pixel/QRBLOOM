@@ -57,7 +57,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|fonts/|ads\\.txt$|robots\\.txt$|sitemap\\.xml$|89bdfbff7b4e541e1e1e48c1a868cf78\\.txt$|favicon\\.svg$|favicon-32x32\\.png$|apple-touch-icon\\.png$|favicon-v2\\.svg$|favicon-v2-32x32\\.png$|apple-touch-icon-v2\\.png$|icon-192-v2\\.png$|icon-512-v2\\.png$|logo-v2\\.webp$|logo-v2\\.png$|og-image\\.png$|og-image-v2\\.png$|site\\.webmanifest$).*)",
+      "source": "/((?!api/|assets/|fonts/|ads\\.txt$|robots\\.txt$|sitemap\\.xml$|89bdfbff7b4e541e1e1e48c1a868cf78\\.txt$|favicon\\.svg$|favicon-32x32\\.png$|apple-touch-icon\\.png$|favicon-v2\\.svg$|favicon-v2-32x32\\.png$|apple-touch-icon-v2\\.png$|icon-192-v2\\.png$|icon-512-v2\\.png$|logo-v2\\.webp$|logo-v2\\.png$|og-image\\.png$|og-image-v2\\.png$|site\\.webmanifest$).*)",
       "destination": "/index.html"
     }
   ]
