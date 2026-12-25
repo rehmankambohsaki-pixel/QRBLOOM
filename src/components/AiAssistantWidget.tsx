@@ -7,7 +7,7 @@ interface ChatMessage {
   text: string;
 }
 
-const CLIENT_TIMEOUT_MS = 15_000;
+const CLIENT_TIMEOUT_MS = 26_000;
 
 const SUGGESTIONS = [
   'How do I make a WiFi QR code?',

@@ -9,7 +9,8 @@ const MAX_MESSAGES = 8;
 const MAX_TEXT_LENGTH = 1000;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
-const REQUEST_TIMEOUT_MS = 12_000;
+const PRIMARY_TIMEOUT_MS = 10_000;
+const TOTAL_TIMEOUT_MS = 22_000;
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_MODEL = 'gemini-helium';
 
@@ -48,7 +49,7 @@ function getGeminiClient(): GoogleGenAI | null {
       apiKey,
       httpOptions: {
         headers: { 'User-Agent': 'aistudio-build' },
-        timeout: REQUEST_TIMEOUT_MS,
+        timeout: TOTAL_TIMEOUT_MS,
       },
     });
     cachedApiKey = apiKey;
@@ -139,16 +140,25 @@ function extractStatusCode(err: unknown): number {
   return 0;
 }
 
-function shouldFallbackModel(err: unknown): boolean {
-  const status = extractStatusCode(err);
-  return status === 404 || status === 503;
+function isAbortOrTimeout(err: unknown): boolean {
+  return (
+    err instanceof Error &&
+    (err.name === 'AbortError' || /timeout|aborted/i.test(err.message))
+  );
 }
 
-function mapGeminiError(err: unknown): { status: number; error: string } {
-  const isAbort =
-    err instanceof Error &&
-    (err.name === 'AbortError' || /timeout|aborted/i.test(err.message));
-  if (isAbort) {
+function shouldFallbackModel(err: unknown): boolean {
+  const status = extractStatusCode(err);
+  return status === 404 || status === 503 || isAbortOrTimeout(err);
+}
+
+function mapGeminiError(err: unknown, modelUsed: string, startedAt: number): {
+  status: number;
+  error: string;
+} {
+  const durationMs = Date.now() - startedAt;
+  if (isAbortOrTimeout(err)) {
+    console.error(`[assistant] Timeout model=${modelUsed} durationMs=${durationMs}`);
     return {
       status: 504,
       error: 'The assistant took too long to respond. Please try again.',
@@ -158,7 +168,9 @@ function mapGeminiError(err: unknown): { status: number; error: string } {
   const statusCode = extractStatusCode(err);
   const errMsg =
     err instanceof Error ? err.message : 'Unknown assistant error';
-  console.error('[assistant] Gemini API error:', statusCode || 'unknown', errMsg.slice(0, 180));
+  console.error(
+    `[assistant] Gemini API error model=${modelUsed} status=${statusCode || 'unknown'} durationMs=${durationMs} msg=${errMsg.slice(0, 160)}`
+  );
 
   if (statusCode === 429) {
     return {
@@ -175,6 +187,27 @@ function mapGeminiError(err: unknown): { status: number; error: string } {
   return {
     status: 502,
     error: 'Something went wrong while answering your question. Please try again.',
+  };
+}
+
+function linkAbortSignals(
+  timeoutMs: number,
+  externalSignal?: AbortSignal
+): { signal: AbortSignal; cleanup: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onExternal = () => controller.abort();
+  if (externalSignal?.aborted) {
+    controller.abort();
+  } else {
+    externalSignal?.addEventListener('abort', onExternal, { once: true });
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      externalSignal?.removeEventListener('abort', onExternal);
+    },
   };
 }
 
@@ -196,34 +229,42 @@ export async function runAssistantChat(
     };
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const onExternalAbort = () => controller.abort();
-  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
-
+  const startedAt = Date.now();
+  const totalCtl = linkAbortSignals(TOTAL_TIMEOUT_MS, externalSignal);
   const input = buildInputPrompt(messages);
+  let activeModel = PRIMARY_MODEL;
 
-  const invokeModel = async (model: string) => {
-    const interaction = await ai.interactions.create(
-      {
-        model,
-        input,
-        system_instruction: SYSTEM_INSTRUCTION,
-        generation_config: { thinking_level: 'minimal' },
-        store: false,
-      },
-      { signal: controller.signal, timeout: REQUEST_TIMEOUT_MS }
-    );
-    return interaction.output_text?.trim() || '';
+  const invokeModel = async (model: string, attemptTimeoutMs: number) => {
+    const attemptCtl = linkAbortSignals(attemptTimeoutMs, totalCtl.signal);
+    try {
+      const interaction = await ai.interactions.create(
+        {
+          model,
+          input,
+          system_instruction: SYSTEM_INSTRUCTION,
+          generation_config: { thinking_level: 'minimal' },
+          store: false,
+        },
+        { signal: attemptCtl.signal, timeout: attemptTimeoutMs }
+      );
+      return interaction.output_text?.trim() || '';
+    } finally {
+      attemptCtl.cleanup();
+    }
   };
 
   try {
     let reply = '';
     try {
-      reply = await invokeModel(PRIMARY_MODEL);
+      reply = await invokeModel(PRIMARY_MODEL, PRIMARY_TIMEOUT_MS);
     } catch (primaryErr) {
-      if (!controller.signal.aborted && shouldFallbackModel(primaryErr)) {
-        reply = await invokeModel(FALLBACK_MODEL);
+      if (!externalSignal?.aborted && !totalCtl.signal.aborted && shouldFallbackModel(primaryErr)) {
+        const remainingMs = Math.max(4_000, TOTAL_TIMEOUT_MS - (Date.now() - startedAt));
+        console.warn(
+          `[assistant] Primary model ${PRIMARY_MODEL} failed (${extractStatusCode(primaryErr) || 'timeout'}); falling back to ${FALLBACK_MODEL}`
+        );
+        activeModel = FALLBACK_MODEL;
+        reply = await invokeModel(FALLBACK_MODEL, remainingMs);
       } else {
         throw primaryErr;
       }
@@ -236,12 +277,14 @@ export async function runAssistantChat(
       };
     }
 
+    console.info(
+      `[assistant] mode=json model=${activeModel} status=200 durationMs=${Date.now() - startedAt}`
+    );
     return { status: 200, reply };
   } catch (err: unknown) {
-    return mapGeminiError(err);
+    return mapGeminiError(err, activeModel, startedAt);
   } finally {
-    clearTimeout(timeoutId);
-    externalSignal?.removeEventListener('abort', onExternalAbort);
+    totalCtl.cleanup();
   }
 }
 
@@ -258,66 +301,91 @@ export async function streamAssistantChat(
     };
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const onExternalAbort = () => controller.abort();
-  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
-
+  const startedAt = Date.now();
+  const totalCtl = linkAbortSignals(TOTAL_TIMEOUT_MS, externalSignal);
   const input = buildInputPrompt(messages);
+  let activeModel = PRIMARY_MODEL;
   let emittedAny = false;
 
-  const invokeStream = async (model: string) => {
-    const stream = await ai.interactions.create(
-      {
-        model,
-        input,
-        system_instruction: SYSTEM_INSTRUCTION,
-        generation_config: { thinking_level: 'minimal' },
-        stream: true,
-        store: false,
-      },
-      { signal: controller.signal, timeout: REQUEST_TIMEOUT_MS }
-    );
+  const invokeStream = async (model: string, firstTokenTimeoutMs: number) => {
+    const firstTokenCtl = new AbortController();
+    const firstTokenTimer = setTimeout(() => {
+      if (!emittedAny) firstTokenCtl.abort();
+    }, firstTokenTimeoutMs);
+    const onTotalAbort = () => firstTokenCtl.abort();
+    totalCtl.signal.addEventListener('abort', onTotalAbort, { once: true });
 
-    for await (const event of stream) {
-      if (controller.signal.aborted) break;
-      if (
-        event.event_type === 'step.delta' &&
-        event.delta?.type === 'text' &&
-        event.delta.text
-      ) {
-        emittedAny = true;
-        onDelta(event.delta.text);
+    try {
+      const stream = await ai.interactions.create(
+        {
+          model,
+          input,
+          system_instruction: SYSTEM_INSTRUCTION,
+          generation_config: { thinking_level: 'minimal' },
+          stream: true,
+          store: false,
+        },
+        { signal: firstTokenCtl.signal, timeout: TOTAL_TIMEOUT_MS }
+      );
+
+      for await (const event of stream) {
+        if (firstTokenCtl.signal.aborted) break;
+        if (
+          event.event_type === 'step.delta' &&
+          event.delta?.type === 'text' &&
+          event.delta.text
+        ) {
+          if (!emittedAny) {
+            emittedAny = true;
+            clearTimeout(firstTokenTimer);
+          }
+          onDelta(event.delta.text);
+        }
       }
+    } finally {
+      clearTimeout(firstTokenTimer);
+      totalCtl.signal.removeEventListener('abort', onTotalAbort);
     }
   };
 
   try {
     try {
-      await invokeStream(PRIMARY_MODEL);
+      await invokeStream(PRIMARY_MODEL, PRIMARY_TIMEOUT_MS);
     } catch (primaryErr) {
-      if (!emittedAny && !controller.signal.aborted && shouldFallbackModel(primaryErr)) {
-        await invokeStream(FALLBACK_MODEL);
+      if (
+        !emittedAny &&
+        !externalSignal?.aborted &&
+        !totalCtl.signal.aborted &&
+        shouldFallbackModel(primaryErr)
+      ) {
+        const remainingMs = Math.max(4_000, TOTAL_TIMEOUT_MS - (Date.now() - startedAt));
+        console.warn(
+          `[assistant] Primary stream ${PRIMARY_MODEL} failed (${extractStatusCode(primaryErr) || 'timeout'}); falling back to ${FALLBACK_MODEL}`
+        );
+        activeModel = FALLBACK_MODEL;
+        await invokeStream(FALLBACK_MODEL, remainingMs);
       } else {
         throw primaryErr;
       }
     }
 
-    if (!emittedAny && !controller.signal.aborted) {
+    if (!emittedAny && !externalSignal?.aborted) {
       return {
         status: 502,
         error: 'I could not generate a reply right now. Please try asking again.',
       };
     }
 
+    console.info(
+      `[assistant] mode=sse model=${activeModel} status=200 durationMs=${Date.now() - startedAt}`
+    );
     return { status: 200 };
   } catch (err: unknown) {
-    if (controller.signal.aborted && externalSignal?.aborted) {
+    if (externalSignal?.aborted) {
       return { status: 200 };
     }
-    return mapGeminiError(err);
+    return mapGeminiError(err, activeModel, startedAt);
   } finally {
-    clearTimeout(timeoutId);
-    externalSignal?.removeEventListener('abort', onExternalAbort);
+    totalCtl.cleanup();
   }
 }

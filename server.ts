@@ -50,6 +50,7 @@ async function startServer() {
       res.setHeader('Connection', 'keep-alive');
       res.setHeader('X-Accel-Buffering', 'no');
       res.flushHeaders?.();
+      res.write(': connected\n\n');
 
       const result = await streamAssistantChat(
         validation.messages,

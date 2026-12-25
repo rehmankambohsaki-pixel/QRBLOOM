@@ -16,6 +16,7 @@ interface VercelResponse {
   status: (code: number) => VercelResponse;
   json: (payload: Record<string, unknown>) => void;
   setHeader: (name: string, value: string) => void;
+  flushHeaders?: () => void;
   write?: (chunk: string) => boolean;
   end?: () => void;
   on?: (event: string, listener: () => void) => void;
@@ -83,6 +84,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+    res.write?.(': connected\n\n');
 
     const result = await streamAssistantChat(
       validation.messages,
