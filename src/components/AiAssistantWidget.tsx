@@ -173,11 +173,14 @@ export function AiAssistantWidget() {
 
           while (true) {
             const { value, done } = await reader.read();
-            if (done) break;
+            if (value) {
+              buffer += decoder.decode(value, { stream: !done });
+            } else if (done) {
+              buffer += decoder.decode();
+            }
 
-            buffer += decoder.decode(value, { stream: true });
             const events = buffer.split('\n\n');
-            buffer = events.pop() || '';
+            buffer = done ? '' : events.pop() || '';
 
             for (const evt of events) {
               const line = evt
@@ -219,6 +222,8 @@ export function AiAssistantWidget() {
                 }
               }
             }
+
+            if (done) break;
           }
 
           if (!createdBubble && !streamError && !fullText) {

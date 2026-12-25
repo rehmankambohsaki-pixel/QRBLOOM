@@ -10,7 +10,8 @@ const MAX_TEXT_LENGTH = 1000;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
 const REQUEST_TIMEOUT_MS = 12_000;
-const FAST_MODEL = 'gemini-3.5-flash-lite';
+const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_MODEL = 'gemini-helium';
 
 const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
 
@@ -21,9 +22,27 @@ Rules: Answer concisely in 1-3 short plain-text sentences (or brief bullets) mat
 let cachedClient: GoogleGenAI | null = null;
 let cachedApiKey: string | null = null;
 
+function readServerApiKey(): string | undefined {
+  const candidates = [
+    process.env.GEMINI_API_KEY,
+    process.env.GOOGLE_GEMINI_API_KEY,
+    process.env.GOOGLE_API_KEY,
+  ];
+  for (const val of candidates) {
+    const trimmed = val?.trim();
+    if (trimmed && trimmed !== 'MY_GEMINI_API_KEY') {
+      return trimmed;
+    }
+  }
+  return undefined;
+}
+
 function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
+  const apiKey = readServerApiKey();
+  if (!apiKey) {
+    console.error('[assistant] Server GEMINI_API_KEY environment variable is not configured.');
+    return null;
+  }
   if (!cachedClient || cachedApiKey !== apiKey) {
     cachedClient = new GoogleGenAI({
       apiKey,
@@ -113,6 +132,18 @@ function buildInputPrompt(messages: AssistantMessage[]): string {
   return `Context:\n${historyLines}\n\nUser: ${latest}`;
 }
 
+function extractStatusCode(err: unknown): number {
+  if (typeof err === 'object' && err !== null && 'status' in err) {
+    return Number((err as { status?: unknown }).status) || 0;
+  }
+  return 0;
+}
+
+function shouldFallbackModel(err: unknown): boolean {
+  const status = extractStatusCode(err);
+  return status === 404 || status === 503;
+}
+
 function mapGeminiError(err: unknown): { status: number; error: string } {
   const isAbort =
     err instanceof Error &&
@@ -124,10 +155,7 @@ function mapGeminiError(err: unknown): { status: number; error: string } {
     };
   }
 
-  const statusCode =
-    typeof err === 'object' && err !== null && 'status' in err
-      ? Number((err as { status?: unknown }).status)
-      : 0;
+  const statusCode = extractStatusCode(err);
   const errMsg =
     err instanceof Error ? err.message : 'Unknown assistant error';
   console.error('[assistant] Gemini API error:', statusCode || 'unknown', errMsg.slice(0, 180));
@@ -141,7 +169,7 @@ function mapGeminiError(err: unknown): { status: number; error: string } {
   if (statusCode === 400 || statusCode === 403) {
     return {
       status: 502,
-      error: 'The assistant service could not be reached. Please check the API key configuration.',
+      error: 'The assistant service could not be authenticated. Please check the server Gemini API key.',
     };
   }
   return {
@@ -173,19 +201,34 @@ export async function runAssistantChat(
   const onExternalAbort = () => controller.abort();
   externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
 
-  try {
+  const input = buildInputPrompt(messages);
+
+  const invokeModel = async (model: string) => {
     const interaction = await ai.interactions.create(
       {
-        model: FAST_MODEL,
-        input: buildInputPrompt(messages),
+        model,
+        input,
         system_instruction: SYSTEM_INSTRUCTION,
         generation_config: { thinking_level: 'minimal' },
         store: false,
       },
       { signal: controller.signal, timeout: REQUEST_TIMEOUT_MS }
     );
+    return interaction.output_text?.trim() || '';
+  };
 
-    const reply = interaction.output_text?.trim();
+  try {
+    let reply = '';
+    try {
+      reply = await invokeModel(PRIMARY_MODEL);
+    } catch (primaryErr) {
+      if (!controller.signal.aborted && shouldFallbackModel(primaryErr)) {
+        reply = await invokeModel(FALLBACK_MODEL);
+      } else {
+        throw primaryErr;
+      }
+    }
+
     if (!reply) {
       return {
         status: 502,
@@ -220,13 +263,14 @@ export async function streamAssistantChat(
   const onExternalAbort = () => controller.abort();
   externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
 
+  const input = buildInputPrompt(messages);
   let emittedAny = false;
 
-  try {
+  const invokeStream = async (model: string) => {
     const stream = await ai.interactions.create(
       {
-        model: FAST_MODEL,
-        input: buildInputPrompt(messages),
+        model,
+        input,
         system_instruction: SYSTEM_INSTRUCTION,
         generation_config: { thinking_level: 'minimal' },
         stream: true,
@@ -244,6 +288,18 @@ export async function streamAssistantChat(
       ) {
         emittedAny = true;
         onDelta(event.delta.text);
+      }
+    }
+  };
+
+  try {
+    try {
+      await invokeStream(PRIMARY_MODEL);
+    } catch (primaryErr) {
+      if (!emittedAny && !controller.signal.aborted && shouldFallbackModel(primaryErr)) {
+        await invokeStream(FALLBACK_MODEL);
+      } else {
+        throw primaryErr;
       }
     }
 

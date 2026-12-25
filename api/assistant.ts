@@ -18,6 +18,7 @@ interface VercelResponse {
   setHeader: (name: string, value: string) => void;
   write?: (chunk: string) => boolean;
   end?: () => void;
+  on?: (event: string, listener: () => void) => void;
   writableEnded?: boolean;
 }
 
@@ -61,7 +62,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const abortController = new AbortController();
-  req.on?.('close', () => abortController.abort());
+  res.on?.('close', () => {
+    if (!res.writableEnded) {
+      abortController.abort();
+    }
+  });
 
   const acceptHeader = req.headers.accept;
   const acceptStr = Array.isArray(acceptHeader)
@@ -77,6 +82,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
 
     const result = await streamAssistantChat(
       validation.messages,
