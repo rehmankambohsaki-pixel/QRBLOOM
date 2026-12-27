@@ -1,27 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   Check,
   CheckCircle2,
   Copy,
   ExternalLink,
+  ShieldAlert,
+  ShieldCheck,
   Upload,
 } from 'lucide-react';
+import { classifyScannedPayload } from '../../utils/scannerSecurity';
 
 interface ToolsScannerTabProps {
   onSendToGenerator: (decodedText: string) => void;
-}
-
-function detectPayloadCategory(text: string): string {
-  if (/^https?:\/\//i.test(text)) return 'Website URL';
-  if (/^WIFI:/i.test(text)) return 'WiFi Credentials';
-  if (/^BEGIN:VCARD/i.test(text)) return 'Contact vCard';
-  if (/^BEGIN:VCALENDAR/i.test(text)) return 'Calendar Event';
-  if (/^upi:\/\/pay/i.test(text)) return 'UPI Payment Link';
-  if (/^mailto:/i.test(text)) return 'Email Link';
-  if (/^tel:/i.test(text)) return 'Phone Number';
-  return 'Plain Text';
 }
 
 async function decodeImageFile(file: File | Blob): Promise<{
@@ -40,33 +33,37 @@ async function decodeImageFile(file: File | Blob): Promise<{
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return { text: null, previewUrl };
 
-  const { default: jsQR } = await import('jsqr');
+  try {
+    const { default: jsQR } = await import('jsqr');
 
-  const scales = [
-    1,
-    800 / Math.max(img.width, img.height, 1),
-    420 / Math.max(img.width, img.height, 1),
-  ];
-  for (const scale of scales) {
-    const w = Math.max(64, Math.round(img.width * scale));
-    const h = Math.max(64, Math.round(img.height * scale));
-    const pad = 24;
-    canvas.width = w + pad * 2;
-    canvas.height = h + pad * 2;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, pad, pad, w, h);
+    const scales = [
+      1,
+      800 / Math.max(img.width, img.height, 1),
+      420 / Math.max(img.width, img.height, 1),
+    ];
+    for (const scale of scales) {
+      const w = Math.max(64, Math.round(img.width * scale));
+      const h = Math.max(64, Math.round(img.height * scale));
+      const pad = 24;
+      canvas.width = w + pad * 2;
+      canvas.height = h + pad * 2;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, pad, pad, w, h);
 
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const result = jsQR(imageData.data, imageData.width, imageData.height, {
-      inversionAttempts: 'attemptBoth',
-    });
-    if (result?.data) {
-      return { text: result.data, previewUrl };
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const result = jsQR(imageData.data, imageData.width, imageData.height, {
+        inversionAttempts: 'attemptBoth',
+      });
+      if (result?.data) {
+        return { text: result.data, previewUrl };
+      }
     }
+    return { text: null, previewUrl };
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
   }
-
-  return { text: null, previewUrl };
 }
 
 export function ToolsScannerTab({ onSendToGenerator }: ToolsScannerTabProps) {
@@ -76,14 +73,27 @@ export function ToolsScannerTab({ onSendToGenerator }: ToolsScannerTabProps) {
   const [scanError, setScanError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [copiedScan, setCopiedScan] = useState(false);
+  const [confirmOpenLink, setConfirmOpenLink] = useState(false);
 
-  const handleScanFile = async (file: File | Blob | undefined) => {
+  const analysis = useMemo(
+    () => (scanResult ? classifyScannedPayload(scanResult) : null),
+    [scanResult]
+  );
+
+  // Revoke previous/unmounted blob preview URL cleanly
+  useEffect(() => {
+    return () => {
+      if (scanPreviewUrl) {
+        URL.revokeObjectURL(scanPreviewUrl);
+      }
+    };
+  }, [scanPreviewUrl]);
+
+  const handleScanFile = useCallback(async (file: File | Blob | undefined) => {
     if (!file) return;
     setScanError(null);
     setScanResult(null);
-    if (scanPreviewUrl) {
-      URL.revokeObjectURL(scanPreviewUrl);
-    }
+    setConfirmOpenLink(false);
     try {
       const { text, previewUrl } = await decodeImageFile(file);
       setScanPreviewUrl(previewUrl);
@@ -97,7 +107,7 @@ export function ToolsScannerTab({ onSendToGenerator }: ToolsScannerTabProps) {
     } catch {
       setScanError('Could not read the selected image file.');
     }
-  };
+  }, []);
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -111,7 +121,7 @@ export function ToolsScannerTab({ onSendToGenerator }: ToolsScannerTabProps) {
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  });
+  }, [handleScanFile]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -174,7 +184,7 @@ export function ToolsScannerTab({ onSendToGenerator }: ToolsScannerTabProps) {
                   Upload or drop a QR code image
                 </p>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  Supports PNG, JPG, WebP, SVG · You can also paste an image with Ctrl+V / Cmd+V
+                  Supports PNG, JPG, WebP, SVG, GIF · Or paste an image with Ctrl+V / Cmd+V
                 </p>
               </div>
               <span className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg">
@@ -191,10 +201,20 @@ export function ToolsScannerTab({ onSendToGenerator }: ToolsScannerTabProps) {
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
               Decoded Result
             </h2>
-            {scanResult && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>QR Decoded</span>
+            {scanResult && analysis && (
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                  analysis.kind === 'blocked'
+                    ? 'text-red-700 dark:text-red-400'
+                    : 'text-emerald-700 dark:text-emerald-400'
+                }`}
+              >
+                {analysis.kind === 'blocked' ? (
+                  <ShieldAlert className="w-4 h-4 text-red-600" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                )}
+                <span>{analysis.kind === 'blocked' ? 'Blocked URI' : 'QR Decoded'}</span>
               </span>
             )}
           </div>
@@ -208,18 +228,55 @@ export function ToolsScannerTab({ onSendToGenerator }: ToolsScannerTabProps) {
 
           {!scanResult && !scanError && (
             <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-              Upload an image containing a QR code to reveal its hidden URL, WiFi credentials, or text immediately.
+              Upload an image containing a QR code to inspect its hidden URL, domain, WiFi credentials, or text locally before opening anything.
             </div>
           )}
 
-          {scanResult && (
+          {scanResult && analysis && (
             <div className="space-y-4">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Detected Format:{' '}
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
-                  {detectPayloadCategory(scanResult)}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span>
+                  Detected Format:{' '}
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    {analysis.categoryLabel}
+                  </span>
                 </span>
+                {analysis.hostname && (
+                  <span className="inline-flex items-center gap-1 font-mono text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
+                    {analysis.protocol === 'https:' && (
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                    )}
+                    <span>{analysis.hostname}</span>
+                  </span>
+                )}
               </div>
+
+              {analysis.blockedReason && (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 flex items-start gap-2.5 text-xs text-red-800 dark:text-red-200"
+                >
+                  <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <span>{analysis.blockedReason}</span>
+                </div>
+              )}
+
+              {analysis.warnings.length > 0 && analysis.kind !== 'blocked' && (
+                <div
+                  role="status"
+                  className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 space-y-1 text-xs text-amber-900 dark:text-amber-200"
+                >
+                  <div className="font-semibold inline-flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>Safety Check Notices</span>
+                  </div>
+                  <ul className="list-disc pl-5 space-y-0.5">
+                    {analysis.warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-sm text-slate-900 dark:text-slate-100 break-all whitespace-pre-wrap">
                 {scanResult}
@@ -248,27 +305,61 @@ export function ToolsScannerTab({ onSendToGenerator }: ToolsScannerTabProps) {
                   )}
                 </button>
 
-                {/^https?:\/\//i.test(scanResult) && (
-                  <a
-                    href={scanResult}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 rounded-xl border border-blue-200 dark:border-blue-800 transition-colors"
+                {analysis.canOpenExternally && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmOpenLink((prev) => !prev)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 rounded-xl border border-blue-200 dark:border-blue-800 transition-colors cursor-pointer"
                   >
                     <ExternalLink className="w-4 h-4" />
-                    <span>Open Link</span>
-                  </a>
+                    <span>Open Link…</span>
+                  </button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => onSendToGenerator(scanResult)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 rounded-xl border border-emerald-200 dark:border-emerald-800 transition-colors cursor-pointer"
-                >
-                  <span>Customize in Generator</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                {analysis.kind !== 'blocked' && (
+                  <button
+                    type="button"
+                    onClick={() => onSendToGenerator(scanResult)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 rounded-xl border border-emerald-200 dark:border-emerald-800 transition-colors cursor-pointer"
+                  >
+                    <span>Customize in Generator</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
               </div>
+
+              {confirmOpenLink && analysis.canOpenExternally && (
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
+                  <p className="font-semibold text-slate-900 dark:text-slate-100">
+                    Confirm external navigation
+                  </p>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    Destination domain:{' '}
+                    <strong className="font-mono text-slate-900 dark:text-slate-100">
+                      {analysis.hostname}
+                    </strong>{' '}
+                    ({analysis.protocol})
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <a
+                      href={scanResult}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Proceed to External Link</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmOpenLink(false)}
+                      className="px-3 py-2 font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

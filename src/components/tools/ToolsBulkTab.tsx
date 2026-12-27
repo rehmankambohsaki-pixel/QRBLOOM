@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Archive,
   CheckCircle2,
   FileSpreadsheet,
   Printer,
   Sparkles,
   Trash2,
+  XCircle,
 } from 'lucide-react';
 import { DotShape, QRStyleConfig } from '../../types/qr';
 import {
@@ -25,6 +27,22 @@ interface ToolsBulkTabProps {
   maxBulkItems: number;
 }
 
+interface BatchProgress {
+  phase: 'zip' | 'pdf';
+  completed: number;
+  total: number;
+  skipped: number;
+}
+
+function yieldToMainThread(): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, 0));
+}
+
+function releaseCanvas(canvas: HTMLCanvasElement): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
 function sanitizeFilename(input: string, fallbackIndex: number): string {
   const cleaned = input
     .replace(/^https?:\/\//i, '')
@@ -36,6 +54,7 @@ function sanitizeFilename(input: string, fallbackIndex: number): string {
 
 export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
   const csvInputRef = useRef<HTMLInputElement | null>(null);
+  const cancelBatchRef = useRef(false);
   const [bulkText, setBulkText] = useState(
     'Website, https://qrbloom.online\nTools, https://qrbloom.online/tools\nSupport, mailto:qrbloom.contact@gmail.com'
   );
@@ -47,16 +66,21 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
   const [bulkThumbnails, setBulkThumbnails] = useState<Record<number, string>>({});
   const [isZipping, setIsZipping] = useState(false);
   const [isPrintingPdf, setIsPrintingPdf] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<BatchProgress | null>(null);
   const [zipDoneMessage, setZipDoneMessage] = useState<string | null>(null);
+  const [zipErrorMessage, setZipErrorMessage] = useState<string | null>(null);
 
   const handleBulkCsvUpload = async (file: File | undefined) => {
     if (!file) return;
+    setZipErrorMessage(null);
     const { parseBulkCsvFile } = await import('../../utils/csvParser');
     const normalized = await parseBulkCsvFile(file, maxBulkItems);
 
     if (normalized.length > 0) {
       setBulkText(normalized.join('\n'));
       setZipDoneMessage(`Loaded ${normalized.length} rows from CSV`);
+    } else {
+      setZipErrorMessage('No readable rows found in that CSV file.');
     }
   };
 
@@ -100,7 +124,9 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
       previewSubset.map(async (item) => {
         try {
           const canvas = await renderQRToCanvas(item.value, bulkStyle, 220);
-          return [item.id, canvas.toDataURL('image/png')] as const;
+          const dataUrl = canvas.toDataURL('image/png');
+          releaseCanvas(canvas);
+          return [item.id, dataUrl] as const;
         } catch {
           return [item.id, ''] as const;
         }
@@ -119,17 +145,36 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
     };
   }, [bulkItems, bulkStyle]);
 
+  const handleCancelBatch = () => {
+    cancelBatchRef.current = true;
+  };
+
   const handleDownloadZip = async () => {
-    if (bulkItems.length === 0 || isZipping) return;
+    if (bulkItems.length === 0 || isZipping || isPrintingPdf) return;
+    cancelBatchRef.current = false;
     setIsZipping(true);
     setZipDoneMessage(null);
+    setZipErrorMessage(null);
+    setBatchProgress({
+      phase: 'zip',
+      completed: 0,
+      total: bulkItems.length,
+      skipped: 0,
+    });
 
     try {
       const { default: JSZip } = await import('jszip');
       const zip = new JSZip();
       const usedNames = new Map<string, number>();
+      let exportedCount = 0;
+      let skippedCount = 0;
 
       for (let i = 0; i < bulkItems.length; i++) {
+        if (cancelBatchRef.current) {
+          setZipErrorMessage(`ZIP export cancelled after ${i} of ${bulkItems.length} items.`);
+          return;
+        }
+
         const item = bulkItems[i];
         let baseName = sanitizeFilename(
           item.label === `Item ${i + 1}` ? item.value : item.label,
@@ -139,41 +184,81 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
         usedNames.set(baseName, count + 1);
         if (count > 0) baseName = `${baseName}-${count + 1}`;
 
-        if (bulkFormat === 'svg' || bulkFormat === 'both') {
-          const svg = buildQRSvg(item.value, bulkStyle, bulkSize);
-          zip.file(`${baseName}.svg`, svg);
+        try {
+          if (bulkFormat === 'svg' || bulkFormat === 'both') {
+            const svg = buildQRSvg(item.value, bulkStyle, bulkSize);
+            zip.file(`${baseName}.svg`, svg);
+          }
+
+          if (bulkFormat === 'png' || bulkFormat === 'both') {
+            const canvas = await renderQRToCanvas(item.value, bulkStyle, bulkSize);
+            try {
+              const blob = await new Promise<Blob | null>((resolve) =>
+                canvas.toBlob((b) => resolve(b), 'image/png')
+              );
+              if (blob) {
+                zip.file(`${baseName}.png`, blob);
+              }
+            } finally {
+              releaseCanvas(canvas);
+            }
+          }
+          exportedCount += 1;
+        } catch {
+          skippedCount += 1;
         }
 
-        if (bulkFormat === 'png' || bulkFormat === 'both') {
-          const canvas = await renderQRToCanvas(item.value, bulkStyle, bulkSize);
-          const blob = await new Promise<Blob | null>((resolve) =>
-            canvas.toBlob((b) => resolve(b), 'image/png')
-          );
-          if (blob) {
-            zip.file(`${baseName}.png`, blob);
-          }
+        if ((i + 1) % 4 === 0 || i === bulkItems.length - 1) {
+          setBatchProgress({
+            phase: 'zip',
+            completed: i + 1,
+            total: bulkItems.length,
+            skipped: skippedCount,
+          });
+          await yieldToMainThread();
         }
+      }
+
+      if (exportedCount === 0) {
+        setZipErrorMessage('Could not encode any rows into valid QR codes.');
+        return;
       }
 
       const zipBlob = await zip.generateAsync({ type: 'blob' });
       const url = URL.createObjectURL(zipBlob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `qrbloom-bulk-${bulkItems.length}-codes.zip`;
+      a.download = `qrbloom-bulk-${exportedCount}-codes.zip`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setZipDoneMessage(`Downloaded ZIP with ${bulkItems.length} QR codes`);
+      setZipDoneMessage(
+        skippedCount > 0
+          ? `Downloaded ZIP with ${exportedCount} QR codes (${skippedCount} invalid rows skipped)`
+          : `Downloaded ZIP with ${exportedCount} QR codes`
+      );
+    } catch {
+      setZipErrorMessage('Could not finish generating the ZIP archive.');
     } finally {
       setIsZipping(false);
+      setBatchProgress(null);
+      cancelBatchRef.current = false;
     }
   };
 
   const handleDownloadPrintableA4Sheet = async () => {
-    if (bulkItems.length === 0 || isPrintingPdf) return;
+    if (bulkItems.length === 0 || isPrintingPdf || isZipping) return;
+    cancelBatchRef.current = false;
     setIsPrintingPdf(true);
     setZipDoneMessage(null);
+    setZipErrorMessage(null);
+    setBatchProgress({
+      phase: 'pdf',
+      completed: 0,
+      total: bulkItems.length,
+      skipped: 0,
+    });
 
     try {
       const { jsPDF } = await import('jspdf');
@@ -195,8 +280,15 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
       const cellH = (pageH - marginTop - 16 - gapY * (rows - 1)) / rows;
       const qrSizeMm = Math.min(cellW - 8, cellH - 14);
       const perPage = cols * rows;
+      let renderedCount = 0;
+      let skippedCount = 0;
 
       for (let i = 0; i < bulkItems.length; i++) {
+        if (cancelBatchRef.current) {
+          setZipErrorMessage(`A4 PDF export cancelled after ${i} of ${bulkItems.length} items.`);
+          return;
+        }
+
         const posOnPage = i % perPage;
         if (i > 0 && posOnPage === 0) {
           doc.addPage();
@@ -226,11 +318,27 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
         doc.setDrawColor(226, 232, 240);
         doc.roundedRect(tileX, tileY, cellW, cellH, 2.5, 2.5);
 
-        const canvas = await renderQRToCanvas(item.value, bulkStyle, 512);
-        const dataUrl = canvas.toDataURL('image/png');
         const qrX = tileX + (cellW - qrSizeMm) / 2;
         const qrY = tileY + 3.5;
-        doc.addImage(dataUrl, 'PNG', qrX, qrY, qrSizeMm, qrSizeMm);
+
+        try {
+          const canvas = await renderQRToCanvas(item.value, bulkStyle, 512);
+          try {
+            const dataUrl = canvas.toDataURL('image/png');
+            doc.addImage(dataUrl, 'PNG', qrX, qrY, qrSizeMm, qrSizeMm);
+            renderedCount += 1;
+          } finally {
+            releaseCanvas(canvas);
+          }
+        } catch {
+          skippedCount += 1;
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(185, 28, 28);
+          doc.text('Invalid QR payload', tileX + cellW / 2, qrY + qrSizeMm / 2, {
+            align: 'center',
+          });
+        }
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8.5);
@@ -240,12 +348,35 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
         doc.text(safeLabel, tileX + cellW / 2, qrY + qrSizeMm + 5.5, {
           align: 'center',
         });
+
+        if ((i + 1) % 4 === 0 || i === bulkItems.length - 1) {
+          setBatchProgress({
+            phase: 'pdf',
+            completed: i + 1,
+            total: bulkItems.length,
+            skipped: skippedCount,
+          });
+          await yieldToMainThread();
+        }
       }
 
-      doc.save(`qrbloom-a4-sheet-${bulkItems.length}-codes.pdf`);
-      setZipDoneMessage(`Downloaded A4 PDF sheet with ${bulkItems.length} QR codes`);
+      if (renderedCount === 0) {
+        setZipErrorMessage('Could not encode any rows into valid QR codes.');
+        return;
+      }
+
+      doc.save(`qrbloom-a4-sheet-${renderedCount}-codes.pdf`);
+      setZipDoneMessage(
+        skippedCount > 0
+          ? `Downloaded A4 PDF sheet with ${renderedCount} QR codes (${skippedCount} invalid rows skipped)`
+          : `Downloaded A4 PDF sheet with ${renderedCount} QR codes`
+      );
+    } catch {
+      setZipErrorMessage('Could not finish generating the A4 PDF sheet.');
     } finally {
       setIsPrintingPdf(false);
+      setBatchProgress(null);
+      cancelBatchRef.current = false;
     }
   };
 
@@ -418,7 +549,7 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
-              disabled={bulkItems.length === 0 || isZipping}
+              disabled={bulkItems.length === 0 || isZipping || isPrintingPdf}
               onClick={handleDownloadZip}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-xs transition-colors cursor-pointer"
             >
@@ -432,7 +563,7 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
 
             <button
               type="button"
-              disabled={bulkItems.length === 0 || isPrintingPdf}
+              disabled={bulkItems.length === 0 || isPrintingPdf || isZipping}
               onClick={handleDownloadPrintableA4Sheet}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 disabled:opacity-50 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer"
             >
@@ -445,9 +576,49 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
             </button>
           </div>
 
+          {batchProgress && (
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                  {batchProgress.phase === 'zip' ? 'Packaging ZIP' : 'Building A4 PDF'}:{' '}
+                  {batchProgress.completed} / {batchProgress.total}
+                  {batchProgress.skipped > 0 ? ` (${batchProgress.skipped} skipped)` : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCancelBatch}
+                  className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-400 font-semibold hover:underline cursor-pointer"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>Cancel</span>
+                </button>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div
+                  className="h-full bg-blue-600 transition-all duration-150"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round(
+                        (batchProgress.completed / Math.max(1, batchProgress.total)) * 100
+                      )
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {zipErrorMessage && (
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{zipErrorMessage}</span>
+            </p>
+          )}
+
           {zipDoneMessage && (
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{zipDoneMessage}</span>
             </p>
           )}

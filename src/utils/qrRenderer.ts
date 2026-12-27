@@ -139,6 +139,8 @@ export async function runAutoScanTest(
   }
 
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  canvas.width = 0;
+  canvas.height = 0;
   const { default: jsQR } = await import('jsqr');
   const decoded = jsQR(imgData.data, imgData.width, imgData.height, {
     inversionAttempts: 'attemptBoth',
@@ -172,6 +174,8 @@ export async function downloadQRAsPng(
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((b) => resolve(b), 'image/png')
   );
+  canvas.width = 0;
+  canvas.height = 0;
   if (blob) {
     triggerBlobDownload(blob, filename);
   }
@@ -200,6 +204,9 @@ export async function downloadQRAsPdf(
       : normalized;
   const canvas = await renderQRToCanvas(payload, pdfStyle, Math.max(1024, normalized.exportSize));
   const dataUrl = canvas.toDataURL('image/png');
+  const ratio = canvas.height / canvas.width;
+  canvas.width = 0;
+  canvas.height = 0;
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -209,7 +216,6 @@ export async function downloadQRAsPdf(
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const ratio = canvas.height / canvas.width;
   const targetWidth = 110;
   const targetHeight = targetWidth * ratio;
   const x = (pageWidth - targetWidth) / 2;

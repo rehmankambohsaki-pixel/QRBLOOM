@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ADS_ENABLED } from '../utils/adsConfig';
+import {
+  CONSENT_UPDATED_EVENT,
+  hasAdvertisingConsent,
+} from '../utils/cookieConsent';
 
 declare global {
   interface Window {
@@ -29,8 +33,15 @@ export function AdBanner({
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
   const [fillState, setFillState] = useState<AdFillState>('pending');
+  const [adConsent, setAdConsent] = useState<boolean>(() => hasAdvertisingConsent());
 
-  const active = ADS_ENABLED && enabled;
+  useEffect(() => {
+    const syncConsent = () => setAdConsent(hasAdvertisingConsent());
+    window.addEventListener(CONSENT_UPDATED_EVENT, syncConsent);
+    return () => window.removeEventListener(CONSENT_UPDATED_EVENT, syncConsent);
+  }, []);
+
+  const active = ADS_ENABLED && enabled && adConsent;
 
   useEffect(() => {
     if (!active || pushedRef.current) return;

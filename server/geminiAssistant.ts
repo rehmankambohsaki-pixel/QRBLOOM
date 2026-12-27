@@ -7,6 +7,7 @@ export interface AssistantMessage {
 
 const MAX_MESSAGES = 8;
 const MAX_TEXT_LENGTH = 1000;
+const MAX_TOTAL_CHARS = 4500;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
 const PRIMARY_TIMEOUT_MS = 10_000;
@@ -38,6 +39,10 @@ function readServerApiKey(): string | undefined {
   return undefined;
 }
 
+export function isGeminiConfigured(): boolean {
+  return Boolean(readServerApiKey());
+}
+
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = readServerApiKey();
   if (!apiKey) {
@@ -57,7 +62,10 @@ function getGeminiClient(): GoogleGenAI | null {
   return cachedClient;
 }
 
-export function checkRateLimit(clientKey: string): boolean {
+export function checkRateLimitWithRetry(clientKey: string): {
+  allowed: boolean;
+  retryAfterSec: number;
+} {
   const now = Date.now();
   if (rateLimitStore.size > 2000) {
     for (const [key, entry] of rateLimitStore.entries()) {
@@ -70,13 +78,23 @@ export function checkRateLimit(clientKey: string): boolean {
       count: 1,
       resetAt: now + RATE_LIMIT_WINDOW_MS,
     });
-    return true;
+    return { allowed: true, retryAfterSec: 0 };
   }
   if (existing.count >= RATE_LIMIT_MAX_REQUESTS) {
-    return false;
+    const retryAfterSec = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
+    return { allowed: false, retryAfterSec };
   }
   existing.count += 1;
-  return true;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+export function checkRateLimit(clientKey: string): boolean {
+  return checkRateLimitWithRetry(clientKey).allowed;
+}
+
+function sanitizeMessageText(raw: string): string {
+  // Strip unsafe ASCII control chars while keeping tabs and newlines
+  return raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
 }
 
 export function validateAssistantMessages(body: unknown): {
@@ -100,19 +118,29 @@ export function validateAssistantMessages(body: unknown): {
     return { error: 'Please enter a message.' };
   }
 
-  const cleaned: AssistantMessage[] = [];
+  const candidateMessages: AssistantMessage[] = [];
   for (const item of rawMessages.slice(-MAX_MESSAGES)) {
     if (!item || typeof item !== 'object') continue;
     const msg = item as Record<string, unknown>;
     const role = msg.role;
-    const text = typeof msg.text === 'string' ? msg.text.trim() : '';
+    const text = typeof msg.text === 'string' ? sanitizeMessageText(msg.text) : '';
     if ((role === 'user' || role === 'assistant') && text.length > 0) {
-      cleaned.push({
-        role,
-        text: text.slice(0, MAX_TEXT_LENGTH),
-      });
+      candidateMessages.push({ role, text: text.slice(0, MAX_TEXT_LENGTH) });
     }
   }
+
+  // Keep the newest messages (especially the latest user prompt) up to MAX_TOTAL_CHARS
+  const cleanedReversed: AssistantMessage[] = [];
+  let totalChars = 0;
+  for (let i = candidateMessages.length - 1; i >= 0; i--) {
+    const entry = candidateMessages[i];
+    if (totalChars + entry.text.length > MAX_TOTAL_CHARS) {
+      break;
+    }
+    totalChars += entry.text.length;
+    cleanedReversed.push(entry);
+  }
+  const cleaned = cleanedReversed.reverse();
 
   if (cleaned.length === 0 || cleaned[cleaned.length - 1].role !== 'user') {
     return { error: 'Please enter a valid question.' };

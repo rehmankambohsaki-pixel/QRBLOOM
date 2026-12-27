@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Copy, MessageCircle, Send, Share2, ShieldCheck } from 'lucide-react';
 import { TranslationDict } from '../utils/i18n';
+import { openCookieSettingsModal } from '../utils/cookieConsent';
 
 interface FooterProps {
   supportEmail?: string;
@@ -255,6 +256,15 @@ export function Footer({
                 <Link to="/cookie-policy" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
                   Cookie Policy
                 </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={openCookieSettingsModal}
+                  className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors text-left cursor-pointer"
+                >
+                  Cookie Settings
+                </button>
               </li>
               <li>
                 <Link to="/disclaimer" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">

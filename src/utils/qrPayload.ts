@@ -17,6 +17,22 @@ function buildSocialUrl(
   return `${baseUrl}${cleaned}`;
 }
 
+function escapeVcardField(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+function escapeIcsField(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
 function formatIcsDateTime(dateStr: string, timeStr: string): string {
   const cleanDate = (dateStr || '2026-12-20').replace(/-/g, '');
   const cleanTime = (timeStr || '10:00').replace(/:/g, '').padEnd(4, '0');
@@ -25,11 +41,26 @@ function formatIcsDateTime(dateStr: string, timeStr: string): string {
 
 export const QR_MAX_DIRECT_DATA_CHARS = 2200;
 
+export function normalizePublicHttpUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^(javascript|data|vbscript|blob|file):/i.test(trimmed)) {
+    return '';
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+  return trimmed;
+}
+
 export function buildQRPayload(type: QRType, data: QRInputState): string {
   switch (type) {
     case 'url': {
       const trimmed = data.url.trim();
-      return trimmed || 'https://qrbloom.app';
+      return trimmed || 'https://qrbloom.online';
     }
     case 'text': {
       const trimmed = data.text.trim();
@@ -73,20 +104,20 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
     }
     case 'vcard': {
       const v = data.vcard;
-      const first = v.firstName.trim() || 'Alex';
-      const last = v.lastName.trim() || 'Morgan';
+      const first = escapeVcardField(v.firstName.trim() || 'Alex');
+      const last = escapeVcardField(v.lastName.trim() || 'Morgan');
       const lines = [
         'BEGIN:VCARD',
         'VERSION:3.0',
         `N:${last};${first};;;`,
         `FN:${first} ${last}`.trim(),
       ];
-      if (v.company.trim()) lines.push(`ORG:${v.company.trim()}`);
-      if (v.title.trim()) lines.push(`TITLE:${v.title.trim()}`);
-      if (v.phone.trim()) lines.push(`TEL;TYPE=CELL:${v.phone.trim()}`);
-      if (v.email.trim()) lines.push(`EMAIL:${v.email.trim()}`);
-      if (v.website.trim()) lines.push(`URL:${v.website.trim()}`);
-      if (v.address.trim()) lines.push(`ADR;TYPE=WORK:;;${v.address.trim()};;;;`);
+      if (v.company.trim()) lines.push(`ORG:${escapeVcardField(v.company.trim())}`);
+      if (v.title.trim()) lines.push(`TITLE:${escapeVcardField(v.title.trim())}`);
+      if (v.phone.trim()) lines.push(`TEL;TYPE=CELL:${v.phone.trim().replace(/[\r\n]/g, '')}`);
+      if (v.email.trim()) lines.push(`EMAIL:${v.email.trim().replace(/[\r\n]/g, '')}`);
+      if (v.website.trim()) lines.push(`URL:${v.website.trim().replace(/[\r\n]/g, '')}`);
+      if (v.address.trim()) lines.push(`ADR;TYPE=WORK:;;${escapeVcardField(v.address.trim())};;;;`);
       lines.push('END:VCARD');
       return lines.join('\n');
     }
@@ -95,7 +126,7 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
       const params = new URLSearchParams();
       params.set('pa', vpa.trim() || 'merchant@upi');
       params.set('pn', name.trim() || 'QRBloom Merchant');
-      if (amount.trim() && !Number.isNaN(Number(amount))) {
+      if (amount.trim() && !Number.isNaN(Number(amount)) && Number(amount) > 0) {
         params.set('am', Number(amount).toFixed(2));
       }
       params.set('cu', 'INR');
@@ -144,7 +175,7 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
       const handle = (raw || 'qrbloom').replace(/^@/, '').replace(/^paypal\.me\//i, '');
       const amt = data.paypal.amount.trim();
       const cur = (data.paypal.currency || 'USD').toUpperCase();
-      return amt && !Number.isNaN(Number(amt))
+      return amt && !Number.isNaN(Number(amt)) && Number(amt) > 0
         ? `https://paypal.me/${handle}/${Number(amt)}${cur}`
         : `https://paypal.me/${handle}`;
     }
@@ -161,7 +192,7 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
               : 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh');
       const amt = data.crypto.amount.trim();
       const scheme = coin === 'usdt' ? 'ethereum' : coin;
-      return amt && !Number.isNaN(Number(amt))
+      return amt && !Number.isNaN(Number(amt)) && Number(amt) > 0
         ? `${scheme}:${addr}?amount=${amt}`
         : `${scheme}:${addr}`;
     }
@@ -211,18 +242,19 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
     }
     case 'pdfmenu': {
       const { hostedUrl, dataUrl, localShareId } = data.pdfmenu;
-      if (hostedUrl.trim()) {
-        return hostedUrl.trim();
+      const normalizedHosted = normalizePublicHttpUrl(hostedUrl);
+      if (normalizedHosted) {
+        return normalizedHosted;
       }
       if (dataUrl && dataUrl.length <= QR_MAX_DIRECT_DATA_CHARS) {
         return dataUrl;
       }
       if (dataUrl && localShareId) {
         const origin =
-          typeof window !== 'undefined' ? window.location.origin : 'https://qrbloom.app';
+          typeof window !== 'undefined' ? window.location.origin : 'https://qrbloom.online';
         return `${origin}/?menu=${localShareId}`;
       }
-      return 'https://qrbloom.app/menu-demo.pdf';
+      return 'https://qrbloom.online/pdf-menu-qr-code-generator';
     }
     case 'event': {
       const { title, date, time, endTime, location, description } = data.event;
@@ -232,12 +264,12 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
         'BEGIN:VEVENT',
-        `SUMMARY:${title.trim() || 'Community Design Meetup'}`,
+        `SUMMARY:${escapeIcsField(title.trim() || 'Community Design Meetup')}`,
         `DTSTART:${dtStart}`,
         `DTEND:${dtEnd}`,
       ];
-      if (location.trim()) lines.push(`LOCATION:${location.trim()}`);
-      if (description.trim()) lines.push(`DESCRIPTION:${description.trim()}`);
+      if (location.trim()) lines.push(`LOCATION:${escapeIcsField(location.trim())}`);
+      if (description.trim()) lines.push(`DESCRIPTION:${escapeIcsField(description.trim())}`);
       lines.push('END:VEVENT', 'END:VCALENDAR');
       return lines.join('\n');
     }

@@ -1,3 +1,5 @@
+import { hasAnalyticsConsent } from './cookieConsent';
+
 declare global {
   interface Window {
     dataLayer?: unknown[];
@@ -9,6 +11,7 @@ let lastTrackedPath = '';
 
 export function trackGa4PageView(pathname: string, search: string, title: string): void {
   if (typeof window === 'undefined') return;
+  if (!hasAnalyticsConsent()) return;
 
   const pagePath = `${pathname}${search}`;
   if (pagePath === lastTrackedPath) return;

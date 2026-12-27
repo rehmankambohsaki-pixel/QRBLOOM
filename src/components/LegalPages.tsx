@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { SlidersHorizontal } from 'lucide-react';
+import { openCookieSettingsModal } from '../utils/cookieConsent';
 
 export function PrivacyPolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }: { supportEmail?: string }) {
   return (
@@ -9,53 +11,56 @@ export function PrivacyPolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }
             Privacy Policy
           </h1>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Last updated: December 21, 2026 · Website: https://qrbloom.online
+            Last updated: December 27, 2026 · Website: https://qrbloom.online
           </p>
         </div>
 
         <div className="space-y-6 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              1. Browser-Only QR Generation &amp; Zero Server Storage
+              1. Browser-Only QR &amp; Barcode Tools (Zero Server Storage)
             </h2>
             <p>
-              QRBloom is engineered so that every QR code and barcode creation workflow—including matrix encoding, color gradients, uploaded center logo overlays, high-resolution PNG/SVG downloads, A4 PDF layout generation, CSV bulk ZIP packaging, and uploaded QR image decoding—runs strictly locally inside your web browser. We do not transmit, log, store, or inspect the URLs, WiFi credentials, vCard contacts, WhatsApp numbers, UPI Virtual Payment Addresses, or image files you enter into our tools on our servers.
+              Every QR code and barcode creation workflow on QRBloom—including matrix encoding, color gradients, uploaded center logo overlays, high-resolution PNG/SVG downloads, A4 PDF layout generation, CSV bulk ZIP packaging, and uploaded QR image scanning—runs strictly locally inside your web browser. We do not transmit, log, store, or inspect the URLs, WiFi credentials, vCard contacts, WhatsApp numbers, UPI Virtual Payment Addresses, or image files you enter into our generator or scanner tools on our servers.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              2. Browser-Local Preferences &amp; Saved Styles
+              2. QRBloom AI Assistant &amp; Gemini API Processing
             </h2>
             <p>
-              Your light/dark theme preference, selected interface language, saved QR style presets, and up to 20 recent QR history entries are stored only in your browser&apos;s localStorage. Only you can access, export, or clear that data directly from your device. Regular visitors never need to register or sign in to create or download QR codes.
+              QRBloom includes an optional floating <strong>AI Assistant</strong> to answer questions about QR formats, print sizing, exports, and troubleshooting. Opening the assistant or viewing its welcome prompts sends zero data. However, when you type and submit a question, the message you submit (plus up to the last 8 turns in that active chat window for context) is sent securely over HTTPS to our serverless endpoint (<code className="font-mono text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">/api/assistant</code>) and processed using Google&apos;s Gemini API strictly to generate your reply.
+            </p>
+            <p>
+              <strong>Retention &amp; Safety Notice:</strong> QRBloom does not require an account, does not save AI chat transcripts to a database, and passes <code className="font-mono text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">store: false</code> on assistant requests. Chat turns clear from your browser when you click Clear Chat or close/refresh the page. For your safety, <strong>do not paste passwords, WiFi keys, API tokens, private payment handles, or sensitive personal data into the AI Assistant chat</strong>.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              3. Google Analytics 4 (GA4)
+              3. Browser-Local Preferences &amp; Saved Styles
             </h2>
             <p>
-              QRBloom uses Google Analytics 4 (Measurement ID: G-21ZD47Z89B) to understand aggregate page visits, device categories, and general feature popularity so we can improve site speed and tutorials. Google Analytics uses cookies or similar browser identifiers to collect pseudonymous technical interaction data in accordance with Google&apos;s Privacy Policy, and does not receive the private contents you encode into QR codes. You can opt out using browser cookie settings or the{' '}
+              Your light/dark theme preference, selected interface language, cookie consent choices, saved QR style presets, and up to 20 recent QR history entries are stored only in your browser&apos;s <code className="font-mono text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">localStorage</code>. Only you can access or clear that data directly from your device. Visitors never need to register or sign in to create or download QR codes.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              4. Consent-Gated Analytics (GA4 &amp; Microsoft Clarity)
+            </h2>
+            <p>
+              Optional analytics scripts remain inactive by default until you allow Analytics in Cookie Preferences. If you consent, QRBloom loads Google Analytics 4 (Measurement ID: <code className="font-mono text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">G-21ZD47Z89B</code>) and Microsoft Clarity (Project ID: <code className="font-mono text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">zsc4huldey</code>) to measure aggregate page visits and usability without capturing private QR tool inputs or passwords. Review the{' '}
               <a
                 href="https://tools.google.com/dlpage/gaoptout"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
               >
-                Google Analytics Opt-out Browser Add-on
-              </a>
-              .
-            </p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              4. Microsoft Clarity
-            </h2>
-            <p>
-              QRBloom uses Microsoft Clarity (project ID: zsc4huldey) to review aggregated usability metrics such as click patterns, scroll depth, and layout responsiveness so we can keep the tool easy to use on mobile and desktop. Clarity sets cookies and records anonymized interaction signals with sensitive form inputs masked; it does not collect your private QR payloads or passwords. To learn how Microsoft handles this data or manage your preferences, visit the{' '}
+                Google Analytics Opt-out Add-on
+              </a>{' '}
+              and{' '}
               <a
                 href="https://privacy.microsoft.com/en-us/privacystatement"
                 target="_blank"
@@ -64,16 +69,24 @@ export function PrivacyPolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }
               >
                 Microsoft Privacy Statement
               </a>
-              . You can also opt out by enabling Do Not Track or blocking analytics cookies in your browser settings.
+              .
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              5. Google AdSense, Cookies &amp; Ad Personalization
+              5. Google AdSense &amp; Cookie Choices
             </h2>
             <p>
-              To keep all QR tools free without login walls, QRBloom uses Google AdSense. Google and its third-party advertising partners may set or read cookies and use device identifiers to serve ads based on your prior visits to QRBloom or other websites and to measure ad performance. You can opt out of personalized advertising anytime through{' '}
+              When advertising features are active and you grant Advertising consent, Google AdSense (<code className="font-mono text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">ca-pub-7978457689916761</code>) and third-party partners may set cookies or device identifiers to display ads and measure ad performance. You can manage preferences anytime using{' '}
+              <button
+                type="button"
+                onClick={openCookieSettingsModal}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+              >
+                Cookie Settings
+              </button>
+              , visit{' '}
               <a
                 href="https://adssettings.google.com/"
                 target="_blank"
@@ -81,17 +94,8 @@ export function PrivacyPolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }
                 className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
               >
                 Google Ads Personalization Settings
-              </a>{' '}
-              or{' '}
-              <a
-                href="https://www.aboutads.info/choices/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
-              >
-                YourAdChoices Opt-Out Tool
               </a>
-              , and review detailed cookie disclosures on our{' '}
+              , or review our{' '}
               <Link
                 to="/cookie-policy"
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -105,10 +109,10 @@ export function PrivacyPolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              6. Support Messages &amp; How to Contact Us
+              6. Support Messages &amp; Contact
             </h2>
             <p>
-              If you choose to reach out via the{' '}
+              If you contact us via the{' '}
               <Link
                 to="/contact"
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -123,7 +127,7 @@ export function PrivacyPolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }
               >
                 {supportEmail}
               </a>
-              , we use your submitted name, email, and message strictly to review and answer your request. We never sell or rent user email addresses to third parties.
+              , we use your email and message strictly to review and answer your support request, bug report, or feedback.
             </p>
           </section>
         </div>
@@ -136,53 +140,71 @@ export function CookiePolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }:
   return (
     <div className="py-12 sm:py-16">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="border-b border-slate-200 dark:border-slate-800 pb-6">
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
-            Cookie Policy
-          </h1>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Last updated: December 21, 2026 · Website: https://qrbloom.online
-          </p>
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+              Cookie Policy
+            </h1>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              Last updated: December 27, 2026 · Website: https://qrbloom.online
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openCookieSettingsModal}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-colors cursor-pointer shrink-0"
+          >
+            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+            <span>Cookie Settings</span>
+          </button>
         </div>
 
         <div className="space-y-6 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              1. What Are Cookies and Browser Storage?
+              1. Consent-First Cookies &amp; Browser Storage
             </h2>
             <p>
-              Cookies are small text files stored in your web browser when you visit websites, helping remember preferences and understand aggregate traffic. Modern web apps like QRBloom also use browser-native <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">localStorage</code> so interface settings work cleanly inside your own device without sending extra data over the network.
+              Non-essential analytics and advertising scripts remain blocked until you explicitly allow them in QRBloom&apos;s Cookie Preferences banner or via the <strong>Cookie Settings</strong> button above. Essential browser <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">localStorage</code> keeps local preferences on your device without transmitting personal QR data.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              2. Browser-Local Storage Used by QRBloom
+              2. Essential Browser Storage Used by QRBloom
             </h2>
             <p>
-              QRBloom stores functional preferences locally inside your browser so the generator studio remembers how you like to work. None of these local keys are transmitted to ad networks or stored on remote QR servers:
+              These keys remain strictly in your device&apos;s browser storage so the workspace functions reliably:
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li>Theme selection (light or dark appearance).</li>
-              <li>Selected display language across English, Hindi, Urdu, and Arabic interfaces.</li>
+              <li>Cookie consent choice (<code className="font-mono text-xs">qrbloom_cookie_consent_v1</code>).</li>
+              <li>Theme selection (<code className="font-mono text-xs">qrbloom_theme</code>) and language (<code className="font-mono text-xs">qrbloom_lang</code>).</li>
               <li>Custom saved QR color and dot style presets created via &ldquo;Save my style&rdquo;.</li>
-              <li>Up to 20 recent QR history entries saved strictly on your local browser.</li>
+              <li>Up to 20 recent QR history entries saved strictly in your local browser.</li>
             </ul>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              3. Google Analytics 4 Cookies
+              3. Google Analytics 4 Cookies (Requires Analytics Consent)
             </h2>
             <p>
-              We use Google Analytics 4 (Measurement ID: G-21ZD47Z89B) to measure overall traffic trends, popular tools, and page performance. Analytics cookies (such as <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">_ga</code>) assign a random anonymous identifier to distinguish aggregate sessions without capturing your personal QR payloads, passwords, or payment IDs. You can opt out using browser cookie controls or the{' '}
+              When Analytics consent is granted, Google Analytics 4 (<code className="font-mono text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">G-21ZD47Z89B</code>) measures overall traffic trends and page performance using cookies such as <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">_ga</code> without capturing your QR payloads. You can revoke consent anytime via{' '}
+              <button
+                type="button"
+                onClick={openCookieSettingsModal}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+              >
+                Cookie Settings
+              </button>{' '}
+              or the{' '}
               <a
                 href="https://tools.google.com/dlpage/gaoptout"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
               >
-                Google Analytics Opt-out Browser Add-on
+                Google Analytics Opt-out Add-on
               </a>
               .
             </p>
@@ -190,10 +212,10 @@ export function CookiePolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }:
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              4. Microsoft Clarity Cookies
+              4. Microsoft Clarity Cookies (Requires Analytics Consent)
             </h2>
             <p>
-              We use Microsoft Clarity (project ID: zsc4huldey) to understand how visitors interact with pages—such as clicks, scrolls, and interface usability—using cookies such as <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">_clck</code> and <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">_clsk</code>. Sensitive form fields remain masked and private QR contents are not collected. You can opt out by enabling Do Not Track or blocking cookies in your browser, and review details in the{' '}
+              When Analytics consent is granted, Microsoft Clarity (<code className="font-mono text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">zsc4huldey</code>) uses cookies such as <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">_clck</code> and <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">_clsk</code> for aggregated usability insights with sensitive fields masked. Review details in the{' '}
               <a
                 href="https://privacy.microsoft.com/en-us/privacystatement"
                 target="_blank"
@@ -208,10 +230,10 @@ export function CookiePolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }:
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              5. Google AdSense &amp; Advertising Personalization
+              5. Google AdSense Cookies (Requires Advertising Consent)
             </h2>
             <p>
-              QRBloom integrates Google AdSense to help keep our generator, bulk ZIP tool, templates, and guides 100% free. Google and third-party vendors use cookies—including advertising cookies—to display ads based on your prior visits to this site or other sites across the web. Users may opt out of personalized advertising by visiting{' '}
+              When ads are enabled and Advertising consent is granted, Google AdSense (<code className="font-mono text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">ca-pub-7978457689916761</code>) may use cookies to serve and measure ads. Manage personalized ad controls via{' '}
               <a
                 href="https://www.google.com/settings/ads"
                 target="_blank"
@@ -220,7 +242,7 @@ export function CookiePolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }:
               >
                 Google Ad Controls
               </a>{' '}
-              or consulting regional industry opt-out portals such as{' '}
+              or{' '}
               <a
                 href="https://www.aboutads.info/choices/"
                 target="_blank"
@@ -238,7 +260,15 @@ export function CookiePolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }:
               6. How to Manage or Clear Cookies
             </h2>
             <p>
-              You can block, restrict, or delete cookies anytime through your browser privacy settings (Chrome, Safari, Firefox, Edge, or mobile browsers). Note that clearing browser site data will also remove locally saved QR history and custom style presets. If you have questions about cookies on QRBloom, contact{' '}
+              Use{' '}
+              <button
+                type="button"
+                onClick={openCookieSettingsModal}
+                className="font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+              >
+                Cookie Settings
+              </button>{' '}
+              anytime to update or withdraw tracking consent, or clear cookies in your browser privacy settings. Questions? Email{' '}
               <a
                 href={`mailto:${supportEmail}`}
                 className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"

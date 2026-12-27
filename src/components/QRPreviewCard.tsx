@@ -212,11 +212,16 @@ export const QRPreviewCard = memo(function QRPreviewCard({
         'Good readability (4.5:1+); darker navy or black dots (7:1+) perform best in dim light and on matte print.';
     }
 
-    if (activeLogo && deferredStyle.logoSizePercent > 25) {
-      warnings.push(`Logo covers ${deferredStyle.logoSizePercent}% of center area (above 25% recommended max).`);
+    if (activeLogo && deferredStyle.logoSizePercent > 24) {
+      warnings.push(`Logo covers ${deferredStyle.logoSizePercent}% of center area (keep at 18%–24% for fast scanning).`);
       recommendations.push('Lower logo size to 18%–24% for reliable autofocus.');
     } else if (activeLogo) {
       recommendations.push('Center logo is active — verify scan after printing at least 2 cm wide.');
+    }
+
+    if (activeLogo && !deferredStyle.logoBgEnabled) {
+      warnings.push('Logo background shield is turned off; overlapping data dots may slow scanning.');
+      recommendations.push('Enable Logo Background or keep padding around the center logo.');
     }
 
     if (
@@ -238,7 +243,10 @@ export const QRPreviewCard = memo(function QRPreviewCard({
 
     const complexShapes = new Set(['dots', 'star', 'heart', 'triangle', 'mosaic']);
     if (complexShapes.has(deferredStyle.dotShape) || deferredStyle.eyeFrameShape === 'dotted-ring') {
-      warnings.push('Decorative dot style reduces solid module area and may slow scanning.');
+      warnings.push('Decorative dot or eye style reduces solid module area and may slow scanning.');
+      if (deferredStyle.errorCorrection === 'L') {
+        warnings.push('Decorative styles combined with Low (L) error correction leave little margin for print noise.');
+      }
       recommendations.push('Print at least 2 cm wide and test in dim light before bulk printing.');
     }
 
@@ -265,6 +273,20 @@ export const QRPreviewCard = memo(function QRPreviewCard({
       recommendations,
     };
   }, [deferredStyle, previewState.matrixSize]);
+
+  const handleManualScanTest = useCallback(async () => {
+    if (previewState.error || !previewState.dataUrl) return;
+    setScanTestState((prev) => ({ ...prev, testing: true }));
+    try {
+      const result = await runAutoScanTest(deferredPayload, deferredStyle);
+      setScanTestState({ testing: false, result });
+    } catch {
+      setScanTestState({
+        testing: false,
+        result: { scanned: false, matches: false, decodedText: null },
+      });
+    }
+  }, [previewState.error, previewState.dataUrl, deferredPayload, deferredStyle]);
 
   // Run jsQR decode verification only after the user enters data or customizes so jsqr stays deferred on initial load
   useEffect(() => {
@@ -432,9 +454,9 @@ export const QRPreviewCard = memo(function QRPreviewCard({
   );
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/50 dark:shadow-black/30 overflow-hidden min-h-[680px]">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/50 dark:shadow-black/30 overflow-hidden lg:min-h-[680px]">
       {/* Preview Header */}
-      <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+      <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
             {t.livePreview}
@@ -462,17 +484,21 @@ export const QRPreviewCard = memo(function QRPreviewCard({
                   : 'Risky design'}
             </span>
           </span>
-        ) : (
+        ) : scanTestState.result?.matches ? (
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{scanTestState.result?.matches ? 'Scan test passed' : t.readyToScan}</span>
+            <span>Scan test passed</span>
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span>{scanTestState.testing ? 'Checking scan...' : 'Pending scan test'}</span>
           </span>
         )}
       </div>
 
       {/* Preview Vector SVG Stage (fixed dimensions prevent CLS) */}
       <div
-        className={`p-6 sm:p-8 flex flex-col items-center justify-center min-h-[344px] sm:min-h-[380px] ${
+        className={`p-5 sm:p-8 flex flex-col items-center justify-center min-h-[290px] sm:min-h-[380px] ${
           normalizedStyle.transparentBg || normalizedStyle.bgMode === 'transparent'
             ? 'qr-checkerboard'
             : 'qr-studio-backdrop'
@@ -594,23 +620,40 @@ export const QRPreviewCard = memo(function QRPreviewCard({
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-1 border-t border-current/15 min-h-[22px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-current/15 min-h-[22px]">
               <span className="opacity-85">Live Auto-Scan Check:</span>
-              {scanTestState.testing ? (
-                <span className="font-medium opacity-80">Checking scan...</span>
-              ) : !scanTestState.result ? (
-                <span className="font-medium opacity-75">Runs automatically on edit</span>
-              ) : scanTestState.result.matches ? (
-                <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Scan test passed</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 font-bold text-red-700 dark:text-red-300">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>May not scan</span>
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {scanTestState.testing ? (
+                  <span className="font-medium opacity-80">Checking scan...</span>
+                ) : !scanTestState.result ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleManualScanTest()}
+                    className="font-semibold underline text-blue-700 dark:text-blue-300 cursor-pointer"
+                  >
+                    Run scan test
+                  </button>
+                ) : scanTestState.result.matches ? (
+                  <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Scan test passed</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 font-bold text-red-700 dark:text-red-300">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <span>May not scan</span>
+                  </span>
+                )}
+                {scanTestState.result && !scanTestState.testing && (
+                  <button
+                    type="button"
+                    onClick={() => void handleManualScanTest()}
+                    className="text-[11px] font-medium underline opacity-80 hover:opacity-100 cursor-pointer"
+                  >
+                    Re-test
+                  </button>
+                )}
+              </div>
             </div>
 
             <p className="opacity-90 leading-relaxed">{scannability.contrastNote}</p>

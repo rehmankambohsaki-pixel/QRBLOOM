@@ -119,9 +119,9 @@ export const HomeCoreInputs = memo(function HomeCoreInputs({
   }, [currentTab, inputs, onChange]);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 min-h-[340px]">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 min-h-[260px] sm:min-h-[340px]">
       {/* Single-line White Pill Bar with Elevated Circular Active Badge + More QR Types */}
-      <div className="flex flex-nowrap items-center justify-between gap-2.5 pt-1 pb-4 border-b border-slate-100 dark:border-slate-800 overflow-x-auto no-scrollbar overscroll-x-contain">
+      <div className="flex flex-nowrap items-center justify-between gap-2.5 pt-0.5 pb-3.5 sm:pb-4 border-b border-slate-100 dark:border-slate-800 overflow-x-auto no-scrollbar overscroll-x-contain">
         <div
           role="tablist"
           aria-label="Core QR Code Types"
@@ -164,7 +164,7 @@ export const HomeCoreInputs = memo(function HomeCoreInputs({
       </div>
 
       {/* Header bar with sample / clear actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 sm:pt-4 pb-2.5 sm:pb-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {currentTab === 'url' && 'Website URL or Link'}
           {currentTab === 'text' && 'Plain Text or Prompt'}

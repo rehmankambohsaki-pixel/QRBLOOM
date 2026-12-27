@@ -54,14 +54,30 @@
     <script>
       window.dataLayer = window.dataLayer || [];
       window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
+      window.gtag('consent', 'default', {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        wait_for_update: 500
+      });
       window.gtag('js', new Date());
       window.gtag('config', 'G-21ZD47Z89B', { send_page_view: false });
       window.adsbygoogle = window.adsbygoogle || [];
       window.clarity = window.clarity || function(){ (window.clarity.q = window.clarity.q || []).push(arguments); };
 
       (function () {
-        var scheduled = false;
-        var loaded = false;
+        var analyticsLoaded = false;
+        var adsLoaded = false;
+        var pageReady = document.readyState === 'complete';
+        var currentConsent = null;
+
+        try {
+          var raw = localStorage.getItem('qrbloom_cookie_consent_v1');
+          if (raw) {
+            currentConsent = JSON.parse(raw);
+          }
+        } catch (e) {}
 
         function appendScript(src, extraAttrs) {
           var head = document.head || document.getElementsByTagName('head')[0];
@@ -75,35 +91,57 @@
           head.appendChild(s);
         }
 
-        function injectThirdPartyScripts() {
-          if (loaded) return;
-          loaded = true;
+        function injectConsentedScripts() {
+          if (!currentConsent) return;
 
-          appendScript('https://www.googletagmanager.com/gtag/js?id=G-21ZD47Z89B');
-          setTimeout(function () {
-            appendScript('https://www.clarity.ms/tag/zsc4huldey?ref=bwt');
-          }, 120);
-          setTimeout(function () {
-            appendScript('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7978457689916761', {
-              crossOrigin: 'anonymous'
-            });
-          }, 260);
-        }
+          window.gtag('consent', 'update', {
+            analytics_storage: currentConsent.analytics === true ? 'granted' : 'denied',
+            ad_storage: currentConsent.advertising === true ? 'granted' : 'denied',
+            ad_user_data: currentConsent.advertising === true ? 'granted' : 'denied',
+            ad_personalization: currentConsent.advertising === true ? 'granted' : 'denied'
+          });
 
-        function scheduleAfterLoadAndIdle() {
-          if (scheduled) return;
-          scheduled = true;
-          if ('requestIdleCallback' in window) {
-            window.requestIdleCallback(injectThirdPartyScripts, { timeout: 2800 });
-          } else {
-            setTimeout(injectThirdPartyScripts, 1800);
+          if (currentConsent.analytics === true && !analyticsLoaded) {
+            analyticsLoaded = true;
+            appendScript('https://www.googletagmanager.com/gtag/js?id=G-21ZD47Z89B');
+            setTimeout(function () {
+              appendScript('https://www.clarity.ms/tag/zsc4huldey?ref=bwt');
+            }, 120);
+          }
+
+          if (currentConsent.advertising === true && !adsLoaded) {
+            adsLoaded = true;
+            setTimeout(function () {
+              appendScript('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7978457689916761', {
+                crossOrigin: 'anonymous'
+              });
+            }, 260);
           }
         }
 
-        if (document.readyState === 'complete') {
+        function scheduleAfterLoadAndIdle() {
+          if (!currentConsent) return;
+          if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(injectConsentedScripts, { timeout: 2800 });
+          } else {
+            setTimeout(injectConsentedScripts, 1200);
+          }
+        }
+
+        window.__qrbApplyConsent = function (prefs) {
+          currentConsent = prefs || null;
+          if (pageReady) {
+            injectConsentedScripts();
+          }
+        };
+
+        if (pageReady) {
           scheduleAfterLoadAndIdle();
         } else {
-          window.addEventListener('load', scheduleAfterLoadAndIdle, { once: true });
+          window.addEventListener('load', function () {
+            pageReady = true;
+            scheduleAfterLoadAndIdle();
+          }, { once: true });
         }
       })();
     </script>

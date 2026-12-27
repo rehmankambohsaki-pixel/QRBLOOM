@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {
-  checkRateLimit,
+  checkRateLimitWithRetry,
+  isGeminiConfigured,
   runAssistantChat,
   streamAssistantChat,
   validateAssistantMessages,
@@ -18,9 +19,21 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
+  app.get('/api/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      status: 'ok',
+      service: 'qrbloom-api',
+      aiAssistant: isGeminiConfigured() ? 'configured' : 'unconfigured',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   app.post('/api/assistant', express.json({ limit: '32kb' }), async (req, res) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    if (!checkRateLimit(clientIp)) {
+    const rateLimit = checkRateLimitWithRetry(clientIp);
+    if (!rateLimit.allowed) {
+      res.setHeader('Retry-After', String(rateLimit.retryAfterSec));
       res.status(429).json({
         error: 'Too many messages sent. Please wait a minute and try again.',
       });

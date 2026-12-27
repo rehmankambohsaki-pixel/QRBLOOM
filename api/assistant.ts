@@ -1,5 +1,5 @@
 import {
-  checkRateLimit,
+  checkRateLimitWithRetry,
   runAssistantChat,
   streamAssistantChat,
   validateAssistantMessages,
@@ -33,13 +33,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const forwarded = req.headers['x-forwarded-for'];
+  const realIp = req.headers['x-real-ip'];
   const clientIp = Array.isArray(forwarded)
     ? forwarded[0]
     : typeof forwarded === 'string'
       ? forwarded.split(',')[0].trim()
-      : 'unknown';
+      : typeof realIp === 'string'
+        ? realIp.trim()
+        : 'unknown';
 
-  if (!checkRateLimit(clientIp)) {
+  const rateLimit = checkRateLimitWithRetry(clientIp);
+  if (!rateLimit.allowed) {
+    res.setHeader('Retry-After', String(rateLimit.retryAfterSec));
     res.status(429).json({
       error: 'Too many messages sent. Please wait a minute and try again.',
     });

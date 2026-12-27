@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { Send, Trash2, X } from 'lucide-react';
+import { RotateCcw, Send, Trash2, X } from 'lucide-react';
 import { BouncingDotsLoader } from './SkeletonLoaders';
 
 interface ChatMessage {
@@ -77,6 +77,7 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
   const [loading, setLoading] = useState(false);
   const [streamingReplyId, setStreamingReplyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -113,9 +114,17 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
   }, [onClose]);
 
   const sendMessage = useCallback(
-    async (rawText: string) => {
+    async (rawText: string, options?: { isRetry?: boolean }) => {
       const text = rawText.trim();
       if (!text || inFlightRef.current) return;
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setLastFailedPrompt(text);
+        setError(
+          'You appear to be offline. AI Assistant requires an internet connection, while local QR generation works offline.'
+        );
+        return;
+      }
 
       inFlightRef.current = true;
       abortRef.current?.abort();
@@ -130,11 +139,20 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
         text,
       };
       const assistantId = `a-${Date.now() + 1}`;
-      const nextHistory = [...messages, userMsg];
+      const baseHistory =
+        options?.isRetry &&
+        messages.length > 0 &&
+        messages[messages.length - 1].role === 'user' &&
+        messages[messages.length - 1].text === text
+          ? messages
+          : [...messages, userMsg];
 
-      setMessages(nextHistory);
-      setInput('');
+      setMessages(baseHistory);
+      if (!options?.isRetry) {
+        setInput('');
+      }
       setError(null);
+      setLastFailedPrompt(null);
       setLoading(true);
       setStreamingReplyId(null);
 
@@ -147,7 +165,7 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
           },
           body: JSON.stringify({
             stream: true,
-            messages: nextHistory.slice(-8).map(({ role, text: t }) => ({
+            messages: baseHistory.slice(-8).map(({ role, text: t }) => ({
               role,
               text: t,
             })),
@@ -193,6 +211,7 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
 
               if (payload.error) {
                 streamError = true;
+                setLastFailedPrompt(text);
                 setError(payload.error);
                 break;
               }
@@ -221,6 +240,7 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
           }
 
           if (!createdBubble && !streamError && !fullText) {
+            setLastFailedPrompt(text);
             setError('Unable to get an answer right now. Please try again.');
           }
           return;
@@ -234,6 +254,7 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
         }
 
         if (!res.ok || !data.reply) {
+          setLastFailedPrompt(text);
           setError(
             data.error ||
               'Unable to get an answer right now. Please try again.'
@@ -250,6 +271,7 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
           },
         ]);
       } catch (err: unknown) {
+        setLastFailedPrompt(text);
         if (err instanceof Error && err.name === 'AbortError') {
           setError('Response timed out. Please try again.');
         } else {
@@ -277,6 +299,7 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
     setLoading(false);
     setStreamingReplyId(null);
     setError(null);
+    setLastFailedPrompt(null);
     inputRef.current?.focus();
   };
 
@@ -336,8 +359,9 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
                 <button
                   key={prompt}
                   type="button"
+                  disabled={loading || streamingReplyId !== null}
                   onClick={() => void sendMessage(prompt)}
-                  className="text-left text-xs px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800/70 text-purple-800 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-950/60 transition-colors cursor-pointer"
+                  className="text-left text-xs px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800/70 text-purple-800 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-950/60 disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -374,9 +398,20 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
         {error && (
           <div
             role="alert"
-            className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 px-3 py-2 text-xs text-rose-700 dark:text-rose-200"
+            className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 px-3 py-2 text-xs text-rose-700 dark:text-rose-200 flex items-center justify-between gap-2"
           >
-            {error}
+            <span>{error}</span>
+            {lastFailedPrompt && (
+              <button
+                type="button"
+                disabled={loading || streamingReplyId !== null}
+                onClick={() => void sendMessage(lastFailedPrompt, { isRetry: true })}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-100 font-semibold hover:bg-rose-200 dark:hover:bg-rose-800 shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+            )}
           </div>
         )}
       </div>

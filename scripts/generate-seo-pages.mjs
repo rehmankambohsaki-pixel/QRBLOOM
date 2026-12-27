@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   BLOG_SEO_ENTRIES,
+  FAQ_SEO_ITEMS,
   FALLBACK_NAV_LINKS,
   HOME_SEO_GUIDE_HTML,
   PRERENDER_ROUTES,
@@ -327,33 +328,45 @@ function renderGuidesFallbackHtml() {
   </article>`;
 }
 
+function renderFaqFallbackHtml() {
+  const faqHtml = FAQ_SEO_ITEMS.map(
+    (item) => `<div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+      <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">${escapeHtml(item.q)}</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-300">${escapeHtml(item.a)}</p>
+    </div>`
+  ).join('\n');
+  return `<section aria-label="Frequently Asked Questions" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+    ${faqHtml}
+  </section>`;
+}
+
 function renderPrivacyFallbackHtml() {
   return `<section aria-label="Privacy Policy Sections" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Browser-Only QR Generation &amp; Zero Server Storage</h2>
-    <p>All QR encoding, customization, logo embedding, PDF/SVG export, and image scanning runs strictly in your browser. QRBloom does not store encoded URLs, WiFi passwords, vCards, or UPI VPAs on our servers.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 (GA4)</h2>
-    <p>QRBloom uses Google Analytics 4 (G-21ZD47Z89B) to understand aggregate site traffic using cookies without collecting private QR contents. You can opt out using browser cookie controls or the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Analytics Opt-out Browser Add-on</a>.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Microsoft Clarity</h2>
-    <p>QRBloom uses Microsoft Clarity (project ID: zsc4huldey) for aggregated usability insights with sensitive form fields masked. Review the <a href="https://privacy.microsoft.com/en-us/privacystatement" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Microsoft Privacy Statement</a> or enable Do Not Track / block cookies in your browser to opt out.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Browser-Only QR &amp; Barcode Tools (Zero Server Storage)</h2>
+    <p>Every QR code and barcode creation workflow—matrix encoding, logo overlays, PNG/SVG/PDF export, bulk CSV ZIP generation, and image scanning—runs strictly in your browser. QRBloom does not store encoded URLs, WiFi passwords, vCards, or UPI VPAs on our servers.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. QRBloom AI Assistant &amp; Gemini API Processing</h2>
+    <p>Opening the optional floating AI Assistant sends zero data. When you submit a question, your message (plus up to 8 recent turns) is sent to /api/assistant and processed by Google&apos;s Gemini API to generate a reply with store: false and no database retention. Do not paste passwords, WiFi keys, API tokens, or sensitive personal data into AI chat.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Consent-Gated Analytics (GA4 &amp; Microsoft Clarity)</h2>
+    <p>Optional analytics scripts stay off unless enabled via Cookie Preferences. With consent, QRBloom loads Google Analytics 4 (G-21ZD47Z89B) and Microsoft Clarity (project ID: zsc4huldey) to measure aggregate usage without collecting private QR contents. Review the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Analytics Opt-out Add-on</a> and <a href="https://privacy.microsoft.com/en-us/privacystatement" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Microsoft Privacy Statement</a>.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">4. Google AdSense, Cookies &amp; Ad Personalization</h2>
-    <p>QRBloom uses Google AdSense. Google and third-party partners may use cookies to serve ads based on prior visits. Opt out anytime at <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ads Personalization Settings</a> or <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">YourAdChoices Opt-Out Tool</a>, or read our <a href="/cookie-policy" class="text-blue-700 underline">Cookie Policy</a>.</p>
+    <p>When advertising features are active and you grant Advertising consent, Google AdSense (ca-pub-7978457689916761) and partners may use cookies to serve ads. Manage consent anytime or opt out via <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ads Personalization Settings</a> or our <a href="/cookie-policy" class="text-blue-700 underline">Cookie Policy</a>.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">5. Support &amp; Privacy Contact</h2>
-    <p>Write to <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline">${escapeHtml(SUPPORT_EMAIL)}</a> with any privacy inquiry.</p>
+    <p>Write to <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline">${escapeHtml(SUPPORT_EMAIL)}</a> or use the <a href="/contact" class="text-blue-700 underline">Contact Support Desk</a> with any privacy inquiry.</p>
   </section>`;
 }
 
 function renderCookieFallbackHtml() {
   return `<section aria-label="Cookie Policy Sections" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Browser Storage &amp; Preferences</h2>
-    <p>QRBloom uses browser localStorage to remember your theme mode, interface language, saved QR style presets, and up to 20 local history entries strictly on your device.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 Cookies</h2>
-    <p>Google Analytics 4 (G-21ZD47Z89B) measures overall site traffic anonymously. Opt out via browser settings or the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Analytics Opt-out Browser Add-on</a>.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Microsoft Clarity Cookies</h2>
-    <p>Microsoft Clarity (project ID: zsc4huldey) sets cookies (_clck, _clsk) for aggregated usability metrics with sensitive inputs masked. Review the <a href="https://privacy.microsoft.com/en-us/privacystatement" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Microsoft Privacy Statement</a> or enable Do Not Track / block cookies to opt out.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">4. Google AdSense &amp; Ad Personalization</h2>
-    <p>Google AdSense and third-party vendors use cookies to display and personalize ads based on prior visits. Opt out anytime via <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ad Controls</a> or <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">YourAdChoices Opt-Out Tool</a>.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Consent-First Cookies &amp; Essential Storage</h2>
+    <p>Non-essential analytics and advertising scripts remain blocked until you grant consent in Cookie Preferences. Essential browser localStorage keeps your cookie consent choice (qrbloom_cookie_consent_v1), theme mode, language, saved QR style presets, and up to 20 local history entries strictly on your device.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Google Analytics 4 Cookies (Requires Analytics Consent)</h2>
+    <p>When allowed, Google Analytics 4 (G-21ZD47Z89B) measures overall site traffic without collecting private QR payloads. Opt out via Cookie Settings, browser settings, or the <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Analytics Opt-out Add-on</a>.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Microsoft Clarity Cookies (Requires Analytics Consent)</h2>
+    <p>When allowed, Microsoft Clarity (project ID: zsc4huldey) sets cookies (_clck, _clsk) for aggregated usability metrics with sensitive inputs masked. Review the <a href="https://privacy.microsoft.com/en-us/privacystatement" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Microsoft Privacy Statement</a>.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">4. Google AdSense &amp; Ad Personalization (Requires Advertising Consent)</h2>
+    <p>When ads are active and Advertising consent is granted, Google AdSense (ca-pub-7978457689916761) may use cookies to serve and measure ads. Manage ad personalization via <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">Google Ad Controls</a> or <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">YourAdChoices Opt-Out Tool</a>.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">5. Managing Cookies &amp; Contact</h2>
-    <p>Clear or block cookies anytime in browser privacy controls, read our <a href="/privacy-policy" class="text-blue-700 underline">Privacy Policy</a>, or write to <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline">${escapeHtml(SUPPORT_EMAIL)}</a>.</p>
+    <p>Update tracking preferences anytime using Cookie Settings, clear cookies in browser privacy controls, read our <a href="/privacy-policy" class="text-blue-700 underline">Privacy Policy</a>, or write to <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline">${escapeHtml(SUPPORT_EMAIL)}</a>.</p>
   </section>`;
 }
 
@@ -381,8 +394,8 @@ function renderTermsFallbackHtml() {
 
 function renderContactFallbackHtml() {
   return `<section aria-label="Contact QRBloom Details" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Support Email</h2>
-    <p><a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline font-semibold">qrbloom.contact@gmail.com</a></p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Support, Bug Reports &amp; Feedback</h2>
+    <p>Email <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline font-semibold">${escapeHtml(SUPPORT_EMAIL)}</a> or use the interactive support &amp; problem reporting form above. Check our <a href="/faq" class="text-blue-700 underline font-medium">FAQ</a> or <a href="/guides" class="text-blue-700 underline font-medium">QR Print Playbooks</a> for quick answers.</p>
     <p class="text-xs text-slate-500 dark:text-slate-400">We usually reply within 2 to 3 days.</p>
   </section>`;
 }
@@ -746,6 +759,8 @@ function renderFallbackHtml(page, canonicalUrl) {
     extraSection = `\n${renderRomanUrduBlogIndexFallbackHtml()}`;
   } else if (page.path === '/about') {
     extraSection = `\n${renderAboutFallbackHtml()}`;
+  } else if (page.path === '/faq') {
+    extraSection = `\n${renderFaqFallbackHtml()}`;
   } else if (page.path === '/privacy-policy') {
     extraSection = `\n${renderPrivacyFallbackHtml()}`;
   } else if (page.path === '/cookie-policy') {

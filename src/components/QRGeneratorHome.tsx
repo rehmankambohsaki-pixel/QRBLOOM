@@ -198,14 +198,14 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
     <div>
       {/* Hero Section (omitted when embedded inside a dedicated landing page that renders its own H1) */}
       {!embedded && (
-        <section className="qrb-hero relative pt-8 pb-7 sm:pt-11 sm:pb-9 overflow-hidden bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
+        <section className="qrb-hero relative pt-4 pb-4 sm:pt-11 sm:pb-9 overflow-hidden bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-slate-900/90 dark:via-slate-950 dark:to-slate-950 border-b border-slate-100/80 dark:border-slate-900">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 right-0 w-[420px] h-[420px] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.08)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(59,130,246,0.14)_0%,transparent_70%)]"
           />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="max-w-3xl space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 sm:gap-6">
+              <div className="max-w-3xl space-y-2 sm:space-y-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                   <span className="text-blue-700 dark:text-blue-400 font-semibold">{QR_FORMAT_COUNT} QR Formats</span>
                   <span aria-hidden="true">·</span>
@@ -213,15 +213,15 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                   <span aria-hidden="true">·</span>
                   <span className="text-emerald-700 dark:text-emerald-400 font-semibold">No Login Required</span>
                 </div>
-                <h1 className="qrb-h1 text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance leading-[1.12]">
+                <h1 className="qrb-h1 text-2xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance leading-[1.12]">
                   {t.hero.title}
                 </h1>
-                <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
                   {t.hero.subtitle}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
                 {enableTemplates && (
                   <button
                     type="button"
@@ -229,7 +229,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                       triggerTapPulse(e.currentTarget);
                       handleGoTemplates();
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 border border-blue-200 dark:border-blue-800 rounded-xl transition-colors duration-75 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 border border-blue-200 dark:border-blue-800 rounded-xl transition-colors duration-75 cursor-pointer whitespace-nowrap"
                   >
                     <LayoutTemplate className="w-4 h-4" />
                     <span>{t.generator.templatesShortcut}</span>
@@ -238,7 +238,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 <a
                   href="#qr-history-section"
                   onClick={(e) => triggerTapPulse(e.currentTarget)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors duration-75 whitespace-nowrap tabular-nums"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors duration-75 whitespace-nowrap tabular-nums"
                 >
                   <span>
                     {t.generator.history} ({history.length})
@@ -251,11 +251,11 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
       )}
 
       {/* Main Generator Studio */}
-      <section className="pt-8 pb-10">
+      <section className="pt-4 pb-8 sm:pt-8 sm:pb-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left Column: Inputs + Customization */}
-            <div className="lg:col-span-7 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
+            {/* Step 1 on Mobile & Top-Left on Desktop: QR Type Tabs + Inputs */}
+            <div className="order-1 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-1 space-y-3">
               {renderDedicatedForm ? (
                 renderDedicatedForm(handleApplyPlatformIcon)
               ) : (
@@ -267,6 +267,68 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 />
               )}
 
+              {/* Mobile Quick-Jump Strip for fast access without excessive scrolling */}
+              <div className="lg:hidden grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById('qr-preview-panel')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                  className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-xs cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 shrink-0" />
+                  <span>Preview &amp; Save</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    handleOpenCustomizer('colors', e.currentTarget);
+                    window.setTimeout(() => {
+                      document
+                        .getElementById('qr-customizer-panel')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 80);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800 cursor-pointer"
+                >
+                  <Palette className="w-3.5 h-3.5 shrink-0" />
+                  <span>Customize</span>
+                </button>
+                <Link
+                  to="/qr-code-types"
+                  onClick={scrollToTopSmooth}
+                  className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                >
+                  <QrCode className="w-3.5 h-3.5 shrink-0" />
+                  <span>25 QR Types</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Step 2 on Mobile (right under input!) & Right Sticky Column on Desktop: Preview & Downloads */}
+            <div
+              id="qr-preview-panel"
+              className="order-2 lg:order-none lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 scroll-mt-20"
+            >
+              <QRPreviewCard
+                activeType={activeType}
+                debouncedPayload={debouncedPayload}
+                livePayload={payload}
+                isEmptyPlaceholder={isEmptyPlaceholder}
+                style={style}
+                onSaveHistorySnapshot={handleSaveHistorySnapshot}
+                onQrExported={onQrExported}
+                t={t.generator}
+              />
+            </div>
+
+            {/* Step 3 on Mobile & Bottom-Left on Desktop: Customize Design */}
+            <div
+              id="qr-customizer-panel"
+              className="order-3 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-2 scroll-mt-20"
+            >
               {customizerOpen ? (
                 <Suspense fallback={<CustomizationPanelSkeleton />}>
                   <QRCustomizationPanel
@@ -277,7 +339,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                   />
                 </Suspense>
               ) : (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[430px]">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden lg:min-h-[430px]">
                   <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -304,7 +366,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                           type="button"
                           onClick={(e) => handleOpenCustomizer(sec.key, e.currentTarget)}
                           aria-expanded={false}
-                          className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-75 cursor-pointer"
+                          className="w-full px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-75 cursor-pointer"
                         >
                           <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
                             <Icon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
@@ -317,20 +379,6 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                   </div>
                 </div>
               )}
-            </div>
-
-            {/* Right Column: Memoized Live Preview & Downloads */}
-            <div className="lg:col-span-5 lg:sticky lg:top-24">
-              <QRPreviewCard
-                activeType={activeType}
-                debouncedPayload={debouncedPayload}
-                livePayload={payload}
-                isEmptyPlaceholder={isEmptyPlaceholder}
-                style={style}
-                onSaveHistorySnapshot={handleSaveHistorySnapshot}
-                onQrExported={onQrExported}
-                t={t.generator}
-              />
             </div>
           </div>
         </div>
