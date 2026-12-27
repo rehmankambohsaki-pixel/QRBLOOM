@@ -293,10 +293,38 @@ function renderAboutFallbackHtml() {
       <li>PNG, SVG, and PDF downloads</li>
       <li>Static QR codes that never expire</li>
     </ul>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Editorial &amp; Print-Testing Methodology</h2>
+    <p>Every tutorial, size benchmark, and customization preset published on QRBloom is validated by the QRBloom Print &amp; Standards Desk against ISO/IEC 18004 geometry, WCAG luminance contrast thresholds (minimum 4.5:1, recommended 7:1+ for matte packaging), and Reed–Solomon error correction tolerances across native iOS and Android camera apps. Read our <a href="/guides" class="text-blue-700 underline font-medium">Real-World QR Playbooks &amp; Print Benchmarks</a>.</p>
     <p>Questions? Email <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline font-medium">${escapeHtml(SUPPORT_EMAIL)}</a>. For full details on browser-local processing, analytics, and cookies, read our <a href="/privacy-policy" class="text-blue-700 underline font-medium">Privacy Policy</a>.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Contact QRBloom Team</h2>
     <p>Questions or feedback? Reach us via <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline font-medium">Write to ${escapeHtml(SUPPORT_EMAIL)}</a> or visit the <a href="/contact" class="text-blue-700 underline font-medium">Contact Form</a>.</p>
   </section>`;
+}
+
+function renderGuidesFallbackHtml() {
+  return `<article class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-6 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+    <p class="text-xs text-slate-500">QRBloom Print &amp; Standards Desk · Tested on iOS &amp; Android Cameras · Updated December 2026</p>
+    <section class="space-y-2">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Restaurant Table Menus &amp; Allergen Print Sizing</h2>
+      <p>Keep table tents at least 2.8 cm wide on matte 300gsm stock with 4-module quiet zones and Level Q error correction to prevent dining-room glare from slowing down camera focus. Open the <a href="/pdf-menu-qr-code-generator" class="text-blue-700 underline font-medium">PDF / Menu QR Studio</a>.</p>
+    </section>
+    <section class="space-y-2">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Small Business Guest WiFi Security &amp; Router Framing</h2>
+      <p>Publish an isolated Guest SSID (WPA2/WPA3) on a framed 3.2 cm sign using client-side browser generation so passwords stay off third-party servers. Open the <a href="/wifi-qr-code-generator" class="text-blue-700 underline font-medium">WiFi QR Studio</a>.</p>
+    </section>
+    <section class="space-y-2">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Retail Packaging, Care Guides &amp; 1D/2D Hybrid Labels</h2>
+      <p>Pair EAN-13 or UPC-A retail checkout barcodes with compact Level-H vector SVG QR codes for care manuals and WhatsApp warranty support. Visit our <a href="/barcode-generator" class="text-blue-700 underline font-medium">1D Barcode Studio</a>.</p>
+    </section>
+    <section class="space-y-2">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">4. Event Check-In, Offline Schedules &amp; Poster Distance Rules</h2>
+      <p>Follow the 10:1 camera distance rule—at least 10 cm for 1-meter hallway posters and 25 cm for 2.5-meter lobby banners—and check proofs with the <a href="/qr-code-size-calculator" class="text-blue-700 underline font-medium">Print Size Calculator</a>.</p>
+    </section>
+    <section class="space-y-2">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">5. Print Contrast, Center Logos &amp; Camera Compatibility Lab</h2>
+      <p>Maintain ≥ 7:1 luminance contrast between dark modules and light cards, limit logos to 16%–22% width, and verify proofs directly inside our <a href="/qr-code-scanner" class="text-blue-700 underline font-medium">Browser Image Scanner</a>.</p>
+    </section>
+  </article>`;
 }
 
 function renderPrivacyFallbackHtml() {
@@ -418,6 +446,7 @@ function renderHtmlSitemapFallbackHtml() {
         <li><a href="/cookie-policy" class="text-blue-700 underline">Analytics &amp; AdSense Cookie Policy</a></li>
         <li><a href="/disclaimer" class="text-blue-700 underline">Static QR &amp; Print Verification Disclaimer</a></li>
         <li><a href="/terms" class="text-blue-700 underline">Commercial License &amp; Terms of Use</a></li>
+        <li><a href="/guides" class="text-blue-700 underline">Real-World QR Playbooks &amp; Print Contrast Lab</a></li>
         <li><a href="/blog" class="text-blue-700 underline">Complete QRBloom Guides &amp; Tutorials Archive</a></li>
         <li><a href="/blog/roman-urdu" class="text-blue-700 underline">Roman Urdu QR Tutorials Collection</a></li>
       </ul>
@@ -435,15 +464,19 @@ function renderHtmlSitemapFallbackHtml() {
 
 function renderToolDedicatedFallbackHtml(item) {
   const switcherLinks = [
-    { path: '/qr-code-scanner', label: 'QR Code Scanner' },
-    { path: '/bulk-qr-code-generator', label: 'Bulk QR Code Generator' },
-    { path: '/barcode-generator', label: 'Barcode Generator' },
+    { path: '/qr-code-scanner', label: 'Scanner' },
+    { path: '/bulk-qr-code-generator', label: 'Bulk' },
+    { path: '/barcode-generator', label: 'Barcode' },
   ]
     .map(
       (tab) =>
         `<a href="${escapeHtml(tab.path)}"${
           tab.path === item.path ? ' aria-current="page"' : ''
-        } class="px-3 py-1.5 rounded-lg text-sm font-semibold">${escapeHtml(tab.label)}</a>`
+        } class="px-3.5 py-3 text-sm font-semibold whitespace-nowrap shrink-0 border-b-2 ${
+          tab.path === item.path
+            ? 'border-[#1D4ED8] text-[#1D4ED8]'
+            : 'border-transparent text-slate-600'
+        }">${escapeHtml(tab.label)}</a>`
     )
     .join('\n      ');
 
@@ -483,8 +516,8 @@ function renderToolDedicatedFallbackHtml(item) {
     .join('\n');
 
   return `<div class="space-y-6">
-    <nav aria-label="QR and Barcode Tool Navigation" class="flex flex-wrap items-center gap-2">
-      <a href="/tools" class="text-sm font-semibold text-slate-700 underline">All Tools Hub</a>
+    <nav aria-label="QR and Barcode Tool Navigation" class="flex flex-nowrap overflow-x-auto items-center gap-1 border-b border-slate-200 dark:border-slate-800">
+      <a href="/tools" class="px-3 py-3 text-sm font-medium text-slate-600 whitespace-nowrap shrink-0">All Tools</a>
       ${switcherLinks}
     </nav>
     <article class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-6 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
@@ -705,6 +738,8 @@ function renderFallbackHtml(page, canonicalUrl) {
     extraSection = `\n${renderToolDedicatedFallbackHtml(toolItem)}`;
   } else if (newLandingItem) {
     extraSection = `\n${renderNewQrLandingFallbackHtml(newLandingItem)}`;
+  } else if (page.path === '/guides') {
+    extraSection = `\n${renderGuidesFallbackHtml()}`;
   } else if (page.path === '/blog') {
     extraSection = `\n${renderBlogIndexFallbackHtml()}`;
   } else if (page.path === '/blog/roman-urdu') {

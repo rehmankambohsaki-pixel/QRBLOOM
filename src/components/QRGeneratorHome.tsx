@@ -1,4 +1,4 @@
-import { ReactNode, Suspense, lazy, memo, useCallback, useMemo, useState } from 'react';
+import { ReactNode, Suspense, memo, useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -40,14 +40,20 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { HomeCoreInputs } from './forms/HomeCoreInputs';
 import { QRPreviewCard } from './QRPreviewCard';
 import { AdBanner } from './AdBanner';
+import {
+  CustomizationPanelSkeleton,
+  HistorySectionSkeleton,
+} from './SkeletonLoaders';
+import { useTapTransition } from '../hooks/useTapTransition';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const QRCustomizationPanel = lazy(() =>
+const QRCustomizationPanel = lazyWithRetry(() =>
   import('./QRCustomizationPanel').then((m) => ({
     default: m.QRCustomizationPanel,
   }))
 );
 
-const QRHistorySection = lazy(() =>
+const QRHistorySection = lazyWithRetry(() =>
   import('./QRHistorySection').then((m) => ({ default: m.QRHistorySection }))
 );
 
@@ -60,36 +66,7 @@ const CUSTOMIZE_SHELL_SECTIONS = [
   { key: 'quality', label: 'Export Size & Error Correction', icon: Sliders },
 ] as const;
 
-function CustomizationPanelSkeleton() {
-  return (
-    <div
-      aria-busy="true"
-      aria-label="Loading customization panel"
-      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[430px] animate-pulse"
-    >
-      <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-        <div className="space-y-2">
-          <div className="h-4 w-36 rounded bg-slate-200 dark:bg-slate-800" />
-          <div className="h-3 w-56 rounded bg-slate-100 dark:bg-slate-800/70" />
-        </div>
-        <div className="h-7 w-24 rounded-lg bg-slate-100 dark:bg-slate-800" />
-      </div>
-      <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex gap-2">
-        <div className="h-7 w-20 rounded-md bg-slate-100 dark:bg-slate-800" />
-        <div className="h-7 w-20 rounded-md bg-slate-100 dark:bg-slate-800" />
-        <div className="h-7 w-20 rounded-md bg-slate-100 dark:bg-slate-800" />
-      </div>
-      <div className="divide-y divide-slate-100 dark:divide-slate-800">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="px-5 sm:px-6 py-4 h-[52px] flex items-center justify-between">
-            <div className="h-4 w-48 rounded bg-slate-100 dark:bg-slate-800" />
-            <div className="h-4 w-4 rounded bg-slate-100 dark:bg-slate-800" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+
 
 interface QRGeneratorHomeProps {
   activeType: QRType;
@@ -156,11 +133,13 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
 }: QRGeneratorHomeProps) {
   const [customizerOpen, setCustomizerOpen] = useState(false);
   const [initialCustomizerSection, setInitialCustomizerSection] = useState<string | null>(null);
+  const { triggerTapPulse } = useTapTransition();
 
-  const handleOpenCustomizer = useCallback((sectionKey: string | null = null) => {
+  const handleOpenCustomizer = useCallback((sectionKey: string | null = null, el?: HTMLElement | null) => {
+    triggerTapPulse(el);
     setInitialCustomizerSection(sectionKey);
     setCustomizerOpen(true);
-  }, []);
+  }, [triggerTapPulse]);
 
   const payload = useMemo(
     () => buildQRPayload(activeType, inputs),
@@ -246,7 +225,10 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 {enableTemplates && (
                   <button
                     type="button"
-                    onClick={handleGoTemplates}
+                    onClick={(e) => {
+                      triggerTapPulse(e.currentTarget);
+                      handleGoTemplates();
+                    }}
                     className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 border border-blue-200 dark:border-blue-800 rounded-xl transition-colors duration-75 cursor-pointer whitespace-nowrap"
                   >
                     <LayoutTemplate className="w-4 h-4" />
@@ -255,6 +237,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 )}
                 <a
                   href="#qr-history-section"
+                  onClick={(e) => triggerTapPulse(e.currentTarget)}
                   className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors duration-75 whitespace-nowrap tabular-nums"
                 >
                   <span>
@@ -306,7 +289,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleOpenCustomizer('colors')}
+                      onClick={(e) => handleOpenCustomizer('colors', e.currentTarget)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 rounded-lg transition-colors duration-75 cursor-pointer"
                     >
                       <span>Open Customizer</span>
@@ -319,7 +302,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                         <button
                           key={sec.key}
                           type="button"
-                          onClick={() => handleOpenCustomizer(sec.key)}
+                          onClick={(e) => handleOpenCustomizer(sec.key, e.currentTarget)}
                           aria-expanded={false}
                           className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-75 cursor-pointer"
                         >
@@ -411,17 +394,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
 
       {/* QR History Section (Last 20) — lazy-loaded below the fold with exact height reservation */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-        <Suspense
-          fallback={
-            <div
-              aria-hidden="true"
-              style={{
-                minHeight: history.length === 0 ? 184 : 80 + history.length * 88,
-              }}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm"
-            />
-          }
-        >
+        <Suspense fallback={<HistorySectionSkeleton count={history.length} />}>
           <QRHistorySection
             items={history}
             onReopen={onReopenHistory}
@@ -475,7 +448,10 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 <div>
                   <button
                     type="button"
-                    onClick={handleGoTools}
+                    onClick={(e) => {
+                      triggerTapPulse(e.currentTarget);
+                      handleGoTools();
+                    }}
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors cursor-pointer"
                   >
                     <span>Open Scanner, Bulk &amp; Barcode Tools</span>
@@ -576,69 +552,6 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
             </div>
           </div>
 
-          {/* All QR Types Hub Preview Section on Home */}
-          {!embedded && (
-            <section
-              aria-label="All QR code types"
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-                <div className="space-y-1">
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                    All QR types
-                  </h2>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Jump to any dedicated QR workspace with step-by-step setup guides, print tips, and FAQs.
-                  </p>
-                </div>
-                <Link
-                  to="/qr-code-types"
-                  onClick={scrollToTopSmooth}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <span>Explore Full QR Formats Hub</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 text-sm">
-                {[
-                  { to: '/url-qr-code-generator', label: 'Website Link QR Guide' },
-                  { to: '/text-qr-code-generator', label: 'Plain Text QR Guide' },
-                  { to: '/wifi-qr-code-generator', label: 'Guest WiFi QR Guide' },
-                  { to: '/whatsapp-qr-code-generator', label: 'WhatsApp Message QR Guide' },
-                  { to: '/upi-qr-code-generator', label: 'UPI Checkout QR Guide' },
-                  { to: '/vcard-qr-code-generator', label: 'Digital vCard QR Guide' },
-                  { to: '/email-qr-code-generator', label: 'Pre-Filled Email QR Guide' },
-                  { to: '/phone-qr-code-generator', label: 'Direct Phone Call QR Guide' },
-                  { to: '/sms-qr-code-generator', label: 'SMS Message QR Guide' },
-                  { to: '/location-qr-code-generator', label: 'Map Location QR Guide' },
-                  { to: '/google-review-qr-code-generator', label: 'Google Review QR Guide' },
-                  { to: '/instagram-qr-code-generator', label: 'Instagram Profile QR Guide' },
-                  { to: '/youtube-qr-code-generator', label: 'YouTube Video QR Guide' },
-                  { to: '/app-store-qr-code-generator', label: 'App Store Download QR Guide' },
-                  { to: '/pdf-menu-qr-code-generator', label: 'PDF & Menu QR Guide' },
-                  { to: '/telegram-qr-code-generator', label: 'Telegram Channel QR Guide' },
-                  { to: '/zoom-meeting-qr-code-generator', label: 'Zoom & Meet QR Guide' },
-                  { to: '/paypal-qr-code-generator', label: 'PayPal Checkout QR Guide' },
-                  { to: '/crypto-wallet-qr-code-generator', label: 'Crypto Wallet QR Guide' },
-                  { to: '/event-qr-code-generator', label: 'Calendar Event QR Guide' },
-                  { to: '/social-media-qr-code-generator', label: 'Social Media Channels Guide' },
-                ].map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    onClick={scrollToTopSmooth}
-                    className="inline-flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 hover:border-blue-400 dark:hover:border-blue-600 font-medium text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
-                  >
-                    <span className="truncate">{item.label}</span>
-                    <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
           {/* Original Home SEO Guide (400-500 words, matching index.html static fallback) */}
           {!embedded && (
             <article
@@ -710,7 +623,15 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 >
                   custom QR designs
                 </Link>{' '}
-                for weddings, flyers, and restaurant menus, or read{' '}
+                for weddings, flyers, and restaurant menus, browse{' '}
+                <Link
+                  to="/guides"
+                  onClick={scrollToTopSmooth}
+                  className="text-blue-700 dark:text-blue-400 underline font-medium"
+                >
+                  real-world QR playbooks &amp; print benchmarks
+                </Link>
+                , or read{' '}
                 <Link
                   to="/blog"
                   onClick={scrollToTopSmooth}

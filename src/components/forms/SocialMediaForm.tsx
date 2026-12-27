@@ -132,7 +132,7 @@ export function SocialMediaForm({
           <div
             role="tablist"
             aria-label="Social Media Channels"
-            className="flex flex-wrap items-center gap-1.5"
+            className="qrb-pill-bar no-scrollbar"
           >
             {SOCIAL_PLATFORM_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -142,15 +142,14 @@ export function SocialMediaForm({
                   key={tab.id}
                   type="button"
                   role="tab"
+                  data-active={active ? 'true' : 'false'}
                   aria-selected={active}
                   onClick={() => handleSelectPlatform(tab.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                    active
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:text-emerald-700 dark:hover:text-emerald-300'
-                  }`}
+                  className="qrb-pill-tab cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="qrb-pill-circle" aria-hidden="true">
+                    <Icon className="w-3.5 h-3.5" />
+                  </span>
                   <span>{tab.label}</span>
                 </button>
               );

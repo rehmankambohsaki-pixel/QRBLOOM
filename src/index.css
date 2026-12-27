@@ -93,11 +93,228 @@ html.dark .qr-checkerboard {
     linear-gradient(-45deg, transparent 75%, #1e293b 75%);
 }
 
+/* Hide horizontal scrollbars while keeping touch/wheel scroll on app tab bars */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* White pill bar navigation with elevated active circular icon indicator (Video 1 middle) */
+.qrb-pill-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 0.375rem 0.5rem;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.14);
+}
+
+html.dark .qrb-pill-bar {
+  background-color: #0f172a;
+  border-color: #1e293b;
+  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.45);
+}
+
+.qrb-pill-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem 0.35rem 0.35rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: #475569;
+  font-weight: 500;
+  transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.qrb-pill-tab:hover {
+  color: #0f172a;
+  background-color: #f8fafc;
+}
+
+html.dark .qrb-pill-tab {
+  color: #cbd5e1;
+}
+
+html.dark .qrb-pill-tab:hover {
+  color: #f8fafc;
+  background-color: #1e293b;
+}
+
+.qrb-pill-tab[data-active='true'] {
+  color: #1d4ed8;
+  font-weight: 600;
+  background-color: #eff6ff;
+}
+
+html.dark .qrb-pill-tab[data-active='true'] {
+  color: #60a5fa;
+  background-color: rgba(29, 78, 216, 0.18);
+}
+
+.qrb-pill-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  color: #64748b;
+  background-color: #f1f5f9;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms ease, color 160ms ease, box-shadow 200ms ease;
+  will-change: transform;
+}
+
+html.dark .qrb-pill-circle {
+  color: #94a3b8;
+  background-color: #1e293b;
+}
+
+.qrb-pill-tab[data-active='true'] .qrb-pill-circle {
+  background-color: #1d4ed8;
+  color: #ffffff;
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 5px 14px -2px rgba(29, 78, 216, 0.48), 0 0 0 3px #ffffff;
+}
+
+html.dark .qrb-pill-tab[data-active='true'] .qrb-pill-circle {
+  background-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 5px 14px -2px rgba(37, 99, 235, 0.55), 0 0 0 3px #0f172a;
+}
+
+/* Fast #3 Bouncing Dots loader (matches splash screen, compositor-only) */
+.qrb-dots-loader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 22px;
+}
+
+.qrb-dot {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background-color: #0f172a;
+  animation: qrb-dot-bounce 0.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: transform;
+}
+
+html.dark .qrb-dot {
+  background-color: #e2e8f0;
+}
+
+.qrb-dot--mid {
+  background-color: #1D4ED8;
+  animation-delay: 0.12s;
+}
+
+html.dark .qrb-dot--mid {
+  background-color: #3b82f6;
+}
+
+.qrb-dot--last {
+  animation-delay: 0.24s;
+}
+
+.qrb-dots-loader--sm {
+  gap: 5px;
+  height: 16px;
+}
+
+.qrb-dots-loader--sm .qrb-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.qrb-dots-loader--lg {
+  gap: 9px;
+  height: 26px;
+}
+
+.qrb-dots-loader--lg .qrb-dot {
+  width: 11px;
+  height: 11px;
+}
+
+@keyframes qrb-dot-bounce {
+  0%, 80%, 100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  40% {
+    transform: translateY(-7px);
+    opacity: 1;
+  }
+}
+
+/* Soft blue tap pulse on tabs and main buttons */
+.qrb-tab-pulse {
+  animation: qrb-tab-pulse 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes qrb-tab-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.38);
+    transform: scale(0.98);
+  }
+  60% {
+    box-shadow: 0 0 0 6px rgba(29, 78, 216, 0.14);
+    transform: scale(1);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(29, 78, 216, 0);
+    transform: scale(1);
+  }
+}
+
+/* Subtle fade-in for newly navigated pages */
+.qrb-page-fade-in {
+  animation: qrb-page-fade-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes qrb-page-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .qrb-dot {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .qrb-tab-pulse,
+  .qrb-page-fade-in {
+    animation: none !important;
+    transform: none !important;
   }
 }

@@ -220,6 +220,11 @@ export function HtmlSitemapPage() {
                 </Link>
               </li>
               <li>
+                <Link to="/guides" onClick={scrollTop} className="hover:underline">
+                  Real-World QR Playbooks &amp; Print Contrast Lab
+                </Link>
+              </li>
+              <li>
                 <Link to="/blog" onClick={scrollTop} className="hover:underline">
                   Complete QRBloom Guides &amp; Tutorials Archive
                 </Link>

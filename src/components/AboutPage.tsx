@@ -170,6 +170,46 @@ export function AboutPage({
           </div>
         </section>
 
+        <section
+          aria-labelledby="about-methodology-heading"
+          className="p-6 sm:p-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs space-y-4"
+        >
+          <div className="space-y-1">
+            <h2
+              id="about-methodology-heading"
+              className="text-xl font-bold text-slate-900 dark:text-slate-100"
+            >
+              Editorial &amp; Print-Testing Methodology
+            </h2>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Maintained by the QRBloom Print &amp; Standards Desk · Standards reviewed December 2026
+            </p>
+          </div>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            Every tutorial, size benchmark, and customization preset published on QRBloom is validated against ISO/IEC 18004 geometry, WCAG luminance contrast thresholds (minimum 4.5:1, recommended 7:1+ for matte packaging), and Reed–Solomon error correction tolerances (Levels L, M, Q, and H) using both native iOS and Android camera apps.
+          </p>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-700 dark:text-slate-300">
+            <li className="flex items-start gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0 mt-2" />
+              <span>Automatic live scan verification runs inside QR Studio before download.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0 mt-2" />
+              <span>Quiet-zone clearance enforced across frames, stickers, and logo cutouts.</span>
+            </li>
+          </ul>
+          <div className="pt-1">
+            <Link
+              to="/guides"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+            >
+              <span>Read Real-World QR Playbooks &amp; Print Benchmarks</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </Link>
+          </div>
+        </section>
+
         <section className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-2.5">
           <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Mail className="w-5 h-5 text-blue-600 dark:text-blue-400" />

@@ -1,15 +1,15 @@
 import {
-  buildJsonLdForSeoPath,
-  getSeoPageForPath,
+  buildLightweightJsonLdForSeoPath,
+  getSeoMetaForPath,
   normalizeSeoPath,
   OG_IMAGE_URL,
-  SEO_CONFIG,
+  SEO_META_CONFIG,
   SITE_URL,
-  type SeoPageEntry,
-} from '../seoData.js';
+  type SeoMetaEntry,
+} from '../seoMeta.js';
 
-export { OG_IMAGE_URL, SEO_CONFIG, SITE_URL };
-export type PageSEOConfig = SeoPageEntry;
+export { OG_IMAGE_URL, SEO_META_CONFIG as SEO_CONFIG, SITE_URL };
+export type PageSEOConfig = SeoMetaEntry;
 
 export function normalizeRoutePath(pathname: string): string {
   return normalizeSeoPath(pathname);
@@ -17,12 +17,12 @@ export function normalizeRoutePath(pathname: string): string {
 
 export function getSeoForRoute(pathname: string): PageSEOConfig {
   const route = normalizeSeoPath(pathname);
-  return getSeoPageForPath(route);
+  return getSeoMetaForPath(route);
 }
 
 export function buildJsonLdForRoute(
   pathname: string,
   seo: PageSEOConfig
 ): Record<string, unknown> {
-  return buildJsonLdForSeoPath(pathname, seo);
+  return buildLightweightJsonLdForSeoPath(pathname, seo);
 }

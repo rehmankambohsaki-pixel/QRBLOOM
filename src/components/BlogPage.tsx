@@ -571,7 +571,7 @@ export function BlogPage({
               {activePost.languageBadge && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">
+                  <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
                     <Globe className="w-3 h-3" aria-hidden="true" />
                     <span>{activePost.languageBadge}</span>
                   </span>
@@ -941,15 +941,29 @@ export function BlogPage({
   return (
     <div className="py-10 sm:py-14">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="max-w-3xl space-y-3">
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
-            {initialLang === 'ur-Latn' ? 'Roman Urdu QR Code Guides' : t.title}
-          </h1>
-          <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            {initialLang === 'ur-Latn'
-              ? 'Read easy, step-by-step tutorials in Roman Urdu covering free static QR code creation, guest WiFi sharing, WhatsApp chat links, UPI payments, and safe logo placement.'
-              : t.subtitle}
-          </p>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div className="max-w-3xl space-y-3">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
+              {initialLang === 'ur-Latn' ? 'Roman Urdu QR Code Guides' : t.title}
+            </h1>
+            <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              {initialLang === 'ur-Latn'
+                ? 'Read easy, step-by-step tutorials in Roman Urdu covering free static QR code creation, guest WiFi sharing, WhatsApp chat links, UPI payments, and safe logo placement.'
+                : t.subtitle}
+            </p>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              QRBloom Editorial &amp; Print Standards Desk · Tested on iOS &amp; Android Cameras
+            </p>
+          </div>
+          <Link
+            to="/guides"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 rounded-xl transition-colors shrink-0 w-fit"
+          >
+            <BookOpen className="w-4 h-4 shrink-0" />
+            <span>Field Guides &amp; Print Lab</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </Link>
         </div>
 
         {/* Language + Category Filters */}
@@ -1017,7 +1031,7 @@ export function BlogPage({
                   {post.languageBadge && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">
+                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
                         {post.languageBadge}
                       </span>
                     </>

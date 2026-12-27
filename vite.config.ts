@@ -3,12 +3,79 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      VitePWA({
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
+        manifestFilename: 'site.webmanifest',
+        registerType: 'autoUpdate',
+        injectRegister: false,
+        includeAssets: [
+          'qrbloom-icon-192.png',
+          'qrbloom-icon-512.png',
+          'qrbloom-icon-maskable-512.png',
+          'offline.html',
+          'favicon-v2.svg',
+          'favicon-v2-32x32.png',
+          'apple-touch-icon-v2.png',
+        ],
+        manifest: {
+          id: '/',
+          name: 'QRBloom',
+          short_name: 'QRBloom',
+          description:
+            'Free online QR code generator and customizer. Create permanent static QR codes for links, WiFi, WhatsApp, UPI, vCards, and more.',
+          start_url: '/',
+          scope: '/',
+          display: 'standalone',
+          theme_color: '#1D4ED8',
+          background_color: '#ffffff',
+          icons: [
+            {
+              src: '/qrbloom-icon-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: '/qrbloom-icon-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: '/qrbloom-icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+        injectManifest: {
+          globPatterns: [
+            'assets/*.{js,css,woff2}',
+            'fonts/*.woff2',
+            'offline.html',
+            'qrbloom-icon-*.png',
+          ],
+          globIgnores: [
+            '**/89bdfbff7b4e541e1e1e48c1a868cf78.txt',
+            '**/ads.txt',
+            '**/sitemap.xml',
+            '**/robots.txt',
+          ],
+        },
+        devOptions: {
+          enabled: false,
+        },
+      }),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -45,6 +112,29 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+      dedupe: [
+        'react',
+        'react-dom',
+        'react-router',
+        'react-router-dom',
+        'react-helmet-async',
+      ],
+    },
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react-router',
+        'react-router-dom',
+        'react-helmet-async',
+        'lucide-react',
+        'qrcode',
+        'jspdf',
+        'jsqr',
+        'jszip',
+        'web-vitals',
+      ],
     },
     build: {
       modulePreload: {

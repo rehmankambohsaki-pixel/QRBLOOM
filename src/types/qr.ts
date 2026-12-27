@@ -7,6 +7,7 @@ export type RoutePath =
   | '/barcode-generator'
   | '/utm-link-builder'
   | '/qr-code-size-calculator'
+  | '/guides'
   | '/blog'
   | '/blog/roman-urdu'
   | `/blog/${string}`

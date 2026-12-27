@@ -13,6 +13,7 @@ export interface QRLandingPageConfig {
     | '/barcode-generator'
     | '/utm-link-builder'
     | '/qr-code-size-calculator'
+    | '/guides'
     | '/blog'
     | `/blog/${string}`
     | '/about'

@@ -181,6 +181,12 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://qrbloom.online/guides</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://qrbloom.online/blog</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>

@@ -86,6 +86,9 @@ function upsertJsonLd(jsonLd: Record<string, unknown>) {
   }
 }
 
+let hasClientRouteChanged = false;
+let initialPathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+
 export function PageSEO({ pathname }: PageSEOProps) {
   useLayoutEffect(() => {
     const seo = getSeoForRoute(pathname);
@@ -93,7 +96,10 @@ export function PageSEO({ pathname }: PageSEOProps) {
     const robots =
       seo.robots ||
       'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
-    const jsonLd = buildJsonLdForRoute(pathname, seo);
+
+    if (pathname !== initialPathname) {
+      hasClientRouteChanged = true;
+    }
 
     upsertTitle(seo.title);
     upsertMeta('name', 'description', seo.description);
@@ -123,7 +129,11 @@ export function PageSEO({ pathname }: PageSEOProps) {
     upsertMeta('name', 'twitter:image', OG_IMAGE_URL);
     upsertMeta('name', 'twitter:image:alt', imageAlt);
 
-    upsertJsonLd(jsonLd);
+    const existingJsonLd = document.getElementById('qrbloom-jsonld');
+    if (hasClientRouteChanged || !existingJsonLd?.textContent?.trim()) {
+      const jsonLd = buildJsonLdForRoute(pathname, seo);
+      upsertJsonLd(jsonLd);
+    }
   }, [pathname]);
 
   return null;

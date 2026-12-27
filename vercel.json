@@ -24,7 +24,16 @@
       ]
     },
     {
-      "source": "/(favicon\\.svg|favicon-32x32\\.png|apple-touch-icon\\.png|favicon-v2\\.svg|favicon-v2-32x32\\.png|apple-touch-icon-v2\\.png|icon-192-v2\\.png|icon-512-v2\\.png|logo-v2\\.webp|logo-v2\\.png|site\\.webmanifest)",
+      "source": "/(sw\\.js|workbox-.*\\.js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(favicon\\.svg|favicon-32x32\\.png|apple-touch-icon\\.png|favicon-v2\\.svg|favicon-v2-32x32\\.png|apple-touch-icon-v2\\.png|icon-192-v2\\.png|icon-512-v2\\.png|qrbloom-icon-192\\.png|qrbloom-icon-512\\.png|qrbloom-icon-maskable-512\\.png|logo-v2\\.webp|logo-v2\\.png|site\\.webmanifest)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -51,7 +60,7 @@
       ]
     },
     {
-      "source": "/(ads\\.txt|robots\\.txt|sitemap\\.xml|89bdfbff7b4e541e1e1e48c1a868cf78\\.txt)",
+      "source": "/(ads\\.txt|robots\\.txt|sitemap\\.xml|89bdfbff7b4e541e1e1e48c1a868cf78\\.txt|offline\\.html)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -62,7 +71,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|fonts/|ads\\.txt$|robots\\.txt$|sitemap\\.xml$|89bdfbff7b4e541e1e1e48c1a868cf78\\.txt$|favicon\\.svg$|favicon-32x32\\.png$|apple-touch-icon\\.png$|favicon-v2\\.svg$|favicon-v2-32x32\\.png$|apple-touch-icon-v2\\.png$|icon-192-v2\\.png$|icon-512-v2\\.png$|logo-v2\\.webp$|logo-v2\\.png$|og-image\\.png$|og-image-v2\\.png$|site\\.webmanifest$).*)",
+      "source": "/((?!api/|assets/|fonts/|ads\\.txt$|robots\\.txt$|sitemap\\.xml$|89bdfbff7b4e541e1e1e48c1a868cf78\\.txt$|offline\\.html$|sw\\.js$|favicon\\.svg$|favicon-32x32\\.png$|apple-touch-icon\\.png$|favicon-v2\\.svg$|favicon-v2-32x32\\.png$|apple-touch-icon-v2\\.png$|icon-192-v2\\.png$|icon-512-v2\\.png$|qrbloom-icon-192\\.png$|qrbloom-icon-512\\.png$|qrbloom-icon-maskable-512\\.png$|logo-v2\\.webp$|logo-v2\\.png$|og-image\\.png$|og-image-v2\\.png$|site\\.webmanifest$).*)",
       "destination": "/index.html"
     }
   ]

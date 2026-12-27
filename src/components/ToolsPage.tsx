@@ -8,6 +8,7 @@ import {
   ScanLine,
 } from 'lucide-react';
 import { TranslationDict } from '../utils/i18n';
+import { useTapTransition } from '../hooks/useTapTransition';
 import { AdBanner } from './AdBanner';
 
 interface ToolsPageProps {
@@ -79,6 +80,7 @@ const HUB_TOOLS = [
 ] as const;
 
 export function ToolsPage({ adsenseEnabled = true, t }: ToolsPageProps) {
+  const { triggerPageTapTransition } = useTapTransition();
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   return (
@@ -103,7 +105,10 @@ export function ToolsPage({ adsenseEnabled = true, t }: ToolsPageProps) {
               <Link
                 key={tool.to}
                 to={tool.to}
-                onClick={scrollToTop}
+                onClick={(e) => {
+                  triggerPageTapTransition(e.currentTarget);
+                  scrollToTop();
+                }}
                 className={`group p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${tool.hoverBorder} transition-colors flex flex-col justify-between gap-5`}
               >
                 <div className="space-y-4">

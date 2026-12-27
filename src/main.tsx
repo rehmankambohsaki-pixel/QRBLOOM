@@ -1,16 +1,47 @@
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { TapTransitionProvider } from './hooks/useTapTransition.tsx';
 import './index.css';
+
+function removeInitialSplash() {
+  const splash = document.getElementById('qrb-splash');
+  if (splash && splash.parentNode) {
+    splash.parentNode.removeChild(splash);
+  }
+}
+
+// 6-second safety timeout guarantees splash never stays stuck
+window.setTimeout(removeInitialSplash, 6000);
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
     <BrowserRouter>
-      <App />
+      <TapTransitionProvider>
+        <App />
+      </TapTransitionProvider>
     </BrowserRouter>
   </ErrorBoundary>
 );
+
+// Remove initial CSS splash once React mounts the root tree
+window.requestAnimationFrame(() => {
+  removeInitialSplash();
+});
+
+// Register PWA service worker in production only; unregister any leftover dev worker in dev
+if ('serviceWorker' in navigator) {
+  if (import.meta.env.PROD) {
+    registerSW({ immediate: true });
+  } else {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+      .catch(() => {});
+  }
+}
 
 if (import.meta.env.DEV) {
   import('web-vitals')

@@ -13,6 +13,7 @@ import {
   DEFAULT_QR_STYLE,
   renderQRToCanvas,
 } from '../../utils/qrRenderer';
+import { BouncingDotsLoader } from '../SkeletonLoaders';
 
 interface BulkItem {
   id: number;
@@ -488,7 +489,9 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
                       className="w-28 h-28 rounded-lg bg-white border border-slate-100 object-contain"
                     />
                   ) : (
-                    <div className="w-28 h-28 rounded-lg bg-slate-100 dark:bg-slate-800 animate-pulse" />
+                    <div className="w-28 h-28 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                      <BouncingDotsLoader size="sm" label="Rendering QR thumbnail" />
+                    </div>
                   )}
                   <div className="w-full min-w-0">
                     <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Route,
   Routes,
@@ -7,6 +7,8 @@ import {
   useParams,
 } from 'react-router-dom';
 import { X, Download } from 'lucide-react';
+import { RouteLoadingSkeleton } from './components/SkeletonLoaders';
+import { useTapTransition } from './hooks/useTapTransition';
 import {
   LanguageCode,
   QRHistoryItem,
@@ -32,7 +34,12 @@ const AD_EXCLUDED_PATHS: ReadonlySet<string> = new Set([
   '/contact',
 ]);
 import { trackGa4PageView } from './utils/ga4';
-import { isRtlLanguage, TRANSLATIONS } from './utils/i18n';
+import {
+  ENGLISH_TRANSLATIONS,
+  isRtlLanguage,
+  loadTranslationsForLanguage,
+  TranslationDict,
+} from './utils/i18n';
 import {
   addQRHistoryEntry,
   getLocalMenuDoc,
@@ -45,79 +52,85 @@ import {
 } from './utils/siteSettings';
 import { ADS_ENABLED } from './utils/adsConfig';
 import { QRTemplateItem } from './data/templates';
-import { QR_LANDING_PAGES } from './data/landingPages';
+import { LANDING_ROUTE_LIST } from './data/landingRoutes';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AdBanner } from './components/AdBanner';
 import { PageSEO } from './components/PageSEO';
 import { QRGeneratorHome } from './components/QRGeneratorHome';
 import { AiAssistantWidget } from './components/AiAssistantWidget';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 
-const TemplatesPage = lazy(() =>
+const TemplatesPage = lazyWithRetry(() =>
   import('./components/TemplatesPage').then((m) => ({ default: m.TemplatesPage }))
 );
-const ToolsPage = lazy(() =>
+const ToolsPage = lazyWithRetry(() =>
   import('./components/ToolsPage').then((m) => ({ default: m.ToolsPage }))
 );
-const QrScannerPage = lazy(() =>
+const QrScannerPage = lazyWithRetry(() =>
   import('./components/QrScannerPage').then((m) => ({ default: m.QrScannerPage }))
 );
-const BulkQrPage = lazy(() =>
+const BulkQrPage = lazyWithRetry(() =>
   import('./components/BulkQrPage').then((m) => ({ default: m.BulkQrPage }))
 );
-const BarcodeGeneratorPage = lazy(() =>
+const BarcodeGeneratorPage = lazyWithRetry(() =>
   import('./components/BarcodeGeneratorPage').then((m) => ({
     default: m.BarcodeGeneratorPage,
   }))
 );
-const BlogPage = lazy(() =>
+const BlogPage = lazyWithRetry(() =>
   import('./components/BlogPage').then((m) => ({ default: m.BlogPage }))
 );
-const AboutPage = lazy(() =>
+const AboutPage = lazyWithRetry(() =>
   import('./components/AboutPage').then((m) => ({ default: m.AboutPage }))
 );
-const FaqPage = lazy(() =>
+const FaqPage = lazyWithRetry(() =>
   import('./components/FaqPage').then((m) => ({ default: m.FaqPage }))
 );
-const ContactPage = lazy(() =>
+const ContactPage = lazyWithRetry(() =>
   import('./components/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
-const PrivacyPolicyPage = lazy(() =>
+const PrivacyPolicyPage = lazyWithRetry(() =>
   import('./components/LegalPages').then((m) => ({ default: m.PrivacyPolicyPage }))
 );
-const CookiePolicyPage = lazy(() =>
+const CookiePolicyPage = lazyWithRetry(() =>
   import('./components/LegalPages').then((m) => ({ default: m.CookiePolicyPage }))
 );
-const DisclaimerPage = lazy(() =>
+const DisclaimerPage = lazyWithRetry(() =>
   import('./components/LegalPages').then((m) => ({ default: m.DisclaimerPage }))
 );
-const TermsPage = lazy(() =>
+const TermsPage = lazyWithRetry(() =>
   import('./components/LegalPages').then((m) => ({ default: m.TermsPage }))
 );
-const HtmlSitemapPage = lazy(() =>
+const HtmlSitemapPage = lazyWithRetry(() =>
   import('./components/HtmlSitemapPage').then((m) => ({ default: m.HtmlSitemapPage }))
 );
-const NotFoundPage = lazy(() =>
+const NotFoundPage = lazyWithRetry(() =>
   import('./components/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
-const LandingGeneratorPage = lazy(() =>
+const LandingGeneratorPage = lazyWithRetry(() =>
   import('./components/LandingGeneratorPage').then((m) => ({
     default: m.LandingGeneratorPage,
   }))
 );
-const UtmBuilderPage = lazy(() =>
+const UtmBuilderPage = lazyWithRetry(() =>
   import('./components/UtmBuilderPage').then((m) => ({
     default: m.UtmBuilderPage,
   }))
 );
-const QrSizeCalculatorPage = lazy(() =>
+const QrSizeCalculatorPage = lazyWithRetry(() =>
   import('./components/QrSizeCalculatorPage').then((m) => ({
     default: m.QrSizeCalculatorPage,
   }))
 );
-const QrCodeTypesPage = lazy(() =>
+const QrCodeTypesPage = lazyWithRetry(() =>
   import('./components/QrCodeTypesPage').then((m) => ({
     default: m.QrCodeTypesPage,
+  }))
+);
+const GuidesPage = lazyWithRetry(() =>
+  import('./components/GuidesPage').then((m) => ({
+    default: m.GuidesPage,
   }))
 );
 
@@ -126,15 +139,7 @@ const HOME_CORE_TYPES: ReadonlySet<QRType> = new Set<QRType>(['url', 'text', 'wi
 const VALID_QR_TYPES: ReadonlySet<string> = new Set<QRType>(ALL_QR_TYPES);
 
 function RouteLoadingFallback() {
-  return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 min-h-[70vh]">
-      <div className="max-w-7xl mx-auto space-y-4">
-        <div className="h-9 w-64 rounded-lg bg-slate-100 dark:bg-slate-800" />
-        <div className="h-5 w-full max-w-2xl rounded bg-slate-100 dark:bg-slate-800" />
-        <div className="h-72 w-full rounded-2xl bg-slate-100 dark:bg-slate-900" />
-      </div>
-    </div>
-  );
+  return <RouteLoadingSkeleton />;
 }
 
 function BlogArticleRoute({
@@ -146,7 +151,7 @@ function BlogArticleRoute({
   onNavigate: (route: RoutePath) => void;
   onStartGeneratorWithType: (type: QRType) => void;
   adsenseEnabled: boolean;
-  t: (typeof TRANSLATIONS)['en']['blogPage'];
+  t: TranslationDict['blogPage'];
 }) {
   const { slug } = useParams<{ slug: string }>();
   return (
@@ -188,6 +193,7 @@ export default function App() {
 
   const [theme, setTheme] = useState<ThemeMode>(() => loadSavedTheme());
   const [language, setLanguage] = useState<LanguageCode>(() => loadSavedLanguage());
+  const [t, setT] = useState<TranslationDict>(ENGLISH_TRANSLATIONS);
 
   const siteSettings: SiteSettings = DEFAULT_SITE_SETTINGS;
   const [activeType, setActiveType] = useState<QRType>(() => {
@@ -200,6 +206,19 @@ export default function App() {
   const [style, setStyle] = useState<QRStyleConfig>(DEFAULT_QR_STYLE);
   const [history, setHistory] = useState<QRHistoryItem[]>(() => loadQRHistory());
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
+
+  const { isTapLoading, prefersReducedMotion, triggerPageTapTransition } =
+    useTapTransition();
+  const hasNavigatedRef = useRef(false);
+  const prevPathRef = useRef(location.pathname + location.search);
+
+  useEffect(() => {
+    const currentKey = location.pathname + location.search;
+    if (prevPathRef.current !== currentKey) {
+      hasNavigatedRef.current = true;
+      prevPathRef.current = currentKey;
+    }
+  }, [location.pathname, location.search]);
 
   // Redirect legacy /?type=<other> URLs to their dedicated page; keep Home on URL/Text/WiFi
   useEffect(() => {
@@ -286,13 +305,23 @@ export default function App() {
         document.head.appendChild(link);
       }
     }
+    let cancelled = false;
+    void loadTranslationsForLanguage(language).then((dict) => {
+      if (!cancelled) {
+        setT(dict);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [language]);
 
   const navigate = useCallback(
     (nextRoute: RoutePath) => {
+      triggerPageTapTransition();
       routerNavigate(nextRoute);
     },
-    [routerNavigate]
+    [routerNavigate, triggerPageTapTransition]
   );
 
   const handleSaveToHistory = useCallback(
@@ -407,11 +436,23 @@ export default function App() {
     [navigate]
   );
 
+  const handleApplyGuidePreset = useCallback(
+    (preset: { qrType: QRType; stylePatch: Partial<QRStyleConfig> }) => {
+      setActiveType(preset.qrType);
+      setStyle((prev) => ({ ...prev, ...preset.stylePatch }));
+      if (HOME_CORE_TYPES.has(preset.qrType)) {
+        navigate('/');
+      } else {
+        routerNavigate(getDedicatedUrlForQRType(preset.qrType));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [navigate, routerNavigate]
+  );
+
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
-
-  const t = TRANSLATIONS[language];
 
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
@@ -444,7 +485,27 @@ export default function App() {
           </div>
         )}
 
-      <main className="flex-1">
+      <main className="flex-1 relative">
+        {isTapLoading && !prefersReducedMotion && (
+          <div
+            aria-hidden="true"
+            className="fixed top-16 inset-x-0 z-50 h-0.5 bg-blue-100 dark:bg-slate-800 pointer-events-none"
+          >
+            <div className="h-full w-1/3 bg-[#1D4ED8] opacity-90 transition-all duration-150" />
+          </div>
+        )}
+        <div
+          key={
+            hasNavigatedRef.current && !prefersReducedMotion
+              ? `${location.pathname}${location.search}`
+              : 'initial-view'
+          }
+          className={
+            hasNavigatedRef.current && !prefersReducedMotion
+              ? 'qrb-page-fade-in'
+              : undefined
+          }
+        >
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
               <Route
@@ -472,13 +533,13 @@ export default function App() {
                 }
               />
 
-              {QR_LANDING_PAGES.map((landingConfig) => (
+              {LANDING_ROUTE_LIST.map((landingRoute) => (
                 <Route
-                  key={landingConfig.path}
-                  path={landingConfig.path}
+                  key={landingRoute.path}
+                  path={landingRoute.path}
                   element={
                     <LandingGeneratorPage
-                      config={landingConfig}
+                      routePath={landingRoute.path}
                       activeType={activeType}
                       onTypeChange={setActiveType}
                       inputs={inputs}
@@ -566,6 +627,15 @@ export default function App() {
                 }
               />
               <Route
+                path="/guides"
+                element={
+                  <GuidesPage
+                    onUsePreset={handleApplyGuidePreset}
+                    adsenseEnabled={siteSettings.adsenseEnabled}
+                  />
+                }
+              />
+              <Route
                 path="/blog"
                 element={
                   <BlogPage
@@ -635,6 +705,7 @@ export default function App() {
               <Route path="*" element={<NotFoundPage onNavigate={navigate} />} />
             </Routes>
           </Suspense>
+        </div>
       </main>
 
       <Footer
@@ -671,7 +742,7 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label={localMenuDoc.fileName}
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4"
         >
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">

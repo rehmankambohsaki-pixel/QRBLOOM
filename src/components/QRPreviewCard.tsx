@@ -31,6 +31,7 @@ import {
 } from '../utils/qrRenderer';
 import { renderQRAsync } from '../utils/qrWorkerClient';
 import { TranslationDict } from '../utils/i18n';
+import { BouncingDotsLoader } from './SkeletonLoaders';
 
 const LIVE_PREVIEW_RENDER_SIZE = 280;
 
@@ -265,9 +266,13 @@ export const QRPreviewCard = memo(function QRPreviewCard({
     };
   }, [deferredStyle, previewState.matrixSize]);
 
-  // Run jsQR decode verification strictly after settle + browser idle so typing/tapping never stalls
+  // Run jsQR decode verification only after the user enters data or customizes so jsqr stays deferred on initial load
   useEffect(() => {
-    if (previewState.error || !previewState.dataUrl) {
+    if (
+      previewState.error ||
+      !previewState.dataUrl ||
+      (isEmptyPlaceholder && renderRevision === 0)
+    ) {
       setScanTestState({ testing: false, result: null });
       return;
     }
@@ -315,7 +320,7 @@ export const QRPreviewCard = memo(function QRPreviewCard({
         win.cancelIdleCallback(idleId);
       }
     };
-  }, [deferredPayload, deferredStyle, previewState.error, previewState.dataUrl, renderRevision]);
+  }, [deferredPayload, deferredStyle, previewState.error, previewState.dataUrl, renderRevision, isEmptyPlaceholder]);
 
   const showToast = useCallback((label: string) => {
     setDownloadFeedback(label);
@@ -473,9 +478,13 @@ export const QRPreviewCard = memo(function QRPreviewCard({
             : 'qr-studio-backdrop'
         }`}
       >
-        {renderError || !previewDataUrl ? (
+        {renderError ? (
           <div className="w-[240px] h-[240px] sm:w-[280px] sm:h-[280px] flex items-center justify-center text-center p-5 bg-white dark:bg-slate-900 rounded-xl border border-red-200 dark:border-red-900 text-sm text-red-700 dark:text-red-300">
-            {renderError || 'Unable to render QR preview.'}
+            {renderError}
+          </div>
+        ) : !previewDataUrl ? (
+          <div className="w-[240px] h-[240px] sm:w-[280px] sm:h-[280px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+            <BouncingDotsLoader size="lg" label="Generating QR preview" />
           </div>
         ) : (
           <div className="relative flex items-center justify-center w-[240px] h-[240px] sm:w-[280px] sm:h-[280px]">
@@ -587,8 +596,10 @@ export const QRPreviewCard = memo(function QRPreviewCard({
 
             <div className="flex items-center justify-between gap-2 pt-1 border-t border-current/15 min-h-[22px]">
               <span className="opacity-85">Live Auto-Scan Check:</span>
-              {scanTestState.testing || !scanTestState.result ? (
+              {scanTestState.testing ? (
                 <span className="font-medium opacity-80">Checking scan...</span>
+              ) : !scanTestState.result ? (
+                <span className="font-medium opacity-75">Runs automatically on edit</span>
               ) : scanTestState.result.matches ? (
                 <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5" />

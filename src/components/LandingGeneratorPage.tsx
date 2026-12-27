@@ -9,7 +9,7 @@ import {
   LayoutTemplate,
   Sparkles,
 } from 'lucide-react';
-import { QRLandingPageConfig, QR_LANDING_PAGES } from '../data/landingPages';
+import { getLandingPageByPath, QR_LANDING_PAGES } from '../data/landingPages';
 import {
   QRHistoryItem,
   QRInputState,
@@ -23,7 +23,7 @@ import { DedicatedFormLoader } from './forms/DedicatedFormLoader';
 import { QRGeneratorHome } from './QRGeneratorHome';
 
 interface LandingGeneratorPageProps {
-  config: QRLandingPageConfig;
+  routePath: string;
   activeType: QRType;
   onTypeChange: (type: QRType) => void;
   inputs: QRInputState;
@@ -49,7 +49,7 @@ interface LandingGeneratorPageProps {
 }
 
 export function LandingGeneratorPage({
-  config,
+  routePath,
   activeType,
   onTypeChange,
   inputs,
@@ -68,6 +68,7 @@ export function LandingGeneratorPage({
   enableTools = true,
   t,
 }: LandingGeneratorPageProps) {
+  const config = getLandingPageByPath(routePath) ?? QR_LANDING_PAGES[0];
   const [searchParams] = useSearchParams();
   const platformParam = searchParams.get('platform');
 

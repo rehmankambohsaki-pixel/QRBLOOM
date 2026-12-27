@@ -6,11 +6,11 @@ import {
   Barcode as BarcodeIcon,
   BookOpen,
   Calendar,
-  ChevronDown,
   Coins,
   Contact,
   Cookie,
   CreditCard,
+  Download,
   FileUp,
   Globe,
   Grid2x2,
@@ -47,6 +47,8 @@ import {
 } from 'lucide-react';
 import { LanguageCode, RoutePath, ThemeMode } from '../types/qr';
 import { LANGUAGES, TranslationDict } from '../utils/i18n';
+import { usePWAInstall } from '../hooks/usePWAInstall';
+import { useTapTransition } from '../hooks/useTapTransition';
 
 interface NavbarProps {
   currentRoute: RoutePath;
@@ -72,6 +74,7 @@ interface MenuLinkItem {
 interface MenuSection {
   id: string;
   title: string;
+  icon: React.ComponentType<{ className?: string }>;
   items: MenuLinkItem[];
 }
 
@@ -87,14 +90,8 @@ export function Navbar({
   enableBlog = true,
 }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
-    'create-qr': true,
-    tools: false,
-    templates: false,
-    blog: false,
-    info: false,
-    policies: false,
-  });
+  const { canInstall, promptInstall } = usePWAInstall();
+  const { triggerTapPulse, triggerPageTapTransition } = useTapTransition();
 
   const headerRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -104,136 +101,137 @@ export function Navbar({
     const list: MenuSection[] = [
       {
         id: 'create-qr',
-        title: 'Create QR Codes',
+        title: 'Create',
+        icon: Grid2x2,
         items: [
           {
-            label: 'URL QR Code',
+            label: 'URL',
             to: '/url-qr-code-generator',
             icon: LinkIcon,
             match: (r) => r === '/url-qr-code-generator',
           },
           {
-            label: 'Text QR Code',
+            label: 'Text',
             to: '/text-qr-code-generator',
             icon: AlignLeft,
             match: (r) => r === '/text-qr-code-generator',
           },
           {
-            label: 'WiFi QR Code',
+            label: 'WiFi',
             to: '/wifi-qr-code-generator',
             icon: Wifi,
             match: (r) => r === '/wifi-qr-code-generator',
           },
           {
-            label: 'WhatsApp QR Code',
+            label: 'WhatsApp',
             to: '/whatsapp-qr-code-generator',
             icon: MessageCircle,
             match: (r) => r === '/whatsapp-qr-code-generator',
           },
           {
-            label: 'UPI Payment QR Code',
+            label: 'UPI',
             to: '/upi-qr-code-generator',
             icon: IndianRupee,
             match: (r) => r === '/upi-qr-code-generator',
           },
           {
-            label: 'vCard QR Code',
+            label: 'vCard',
             to: '/vcard-qr-code-generator',
             icon: Contact,
             match: (r) => r === '/vcard-qr-code-generator',
           },
           {
-            label: 'Email QR Code',
+            label: 'Email',
             to: '/email-qr-code-generator',
             icon: Mail,
             match: (r) => r === '/email-qr-code-generator',
           },
           {
-            label: 'Phone QR Code',
+            label: 'Phone',
             to: '/phone-qr-code-generator',
             icon: Phone,
             match: (r) => r === '/phone-qr-code-generator',
           },
           {
-            label: 'SMS QR Code',
+            label: 'SMS',
             to: '/sms-qr-code-generator',
             icon: MessageSquare,
             match: (r) => r === '/sms-qr-code-generator',
           },
           {
-            label: 'Location QR Code',
+            label: 'Location',
             to: '/location-qr-code-generator',
             icon: MapPin,
             match: (r) => r === '/location-qr-code-generator',
           },
           {
-            label: 'Google Review QR Code',
+            label: 'Google Review',
             to: '/google-review-qr-code-generator',
             icon: Star,
             match: (r) => r === '/google-review-qr-code-generator',
           },
           {
-            label: 'Instagram QR Code',
+            label: 'Instagram',
             to: '/instagram-qr-code-generator',
             icon: Instagram,
             match: (r) => r === '/instagram-qr-code-generator',
           },
           {
-            label: 'YouTube QR Code',
+            label: 'YouTube',
             to: '/youtube-qr-code-generator',
             icon: Youtube,
             match: (r) => r === '/youtube-qr-code-generator',
           },
           {
-            label: 'App Store QR Code',
+            label: 'App Store',
             to: '/app-store-qr-code-generator',
             icon: Smartphone,
             match: (r) => r === '/app-store-qr-code-generator',
           },
           {
-            label: 'PDF & Menu QR Code',
+            label: 'PDF/Menu',
             to: '/pdf-menu-qr-code-generator',
             icon: FileUp,
             match: (r) => r === '/pdf-menu-qr-code-generator',
           },
           {
-            label: 'Telegram QR Code',
+            label: 'Telegram',
             to: '/telegram-qr-code-generator',
             icon: Send,
             match: (r) => r === '/telegram-qr-code-generator',
           },
           {
-            label: 'Zoom & Meet QR Code',
+            label: 'Zoom/Meet',
             to: '/zoom-meeting-qr-code-generator',
             icon: Video,
             match: (r) => r === '/zoom-meeting-qr-code-generator',
           },
           {
-            label: 'PayPal QR Code',
+            label: 'PayPal',
             to: '/paypal-qr-code-generator',
             icon: CreditCard,
             match: (r) => r === '/paypal-qr-code-generator',
           },
           {
-            label: 'Crypto Wallet QR Code',
+            label: 'Crypto',
             to: '/crypto-wallet-qr-code-generator',
             icon: Coins,
             match: (r) => r === '/crypto-wallet-qr-code-generator',
           },
           {
-            label: 'Calendar Event QR Code',
+            label: 'Event',
             to: '/event-qr-code-generator',
             icon: Calendar,
             match: (r) => r === '/event-qr-code-generator',
           },
           {
-            label: 'Social Media QR Code',
+            label: 'Social Media',
             to: '/social-media-qr-code-generator',
             icon: Share2,
             match: (r) => r === '/social-media-qr-code-generator',
           },
           {
-            label: 'All QR Types',
+            label: 'More QR types',
             to: '/qr-code-types',
             icon: Grid2x2,
             match: (r) => r === '/qr-code-types',
@@ -246,15 +244,16 @@ export function Navbar({
       list.push({
         id: 'tools',
         title: 'Tools',
+        icon: LayoutGrid,
         items: [
           {
-            label: 'QR Scanner',
+            label: 'Scanner',
             to: '/qr-code-scanner',
             icon: ScanLine,
             match: (r) => r === '/qr-code-scanner',
           },
           {
-            label: 'Bulk QR',
+            label: 'Bulk',
             to: '/bulk-qr-code-generator',
             icon: Layers,
             match: (r) => r === '/bulk-qr-code-generator',
@@ -291,6 +290,7 @@ export function Navbar({
       list.push({
         id: 'templates',
         title: 'Templates',
+        icon: LayoutTemplate,
         items: [
           {
             label: 'Design Templates',
@@ -306,7 +306,14 @@ export function Navbar({
       list.push({
         id: 'blog',
         title: 'Blog',
+        icon: BookOpen,
         items: [
+          {
+            label: 'Use-Case Guides',
+            to: '/guides',
+            icon: BookOpen,
+            match: (r) => r === '/guides',
+          },
           {
             label: 'English Articles',
             to: '/blog',
@@ -334,6 +341,7 @@ export function Navbar({
     list.push({
       id: 'info',
       title: 'Info',
+      icon: Info,
       items: [
         {
           label: 'About',
@@ -359,6 +367,7 @@ export function Navbar({
     list.push({
       id: 'policies',
       title: 'Policies',
+      icon: ShieldCheck,
       items: [
         {
           label: 'Privacy',
@@ -389,6 +398,21 @@ export function Navbar({
 
     return list;
   }, [enableTemplates, enableTools, enableBlog]);
+
+  const matchedSectionId = useMemo(() => {
+    for (const sec of sections) {
+      if (sec.items.some((item) => item.match(currentRoute, currentSearch))) {
+        return sec.id;
+      }
+    }
+    return 'create-qr';
+  }, [sections, currentRoute, currentSearch]);
+
+  const [activeSectionId, setActiveSectionId] = useState<string>(matchedSectionId);
+
+  useEffect(() => {
+    setActiveSectionId(matchedSectionId);
+  }, [matchedSectionId]);
 
   // Close panel cleanly on every route/query change
   useEffect(() => {
@@ -472,80 +496,16 @@ export function Navbar({
     };
   }, [menuOpen]);
 
-  const toggleSection = (sectionId: string) => {
-    setExpandedSections((prev) => ({
-      ...prev,
-      [sectionId]: !prev[sectionId],
-    }));
-  };
-
-  const handleLinkActivate = () => {
+  const handleTabLinkActivate = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    triggerPageTapTransition(event.currentTarget);
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const createQrSection = sections.find((s) => s.id === 'create-qr');
-  const otherSections = sections.filter((s) => s.id !== 'create-qr');
-
-  const renderMenuItem = (item: MenuLinkItem) => {
-    const Icon = item.icon;
-    const isActive = item.match(currentRoute, currentSearch);
-    const isHubLink = item.to === '/qr-code-types';
-
-    return (
-      <Link
-        key={item.to}
-        to={item.to}
-        tabIndex={menuOpen ? 0 : -1}
-        aria-current={isActive ? 'page' : undefined}
-        onClick={handleLinkActivate}
-        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-          isActive
-            ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 font-semibold border border-blue-200/80 dark:border-blue-800'
-            : isHubLink
-              ? 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 font-semibold border border-transparent'
-              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-blue-700 dark:hover:text-blue-300 border border-transparent'
-        }`}
-      >
-        <Icon className="w-4 h-4 shrink-0 opacity-80" aria-hidden="true" />
-        <span className="truncate">{item.label}</span>
-      </Link>
-    );
-  };
-
-  const renderSectionHeader = (section: MenuSection, extraDesktopBadge?: string) => {
-    const isExpanded = Boolean(expandedSections[section.id]);
-    return (
-      <>
-        {/* Mobile collapsible accordion button */}
-        <button
-          type="button"
-          tabIndex={menuOpen ? 0 : -1}
-          aria-expanded={isExpanded}
-          onClick={() => toggleSection(section.id)}
-          className="lg:hidden w-full flex items-center justify-between py-2 px-2 rounded-xl text-left text-sm font-bold text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900 cursor-pointer"
-        >
-          <span>{section.title}</span>
-          <ChevronDown
-            className={`w-4 h-4 text-slate-500 transition-transform duration-150 ${
-              isExpanded ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
-
-        {/* Desktop column heading */}
-        <div className="hidden lg:flex items-center justify-between px-3">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            {section.title}
-          </h2>
-          {extraDesktopBadge && (
-            <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-              {extraDesktopBadge}
-            </span>
-          )}
-        </div>
-      </>
-    );
+  const handleBrandActivate = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    triggerPageTapTransition(event.currentTarget);
+    setMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -554,12 +514,12 @@ export function Navbar({
         ref={headerRef}
         className="sticky top-0 z-40 bg-white/[0.97] dark:bg-slate-950/[0.97] border-b border-slate-200 dark:border-slate-800"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Brand logo + QRBloom text */}
           <Link
             to="/"
-            onClick={handleLinkActivate}
-            className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B800] rounded-xl"
+            onClick={handleBrandActivate}
+            className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded-xl"
           >
             <img
               src="/favicon-v2.svg"
@@ -573,8 +533,22 @@ export function Navbar({
             <span className="font-display">QRBloom</span>
           </Link>
 
-          {/* Right: Language selector, Dark mode button, 3-line Menu button */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Install app (only on beforeinstallprompt), Language selector, Dark mode button, 3-line Menu button */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {canInstall && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  triggerTapPulse(e.currentTarget);
+                  void promptInstall();
+                }}
+                className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+              >
+                <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Install app</span>
+              </button>
+            )}
+
             <div className="inline-flex items-center gap-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5">
               <Globe
                 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0"
@@ -606,7 +580,7 @@ export function Navbar({
               onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -618,13 +592,16 @@ export function Navbar({
             <button
               ref={triggerRef}
               type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
+              onClick={(e) => {
+                triggerTapPulse(e.currentTarget);
+                setMenuOpen((prev) => !prev);
+              }}
               aria-expanded={menuOpen}
               aria-controls="qrbloom-navigation-panel"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-              className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+              className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
                 menuOpen
-                  ? 'border-blue-600 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
+                  ? 'border-[#1D4ED8] bg-blue-50 dark:bg-blue-950 text-[#1D4ED8] dark:text-blue-300'
                   : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -639,23 +616,23 @@ export function Navbar({
         </div>
       </header>
 
-      {/* Dimmed backdrop on desktop */}
+      {/* Dimmed backdrop beneath horizontal tab bar */}
       {menuOpen && (
         <div
           aria-hidden="true"
           onClick={() => setMenuOpen(false)}
-          className="hidden lg:block fixed inset-0 top-16 z-30 bg-slate-950/35 backdrop-blur-[1px]"
+          className="fixed inset-0 top-16 z-30 bg-slate-950/35"
         />
       )}
 
-      {/* Single-DOM responsive navigation panel (links always mounted as <a> tags for crawlers) */}
+      {/* App-like Sticky Horizontal Tab Bar Panel (links always mounted as <a href> for SEO) */}
       <div
         id="qrbloom-navigation-panel"
         ref={panelRef}
         role="region"
-        aria-label="Site navigation menu"
+        aria-label="Site navigation tabs"
         aria-hidden={!menuOpen}
-        className={`fixed inset-x-0 top-16 bottom-0 lg:bottom-auto z-40 transition-all duration-150 ${
+        className={`fixed inset-x-0 top-16 z-40 transition-opacity duration-150 ${
           menuOpen
             ? 'opacity-100 visible pointer-events-auto'
             : 'opacity-0 invisible pointer-events-none'
@@ -663,42 +640,93 @@ export function Navbar({
       >
         <nav
           aria-label="Main navigation"
-          className="h-full lg:h-auto max-h-[calc(100vh-4rem)] overflow-y-auto bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 shadow-2xl"
+          className="bg-white/[0.97] dark:bg-slate-950/[0.97] border-b border-slate-200 dark:border-slate-800 shadow-lg"
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-6">
-            <div className="divide-y divide-slate-100 dark:divide-slate-800 lg:divide-y-0 lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start">
-              {createQrSection && (
-                <div className="py-2 lg:py-0 lg:col-span-6 lg:space-y-3 lg:pr-6 lg:border-r lg:border-slate-100 dark:lg:border-slate-800">
-                  {renderSectionHeader(createQrSection, '22 Destinations')}
-                  <div
-                    className={
-                      expandedSections[createQrSection.id]
-                        ? 'pt-1.5 grid grid-cols-2 lg:grid-cols-3 gap-1'
-                        : 'hidden lg:grid lg:grid-cols-3 lg:gap-1'
-                    }
-                  >
-                    {createQrSection.items.map(renderMenuItem)}
-                  </div>
-                </div>
-              )}
-
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 lg:divide-y-0 lg:col-span-6 lg:grid lg:grid-cols-3 lg:gap-6">
-                {otherSections.map((section) => (
-                  <div key={section.id} className="py-2 lg:py-0 lg:space-y-2">
-                    {renderSectionHeader(section)}
-                    <div
-                      className={
-                        expandedSections[section.id]
-                          ? 'pt-1.5 grid grid-cols-2 lg:grid-cols-1 gap-1 lg:gap-0.5'
-                          : 'hidden lg:grid lg:grid-cols-1 lg:gap-0.5'
-                      }
+          {/* Sticky Primary Section Tabs Row (white pill bar with elevated circular active icon) */}
+          <div className="sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950 py-2.5">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+              <div
+                role="tablist"
+                aria-label="Menu sections"
+                className="qrb-pill-bar no-scrollbar w-fit max-w-full"
+              >
+                {sections.map((section) => {
+                  const SectionIcon = section.icon;
+                  const isSectionActive = activeSectionId === section.id;
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      role="tab"
+                      data-active={isSectionActive ? 'true' : 'false'}
+                      aria-selected={isSectionActive}
+                      tabIndex={menuOpen ? 0 : -1}
+                      onClick={(e) => {
+                        triggerTapPulse(e.currentTarget);
+                        setActiveSectionId(section.id);
+                      }}
+                      className="qrb-pill-tab cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
                     >
-                      {section.items.map(renderMenuItem)}
-                    </div>
-                  </div>
-                ))}
+                      <span className="qrb-pill-circle" aria-hidden="true">
+                        <SectionIcon className="w-3.5 h-3.5" />
+                      </span>
+                      <span>{section.title}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
+          </div>
+
+          {/* Vertical Scrollable List of Pages Inside Active Tab (real <a href> links) */}
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 bg-slate-50/70 dark:bg-slate-900/80">
+            {sections.map((section) => {
+              const isSectionVisible = activeSectionId === section.id;
+              return (
+                <div
+                  key={section.id}
+                  role="tabpanel"
+                  aria-label={`${section.title} links`}
+                  className={
+                    isSectionVisible
+                      ? 'w-full max-w-md max-h-[min(62vh,440px)] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-1.5 flex flex-col gap-1'
+                      : 'hidden'
+                  }
+                >
+                  {section.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = item.match(currentRoute, currentSearch);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        tabIndex={menuOpen && isSectionVisible ? 0 : -1}
+                        data-active={isActive ? 'true' : 'false'}
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={handleTabLinkActivate}
+                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
+                          isActive
+                            ? 'bg-blue-50 dark:bg-blue-950/70 text-[#1D4ED8] dark:text-blue-300 font-semibold'
+                            : 'text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                            isActive
+                              ? 'bg-[#1D4ED8] text-white shadow-sm'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
         </nav>
       </div>

@@ -56,7 +56,7 @@ export function ContactPage({ supportEmail = 'qrbloom.contact@gmail.com' }: Cont
             <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <span>Support Email</span>
+                <span>Support &amp; Editorial Desk</span>
               </div>
               <div>
                 <a
@@ -67,7 +67,7 @@ export function ContactPage({ supportEmail = 'qrbloom.contact@gmail.com' }: Cont
                 </a>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                We usually reply within 2 to 3 days.
+                We usually reply within 2 to 3 days. Include your QR type or print format if reporting a camera scan issue.
               </p>
             </div>
           </div>

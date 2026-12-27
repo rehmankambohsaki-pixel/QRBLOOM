@@ -212,6 +212,11 @@ export function Footer({
               {enableBlog && (
                 <>
                   <li>
+                    <Link to="/guides" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                      Use-Case Guides &amp; Print Lab
+                    </Link>
+                  </li>
+                  <li>
                     <Link to="/blog" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
                       {t.footer.links.blog}
                     </Link>

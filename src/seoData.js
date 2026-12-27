@@ -19,6 +19,7 @@ export const FALLBACK_NAV_LINKS = [
   { href: '/qr-code-types', label: 'All QR Types' },
   { href: '/templates', label: 'Templates' },
   { href: '/tools', label: 'Tools' },
+  { href: '/guides', label: 'Playbooks' },
   { href: '/blog', label: 'Blog' },
   { href: '/about', label: 'About' },
   { href: '/faq', label: 'FAQ' },
@@ -294,6 +295,16 @@ export const CORE_SEO_PAGES = {
     intro:
       'Calculate the exact minimum physical print size and high-DPI PNG pixel dimensions your QR code needs for effortless camera scanning across business cards, flyers, posters, and storefront banners.',
   },
+  '/guides': {
+    path: '/guides',
+    title: 'Real-World QR Code Use-Case Playbooks & Print Lab | QRBloom',
+    description:
+      'Original industry playbooks for restaurant menus, guest WiFi signage, retail packaging, event posters, and camera print contrast benchmarks.',
+    ogType: 'website',
+    h1: 'Real-World QR Code Use-Case Playbooks & Print Lab',
+    intro:
+      'Practical field playbooks tested across real print stocks, dining tables, retail shelves, and event venues by the QRBloom Print & Standards Desk. Pick any use case to apply proven print settings directly inside our QR studio.',
+  },
   '/blog': {
     path: '/blog',
     title: 'QR Code Blog: Guides, Tips & Comparisons | QRBloom',
@@ -432,6 +443,7 @@ export const PRERENDER_ROUTES = [
   ...TOOL_PAGES_DATA.map((item) => item.path),
   '/utm-link-builder',
   '/qr-code-size-calculator',
+  '/guides',
   '/blog',
   '/blog/roman-urdu',
   '/about',
@@ -481,6 +493,38 @@ export function buildJsonLdForSeoPath(pathname, page) {
           text: item.a,
         },
       })),
+    };
+  }
+
+  if (route === '/guides') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: page.title,
+      description: page.description,
+      url: canonicalUrl,
+      publisher: {
+        '@type': 'Organization',
+        name: 'QRBloom Print & Standards Desk',
+        url: `${SITE_URL}/`,
+      },
+      breadcrumb: {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Use-Case Playbooks & Print Lab',
+            item: canonicalUrl,
+          },
+        ],
+      },
     };
   }
 

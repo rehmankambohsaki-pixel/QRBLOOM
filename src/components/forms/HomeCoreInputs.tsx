@@ -12,6 +12,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { QRInputState, QRType } from '../../types/qr';
+import { useTapTransition } from '../../hooks/useTapTransition';
 
 export type HomeCoreQRType = 'url' | 'text' | 'wifi';
 
@@ -70,15 +71,17 @@ export const HomeCoreInputs = memo(function HomeCoreInputs({
 
   const currentTab = instantTab;
   const currentMeta = HOME_TABS.find((t) => t.id === currentTab) ?? HOME_TABS[0];
+  const { triggerTapPulse, triggerPageTapTransition } = useTapTransition();
 
   const handleSelectTab = useCallback(
-    (tabId: HomeCoreQRType) => {
+    (tabId: HomeCoreQRType, el?: HTMLElement | null) => {
+      triggerTapPulse(el);
       setInstantTab(tabId);
       startTransition(() => {
         onTypeChange(tabId);
       });
     },
-    [onTypeChange]
+    [onTypeChange, triggerTapPulse]
   );
 
   const loadSample = useCallback(() => {
@@ -117,12 +120,12 @@ export const HomeCoreInputs = memo(function HomeCoreInputs({
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 min-h-[340px]">
-      {/* Home 3-Tab Switcher + More QR Types Hub Link */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+      {/* Single-line White Pill Bar with Elevated Circular Active Badge + More QR Types */}
+      <div className="flex flex-nowrap items-center justify-between gap-2.5 pt-1 pb-4 border-b border-slate-100 dark:border-slate-800 overflow-x-auto no-scrollbar overscroll-x-contain">
         <div
           role="tablist"
           aria-label="Core QR Code Types"
-          className="flex flex-wrap items-center gap-1.5"
+          className="qrb-pill-bar no-scrollbar shrink-0"
         >
           {HOME_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -132,15 +135,14 @@ export const HomeCoreInputs = memo(function HomeCoreInputs({
                 key={tab.id}
                 type="button"
                 role="tab"
+                data-active={active ? 'true' : 'false'}
                 aria-selected={active}
-                onClick={() => handleSelectTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-75 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                  active
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-700 dark:hover:text-blue-300'
-                }`}
+                onClick={(e) => handleSelectTab(tab.id, e.currentTarget)}
+                className="qrb-pill-tab cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
               >
-                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="qrb-pill-circle" aria-hidden="true">
+                  <Icon className="w-3.5 h-3.5" />
+                </span>
                 <span>{tab.label}</span>
               </button>
             );
@@ -149,10 +151,13 @@ export const HomeCoreInputs = memo(function HomeCoreInputs({
 
         <Link
           to="/qr-code-types"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 transition-colors duration-75 whitespace-nowrap shrink-0"
+          onClick={(e) => {
+            triggerPageTapTransition(e.currentTarget);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:border-blue-300 dark:hover:border-blue-700 hover:text-[#1D4ED8] dark:hover:text-blue-300 border border-slate-200 dark:border-slate-700 shadow-xs transition-colors duration-75 whitespace-nowrap shrink-0"
         >
-          <Grid2x2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <Grid2x2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>More QR types</span>
           <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         </Link>

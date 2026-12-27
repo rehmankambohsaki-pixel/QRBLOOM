@@ -1,67 +1,69 @@
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
 import { QRInputState, QRType, RoutePath } from '../../types/qr';
+import { FormSkeletonFallback } from '../SkeletonLoaders';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 
-const UrlForm = lazy(() =>
+const UrlForm = lazyWithRetry(() =>
   import('./UrlForm').then((m) => ({ default: m.UrlForm }))
 );
-const TextForm = lazy(() =>
+const TextForm = lazyWithRetry(() =>
   import('./TextForm').then((m) => ({ default: m.TextForm }))
 );
-const WifiForm = lazy(() =>
+const WifiForm = lazyWithRetry(() =>
   import('./WifiForm').then((m) => ({ default: m.WifiForm }))
 );
-const WhatsappForm = lazy(() =>
+const WhatsappForm = lazyWithRetry(() =>
   import('./WhatsappForm').then((m) => ({ default: m.WhatsappForm }))
 );
-const UpiForm = lazy(() =>
+const UpiForm = lazyWithRetry(() =>
   import('./UpiForm').then((m) => ({ default: m.UpiForm }))
 );
-const VcardForm = lazy(() =>
+const VcardForm = lazyWithRetry(() =>
   import('./VcardForm').then((m) => ({ default: m.VcardForm }))
 );
-const EmailForm = lazy(() =>
+const EmailForm = lazyWithRetry(() =>
   import('./EmailForm').then((m) => ({ default: m.EmailForm }))
 );
-const PhoneForm = lazy(() =>
+const PhoneForm = lazyWithRetry(() =>
   import('./PhoneForm').then((m) => ({ default: m.PhoneForm }))
 );
-const SmsForm = lazy(() =>
+const SmsForm = lazyWithRetry(() =>
   import('./SmsForm').then((m) => ({ default: m.SmsForm }))
 );
-const LocationForm = lazy(() =>
+const LocationForm = lazyWithRetry(() =>
   import('./LocationForm').then((m) => ({ default: m.LocationForm }))
 );
-const GoogleReviewForm = lazy(() =>
+const GoogleReviewForm = lazyWithRetry(() =>
   import('./GoogleReviewForm').then((m) => ({ default: m.GoogleReviewForm }))
 );
-const InstagramForm = lazy(() =>
+const InstagramForm = lazyWithRetry(() =>
   import('./InstagramForm').then((m) => ({ default: m.InstagramForm }))
 );
-const YoutubeForm = lazy(() =>
+const YoutubeForm = lazyWithRetry(() =>
   import('./YoutubeForm').then((m) => ({ default: m.YoutubeForm }))
 );
-const AppStoreForm = lazy(() =>
+const AppStoreForm = lazyWithRetry(() =>
   import('./AppStoreForm').then((m) => ({ default: m.AppStoreForm }))
 );
-const PdfMenuForm = lazy(() =>
+const PdfMenuForm = lazyWithRetry(() =>
   import('./PdfMenuForm').then((m) => ({ default: m.PdfMenuForm }))
 );
-const TelegramForm = lazy(() =>
+const TelegramForm = lazyWithRetry(() =>
   import('./TelegramForm').then((m) => ({ default: m.TelegramForm }))
 );
-const ZoomMeetingForm = lazy(() =>
+const ZoomMeetingForm = lazyWithRetry(() =>
   import('./ZoomMeetingForm').then((m) => ({ default: m.ZoomMeetingForm }))
 );
-const PaypalForm = lazy(() =>
+const PaypalForm = lazyWithRetry(() =>
   import('./PaypalForm').then((m) => ({ default: m.PaypalForm }))
 );
-const CryptoWalletForm = lazy(() =>
+const CryptoWalletForm = lazyWithRetry(() =>
   import('./CryptoWalletForm').then((m) => ({ default: m.CryptoWalletForm }))
 );
-const EventForm = lazy(() =>
+const EventForm = lazyWithRetry(() =>
   import('./EventForm').then((m) => ({ default: m.EventForm }))
 );
-const SocialMediaForm = lazy(() =>
+const SocialMediaForm = lazyWithRetry(() =>
   import('./SocialMediaForm').then((m) => ({ default: m.SocialMediaForm }))
 );
 
@@ -74,18 +76,7 @@ interface DedicatedFormLoaderProps {
   onApplyPlatformIcon: (iconDataUrl: string | null) => void;
 }
 
-function FormSkeletonFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 min-h-[260px] space-y-4"
-    >
-      <div className="h-4 w-40 rounded bg-slate-100 dark:bg-slate-800" />
-      <div className="h-12 w-full rounded-xl bg-slate-100 dark:bg-slate-800" />
-      <div className="h-4 w-56 rounded bg-slate-100 dark:bg-slate-800" />
-    </div>
-  );
-}
+
 
 export function DedicatedFormLoader({
   routePath,
