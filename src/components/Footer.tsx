@@ -13,7 +13,7 @@ interface FooterProps {
 }
 
 export function Footer({
-  supportEmail = 'qrbloom.contact@gmail.com',
+  supportEmail = 'info@qrbloom.online',
   enableTemplates = true,
   enableTools = true,
   enableBlog = true,

@@ -26,7 +26,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultErrorCorrection: 'M',
   defaultExportSize: 1024,
   maxBulkItems: 200,
-  supportEmail: 'qrbloom.contact@gmail.com',
+  supportEmail: 'info@qrbloom.online',
 };
 
 export function getCachedSiteSettings(): SiteSettings {

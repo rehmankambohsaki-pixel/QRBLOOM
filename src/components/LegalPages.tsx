@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { SlidersHorizontal } from 'lucide-react';
 import { openCookieSettingsModal } from '../utils/cookieConsent';
 
-export function PrivacyPolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }: { supportEmail?: string }) {
+export function PrivacyPolicyPage({ supportEmail = 'info@qrbloom.online' }: { supportEmail?: string }) {
   return (
     <div className="py-12 sm:py-16">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -136,7 +136,7 @@ export function PrivacyPolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }
   );
 }
 
-export function CookiePolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }: { supportEmail?: string }) {
+export function CookiePolicyPage({ supportEmail = 'info@qrbloom.online' }: { supportEmail?: string }) {
   return (
     <div className="py-12 sm:py-16">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -292,7 +292,7 @@ export function CookiePolicyPage({ supportEmail = 'qrbloom.contact@gmail.com' }:
   );
 }
 
-export function DisclaimerPage({ supportEmail = 'qrbloom.contact@gmail.com' }: { supportEmail?: string }) {
+export function DisclaimerPage({ supportEmail = 'info@qrbloom.online' }: { supportEmail?: string }) {
   return (
     <div className="py-12 sm:py-16">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -379,7 +379,7 @@ export function DisclaimerPage({ supportEmail = 'qrbloom.contact@gmail.com' }: {
   );
 }
 
-export function TermsPage({ supportEmail = 'qrbloom.contact@gmail.com' }: { supportEmail?: string }) {
+export function TermsPage({ supportEmail = 'info@qrbloom.online' }: { supportEmail?: string }) {
   return (
     <div className="py-12 sm:py-16">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">

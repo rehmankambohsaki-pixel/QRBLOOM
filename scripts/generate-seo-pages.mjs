@@ -377,7 +377,7 @@ function renderDisclaimerFallbackHtml() {
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Mandatory Print &amp; Scan Verification</h2>
     <p>Always test exported PNG, SVG, and PDF files on multiple smartphones before bulk printing. Use our <a href="/qr-code-size-calculator" class="text-blue-700 underline">Print Size Verification Calculator</a> to verify print scale.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Limitation of Liability &amp; Contact</h2>
-    <p>QRBloom does not verify merchant accounts or process payments for UPI, PayPal, or crypto addresses, and is not responsible for external third-party links or advertisements. Review our <a href="/terms" class="text-blue-700 underline">Full Terms of Service</a> or contact <a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline">Legal Inquiries (qrbloom.contact@gmail.com)</a>.</p>
+    <p>QRBloom does not verify merchant accounts or process payments for UPI, PayPal, or crypto addresses, and is not responsible for external third-party links or advertisements. Review our <a href="/terms" class="text-blue-700 underline">Full Terms of Service</a> or contact <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline">Legal Inquiries (${escapeHtml(SUPPORT_EMAIL)})</a>.</p>
   </section>`;
 }
 
@@ -388,7 +388,7 @@ function renderTermsFallbackHtml() {
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Acceptable Use &amp; Print Verification</h2>
     <p>You retain full ownership and responsibility for the URLs, contact cards, WiFi credentials, and brand logos you encode, and must test-scan exported PNG, SVG, or PDF files before bulk printing.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Updates &amp; Contact</h2>
-    <p>Questions about these Terms and Conditions may be sent to <a href="mailto:qrbloom.contact@gmail.com" class="text-blue-700 underline">QRBloom Support (qrbloom.contact@gmail.com)</a>.</p>
+    <p>Questions about these Terms and Conditions may be sent to <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline">QRBloom Support (${escapeHtml(SUPPORT_EMAIL)})</a>.</p>
   </section>`;
 }
 
@@ -821,7 +821,7 @@ function renderFallbackHtml(page, canonicalUrl) {
             <a href="/terms">Terms and Conditions</a>
             <a href="/site-map">HTML Sitemap</a>
             <a href="/contact">Contact Support</a>
-            <a href="mailto:qrbloom.contact@gmail.com">qrbloom.contact@gmail.com</a>
+            <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}">${escapeHtml(SUPPORT_EMAIL)}</a>
           </div>
         </footer>`;
 

@@ -65,4 +65,4 @@ export const BARCODE_FORMATS = [
 ];
 
 export const BARCODE_FORMAT_COUNT = BARCODE_FORMATS.length;
-export const SUPPORT_EMAIL = 'qrbloom.contact@gmail.com';
+export const SUPPORT_EMAIL = 'info@qrbloom.online';

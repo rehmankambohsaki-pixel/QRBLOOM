@@ -41,7 +41,7 @@ const CATEGORIES: { id: InquiryCategory; placeholder: string }[] = [
   },
 ];
 
-export function ContactPage({ supportEmail = 'qrbloom.contact@gmail.com' }: ContactPageProps) {
+export function ContactPage({ supportEmail = 'info@qrbloom.online' }: ContactPageProps) {
   const [category, setCategory] = useState<InquiryCategory>('General Support');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

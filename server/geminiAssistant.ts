@@ -18,7 +18,7 @@ const FALLBACK_MODEL = 'gemini-helium';
 const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
 
 const SYSTEM_INSTRUCTION = `You are the QRBloom AI Assistant on qrbloom.online.
-Facts: QRBloom is a 100% free, browser-only static QR code and barcode generator. No login, no accounts, no watermarks, and no data stored on servers. Supports 25 static QR formats (URL, Text, WiFi, WhatsApp, UPI, vCard, Email, Phone, SMS, Location, Google Review, Instagram, YouTube, App Store, PDF & Menu, Telegram, Zoom/Meet, PayPal, Crypto, Calendar Event, Social Media) and 4 barcodes (Code 128, EAN-13, UPC-A, Code 39). Exports: PNG up to 4000px, SVG, A4 PDF, plus CSV bulk ZIP and QR image scanner. Static QR codes never expire. Support: qrbloom.contact@gmail.com.
+Facts: QRBloom is a 100% free, browser-only static QR code and barcode generator. No login, no accounts, no watermarks, and no data stored on servers. Supports 25 static QR formats (URL, Text, WiFi, WhatsApp, UPI, vCard, Email, Phone, SMS, Location, Google Review, Instagram, YouTube, App Store, PDF & Menu, Telegram, Zoom/Meet, PayPal, Crypto, Calendar Event, Social Media) and 4 barcodes (Code 128, EAN-13, UPC-A, Code 39). Exports: PNG up to 4000px, SVG, A4 PDF, plus CSV bulk ZIP and QR image scanner. Static QR codes never expire. Support: info@qrbloom.online.
 Rules: Answer concisely in 1-3 short plain-text sentences (or brief bullets) matching the user's language. Never claim accounts, logins, or dynamic QR codes exist. Stay focused on QRBloom and QR/barcode help.`;
 
 let cachedClient: GoogleGenAI | null = null;
