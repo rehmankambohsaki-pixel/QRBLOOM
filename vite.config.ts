@@ -59,6 +59,31 @@ export default defineConfig(() => {
           ],
         },
         injectManifest: {
+          rollupFormat: 'iife',
+          buildPlugins: {
+            vite: [
+              {
+                name: 'prepend-monetag-sw',
+                enforce: 'post',
+                generateBundle(_options, bundle) {
+                  for (const chunk of Object.values(bundle)) {
+                    if (chunk.type === 'chunk' && chunk.fileName === 'sw.js') {
+                      chunk.code =
+                        'self.options = {\n' +
+                        '    "domain": "5gvci.com",\n' +
+                        '    "zoneId": 12595990\n' +
+                        '}\n' +
+                        'self.lary = ""\n' +
+                        'try {\n' +
+                        "    importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw')\n" +
+                        '} catch (e) {}\n' +
+                        chunk.code;
+                    }
+                  }
+                },
+              },
+            ],
+          },
           globPatterns: [
             'assets/*.{js,css,woff2}',
             'fonts/*.woff2',
