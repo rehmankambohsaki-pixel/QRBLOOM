@@ -792,7 +792,7 @@ function renderFallbackHtml(page, canonicalUrl) {
                 height="40"
                 decoding="sync"
                 fetchpriority="high"
-                class="w-10 h-10 rounded-xl bg-[#090B10] border border-[#F5B800]/65 shadow-xs shrink-0"
+                class="w-10 h-10 rounded-xl bg-[#090B10] border border-[#2563EB]/65 shadow-xs shrink-0"
               />
               <span>QRBloom</span>
             </div>

@@ -583,13 +583,13 @@ export const NEW_QR_LANDING_DATA = [
     badge: 'Google Business · Direct 5-Star Prompt',
     shortLabel: 'Google Review QR Code Generator',
     h1: 'Google Review QR Code Generator',
-    seoTitle: 'Free Google Review QR Code Generator | QRBloom',
+    seoTitle: 'Google Review QR Code Generator for Business | QRBloom',
     metaDescription:
-      'Generate a free Google review QR code from your Place ID or review link so happy customers leave 5-star Google Business ratings in seconds.',
+      'Use our free Google review QR code generator to create a direct QR code for Google reviews from your Place ID or review link. Export SVG, PNG, or PDF.',
     subtitle:
-      'A Google review QR code opens your Google Business Profile review box in a single camera scan—built for restaurants, clinics, salons, repair shops, and local service teams looking to grow authentic reviews.',
+      'A Google review QR code generator turns your Google Business Profile link or Place ID into a direct QR code for Google reviews—helping restaurants, clinics, salons, and local shops earn authentic feedback in one scan.',
     howTo: {
-      heading: 'How to Create a Google Review QR Code',
+      heading: 'How to Create a QR Code for Google Reviews',
       intro:
         'Make leaving verified customer reviews effortless at checkout desks, service counters, and printed paper receipts in four quick steps using QRBloom:',
       steps: [
@@ -602,7 +602,7 @@ export const NEW_QR_LANDING_DATA = [
     whereToUse: {
       heading: 'Where to Use a Google Review QR Code',
       intro:
-        'Request reviews right at the peak moment of genuine customer satisfaction while the experience is still top of mind:',
+        'Display your QR code for Google reviews right at the peak moment of genuine customer satisfaction while the experience is still top of mind:',
       examples: [
         {
           title: 'Restaurant Bills & Counter Standees',
@@ -620,9 +620,9 @@ export const NEW_QR_LANDING_DATA = [
             'HVAC, auto detailing, and home repair technicians carry laminated review cards to hand customers right after sign-off.',
         },
         {
-          title: 'E-Commerce Unboxing Cards',
+          title: 'Small Business Unboxing Cards',
           description:
-            'Local pickup boutiques tuck a friendly thank-you postcard with a review QR inside takeaway bags and shipped gift boxes.',
+            'Local pickup boutiques tuck a friendly thank-you postcard with a QR code for Google reviews inside takeaway bags and shipped gift boxes.',
         },
       ],
     },
@@ -637,7 +637,7 @@ export const NEW_QR_LANDING_DATA = [
         {
           title: 'Use Direct Review Links, Not Search Pages',
           description:
-            'Using your Google Business review URL or Place ID opens the star selector immediately instead of forcing users to hunt for the Review button.',
+            'Using your Google Business review URL or Place ID inside our Google review QR code generator opens the star selector immediately instead of forcing users to hunt for the Review button.',
         },
         {
           title: 'Keep Copy Helpful and Polite',
@@ -700,13 +700,13 @@ export const NEW_QR_LANDING_DATA = [
     h1: 'Instagram QR Code Generator',
     seoTitle: 'Free Instagram QR Code Generator With Logo | QRBloom',
     metaDescription:
-      'Design a free Instagram QR code generator with custom dot styles, colors, and the Instagram icon so followers open your profile in one camera scan.',
+      'Use our free Instagram QR code generator to build a custom QR code for your Instagram profile, Reel, or shop page with center icon and PNG/SVG export.',
     subtitle:
-      'An Instagram QR code turns your @handle or full instagram.com profile link into a branded scannable badge—helping creators, retail boutiques, cozy cafes, and weekend event booths convert offline foot traffic into real followers.',
+      'Our free Instagram QR code generator turns any @handle or link into a branded QR code for Instagram profile visits, Reels, and shop pages—helping creators, boutiques, cafes, and event booths convert foot traffic into followers.',
     howTo: {
-      heading: 'How to Create an Instagram QR Code',
+      heading: 'How to Create a QR Code for an Instagram Profile',
       intro:
-        'Build a high-contrast, brand-matched Instagram profile, Reel, or shoppable post QR code in four quick steps inside QRBloom—with crisp SVG vectors ready for any print layout:',
+        'Build a high-contrast, brand-matched QR code for your Instagram profile, Reel, or shoppable post in four quick steps inside QRBloom—with crisp SVG vectors ready for any print layout:',
       steps: [
         'Enter your Instagram @username (for example @yourbrand) or paste a full Reel, post, or profile URL into the input box above without worrying about trailing spaces.',
         'Keep "Place Instagram icon in the center of the QR code" checked—QRBloom automatically raises error correction to H so the icon stays scannable.',
@@ -715,14 +715,14 @@ export const NEW_QR_LANDING_DATA = [
       ],
     },
     whereToUse: {
-      heading: 'Where to Use an Instagram QR Code',
+      heading: 'Where to Place a QR Code for Your Instagram Profile',
       intro:
-        'Connect everyday physical spaces, retail packaging, and pop-up tables directly to your visual feed without forcing visitors to spell unusual usernames in search:',
+        'Connect everyday physical spaces, product packaging, and pop-up tables directly to your visual feed without forcing visitors to spell unusual usernames in search:',
       examples: [
         {
-          title: 'Boutique Tags & Packaging Inserts',
+          title: 'Boutique Tags & Product Packaging',
           description:
-            'Print a styled Instagram QR on clothing hangtags, custom tape, and shipping box thank-you cards inviting happy shoppers to tag their unboxing photos.',
+            'Print a styled QR code for your Instagram profile on clothing hangtags, custom tape, and shipping thank-you cards inviting buyers to tag their unboxing photos.',
         },
         {
           title: 'Cafe Windows, Coasters & Mirrors',
@@ -732,7 +732,7 @@ export const NEW_QR_LANDING_DATA = [
         {
           title: 'Pop-Up Market Tables & Artist Booths',
           description:
-            'Weekend market browsers who admire your work scan your tabletop frame to follow upcoming product drops even if they browse hands-free.',
+            'Weekend market browsers who admire your work scan your tabletop frame made in this Instagram QR code generator to follow upcoming drops hands-free.',
         },
         {
           title: 'Event Photo Booth Backdrops',
@@ -1043,31 +1043,31 @@ export const NEW_QR_LANDING_DATA = [
     badge: 'Restaurant Menus · Brochures · Catalogs',
     shortLabel: 'PDF and Menu QR Code Generator',
     h1: 'PDF and Menu QR Code Generator',
-    seoTitle: 'Free PDF & Menu QR Code Generator Online | QRBloom',
+    seoTitle: 'Free QR Code for Restaurant Menu & PDF Online | QRBloom',
     metaDescription:
-      'Use our free PDF QR code generator to convert restaurant menus, brochures, or hosted PDF links into scannable table-tent QR codes with zero login.',
+      'Create a QR code for restaurant menu free or convert any PDF to QR code in seconds. Customize frames and download print-ready SVG, PNG, or PDF—no login.',
     subtitle:
-      'A PDF and menu QR code gives diners, shoppers, and event guests instant mobile access to digital menus, product catalogs, price lists, or brochures—without reprinting paper copies every season.',
+      'Build a QR code for restaurant menu free or turn any hosted brochure PDF to QR code in seconds—giving diners, shoppers, and guests instant mobile access to menus, price lists, and catalogs without reprinting paper every season.',
     howTo: {
-      heading: 'How to Create a PDF or Menu QR Code',
+      heading: 'How to Convert a PDF to QR Code or Create a Restaurant Menu QR',
       intro:
-        'Publish a crisp, scannable restaurant menu, product catalog, or digital brochure QR code in seconds using either a public hosted PDF link or a local file upload:',
+        'Publish a crisp, scannable QR code for restaurant menu free, or convert a product catalog PDF to QR code directly in your browser using either a public hosted link or a local file upload:',
       steps: [
         'For public restaurant table tents or multi-device flyers, paste your hosted PDF or web menu URL into the Hosted PDF / Menu URL box (recommended for multi-page menus).',
-        'Or click Upload PDF or Menu Image to generate a local browser link or compress a lightweight menu graphic directly inside the QR matrix.',
+        'Or click Upload PDF or Menu Image to turn a lightweight menu PDF to QR code directly inside the matrix or test a local browser preview.',
         'Open Customize Design to pick restaurant-friendly dark colors, rounded dots, and a clear frame label like "Scan for Menu" or "View Catalog".',
         'Check that the live scan test passes, export vector SVG or printable A4 PDF, and verify menu loading speed on both restaurant WiFi and cellular mobile data.',
       ],
     },
     whereToUse: {
-      heading: 'Where to Use a PDF & Menu QR Code',
+      heading: 'Where to Use a PDF & Restaurant Menu QR Code',
       intro:
-        'Digital document QR codes eliminate ongoing paper reprinting costs while keeping dish pricing, dietary allergen notes, and seasonal catalogs easy to browse:',
+        'Digital PDF to QR code signage eliminates ongoing paper reprinting costs while keeping dish pricing, dietary allergen notes, and seasonal catalogs easy to browse:',
       examples: [
         {
           title: 'Restaurant Tables & Bar Coasters',
           description:
-            'Diners scan tabletop stands to read seasonal specials, wine pairings, and allergen charts comfortably on their own smartphone screens.',
+            'Create a QR code for restaurant menu free for tabletop tents so diners view seasonal specials, wine pairings, and allergen charts comfortably on their own phones.',
         },
         {
           title: 'Salon & Spa Treatment Price Lists',
@@ -1158,15 +1158,15 @@ export const NEW_QR_LANDING_DATA = [
     badge: 'WPA / WPA2 / WPA3 · Browser-Private',
     shortLabel: 'WiFi QR Studio',
     h1: 'WiFi QR Code Generator',
-    seoTitle: 'Free WiFi QR Code Generator – Scan to Connect | QRBloom',
+    seoTitle: 'WiFi QR Code Generator for Guests & Cafes | QRBloom',
     metaDescription:
-      'Create a free WiFi QR code so guests connect to WPA, WPA2, or WPA3 networks in one scan without typing passwords. Download PNG, SVG, or PDF.',
+      'Free WiFi QR code generator for guests and cafes. Learn how to share WiFi password with QR code securely in your browser—download PNG, SVG, or PDF.',
     subtitle:
-      'A WiFi QR code encodes your wireless network name, security type, and password so guests, cafe visitors, and office clients join your WiFi in one camera scan—without typing long passphrases or exposing details to external servers.',
+      'QRBloom is a browser-private WiFi QR code generator for guests, homes, and cafes. If you want to know how to share WiFi password with QR code safely, simply enter your SSID and password to create a one-scan WiFi QR code for cafe tables or guestrooms.',
     howTo: {
-      heading: 'How to Create a WiFi QR Code',
+      heading: 'How to Share WiFi Password With QR Code (Step by Step)',
       intro:
-        'Generate a private, ready-to-print guest wireless sign directly inside your web browser in four straightforward steps with zero account sign-up:',
+        'Use our free WiFi QR code generator for guests to build a private, ready-to-print wireless sign directly inside your web browser in four simple steps with zero sign-up:',
       steps: [
         'Type your exact wireless Network Name (SSID) into the input box above, matching uppercase and lowercase letters precisely as broadcast by your router.',
         'Select your router Security Type (WPA/WPA2/WPA3 for modern routers, WEP for legacy hardware, or None for open public hotspots) and enter your guest password.',
@@ -1175,14 +1175,14 @@ export const NEW_QR_LANDING_DATA = [
       ],
     },
     whereToUse: {
-      heading: 'Where to Use a WiFi QR Code',
+      heading: 'Where to Use a WiFi QR Code for Guests and Cafes',
       intro:
-        'Printed WiFi QR signs save staff time and eliminate repeated password spelling questions wherever visitors need fast wireless access:',
+        'Printed signage from our WiFi QR code generator for guests saves staff time and eliminates repeated password spelling questions wherever visitors need fast wireless access:',
       examples: [
         {
-          title: 'Cafes, Bakeries & Dining Tables',
+          title: 'WiFi QR Code for Cafe Tables & Bakeries',
           description:
-            'Frame tabletop tents or counter cards beside the register so diners connect smoothly while waiting for drinks without asking baristas for the password.',
+            'Place a clean WiFi QR code for cafe tabletop tents or register counters so patrons connect smoothly while waiting for drinks without asking baristas for the password.',
         },
         {
           title: 'Airbnb Rentals & Guest Suites',
@@ -1273,36 +1273,36 @@ export const NEW_QR_LANDING_DATA = [
     badge: 'Direct wa.me Chat · Pre-Filled Text',
     shortLabel: 'WhatsApp QR Studio',
     h1: 'WhatsApp QR Code Generator',
-    seoTitle: 'Free WhatsApp QR Code Generator with Message | QRBloom',
+    seoTitle: 'WhatsApp QR Code Generator – Business & Chat Link | QRBloom',
     metaDescription:
-      'Generate a free WhatsApp QR code with your phone number and a custom pre-filled message so customers start chatting in one scan.',
+      'Free WhatsApp QR code generator to make a QR code for WhatsApp chat link or WhatsApp Business QR code with pre-filled messages. Export PNG, SVG, or PDF.',
     subtitle:
-      'A WhatsApp QR code turns storefront signs, flyers, business cards, and product inserts into instant wa.me conversations with a custom pre-filled welcome message—eliminating manual number saving and dialing.',
+      'Our free WhatsApp QR code generator turns storefront signs, flyers, business cards, and product packaging into a scannable QR code for WhatsApp chat links or a branded WhatsApp Business QR code with a custom pre-filled message.',
     howTo: {
-      heading: 'How to Create a WhatsApp QR Code',
+      heading: 'How to Create a QR Code for a WhatsApp Chat Link',
       intro:
-        'Launch direct customer chats on WhatsApp and WhatsApp Business from any printed or digital surface in four quick steps inside your browser:',
+        'Use this WhatsApp QR code generator to launch direct customer chats on WhatsApp Messenger or build a WhatsApp Business QR code in four quick browser steps:',
       steps: [
-        'Enter your active WhatsApp phone number including the full international country code (such as +1, +44, +91, or +971) without extra leading zeros.',
+        'Enter your active WhatsApp phone number including the full international country code (such as +1, +44, +91, or +92) without extra leading zeros.',
         'Write an optional Pre-filled Message like "Hi! I scanned your storefront flyer and want to request a quote" so customers never stare at a blank chat.',
         'Customize dot styles, emerald green corner eyes, or a WhatsApp center icon and add a clear label frame such as "Chat on WhatsApp".',
         'Verify the Live Auto-Scan Check passes, scan with your phone to confirm the exact chat opens, and download PNG, SVG, or A4 PDF.',
       ],
     },
     whereToUse: {
-      heading: 'Where to Use a WhatsApp QR Code',
+      heading: 'Where to Use a WhatsApp Business QR Code',
       intro:
-        'Mobile shoppers prefer sending a quick chat message over waiting on phone hold—making WhatsApp QR codes powerful across offline touchpoints:',
+        'Mobile shoppers prefer sending a quick message over waiting on hold—making a QR code for WhatsApp chat link powerful across everyday small business touchpoints:',
       examples: [
         {
           title: 'Storefront Windows & Closed Signs',
           description:
-            'Let evening pedestrians scan a window sticker after closing hours to ask about stock availability, sizing, or next-day pickup reservations.',
+            'Let evening pedestrians scan a WhatsApp Business QR code window sticker after closing hours to ask about stock availability, sizing, or pickup reservations.',
         },
         {
-          title: 'E-Commerce Box Inserts & Receipts',
+          title: 'Product Packaging & Box Inserts',
           description:
-            'Help unboxing buyers reach warranty support, exchange desks, or reorder assistance in one tap right from printed thank-you cards.',
+            'Help unboxing buyers scan a QR code for WhatsApp chat link to reach warranty support, exchange desks, or reorder assistance directly from printed thank-you cards.',
         },
         {
           title: 'Real Estate & Local Service Vehicles',
@@ -1388,41 +1388,41 @@ export const NEW_QR_LANDING_DATA = [
     badge: 'GPay · PhonePe · Paytm · BHIM Ready',
     shortLabel: 'UPI Payment QR Studio',
     h1: 'UPI QR Code Generator',
-    seoTitle: 'Free UPI QR Code Generator for Instant Pay | QRBloom',
+    seoTitle: 'UPI QR Code Generator Free for Shops & Amount | QRBloom',
     metaDescription:
-      'Create a free custom UPI payment QR code for GPay, PhonePe, Paytm, and BHIM with payee name, amount, and note. PNG, SVG, and PDF exports.',
+      'Use our UPI QR code generator free to build a UPI QR code for shop counters or create UPI QR code with amount for GPay, PhonePe, and Paytm. No fees.',
     subtitle:
-      'A UPI payment QR code encodes your VPA handle, payee name, and optional INR amount using the official upi://pay specification so buyers pay via Google Pay, PhonePe, Paytm, or BHIM without middleman fees.',
+      'Use this UPI QR code generator free inside your browser to build a clean UPI QR code for shop counters or create UPI QR code with amount pre-filled—supporting Google Pay, PhonePe, Paytm, and BHIM using the official upi://pay specification.',
     howTo: {
-      heading: 'How to Create a UPI Payment QR Code',
+      heading: 'How to Create a UPI QR Code for Shop Counters or With Amount',
       intro:
-        'Build a clean, branded counter standee or invoice payment code in four steps with zero third-party payment aggregator commissions:',
+        'Build a clean QR code for payment shop desks or invoices in four browser-private steps with zero third-party payment aggregator commissions:',
       steps: [
         'Enter your verified UPI ID / Virtual Payment Address (such as yourshop@okaxis or name@ybl) along with your official Payee or Merchant Name.',
-        'Leave Amount in INR blank for open-amount retail counters, or specify a fixed rupee total and invoice Note for fixed-price bills and tickets.',
+        'Leave Amount in INR blank for an open UPI QR code for shop counters, or enter a fixed rupee total and note to create UPI QR code with amount for set bills.',
         'Open Customize Design to pick high-contrast dark dot colors, custom corner frames, and a clean "Pay via UPI" banner frame.',
         'Verify the auto-scan test, complete a ₹1 test transfer across two UPI apps to confirm the verified bank name, and export PNG, SVG, or A4 PDF.',
       ],
     },
     whereToUse: {
-      heading: 'Where to Use a UPI Payment QR Code',
+      heading: 'Where to Use a UPI QR Code for Payment Shop Counters & Invoices',
       intro:
-        'Direct static upi://pay QR codes eliminate manual VPA spelling errors across physical retail counters and digital billing:',
+        'Direct static upi://pay codes eliminate manual VPA typing errors across physical shop counters, freelancers, and digital billing:',
       examples: [
         {
           title: 'Retail Counters & Acrylic Standees',
           description:
-            'Place open-amount standees at checkout desks so shoppers scan with any NPCI-supported app and type their bill total directly.',
+            'Display an open-amount UPI QR code for shop counters at checkout desks so buyers scan with any NPCI app and enter their bill total directly.',
         },
         {
-          title: 'Freelance Invoices & PDF Quotes',
+          title: 'Freelance Invoices & Fixed-Price Orders',
           description:
-            'Embed fixed-amount UPI QR codes with the invoice number pre-filled in the note so clients settle bills accurately in seconds.',
+            'Create UPI QR code with amount and invoice number pre-filled in the note so clients and parcel recipients settle exact rupee totals in seconds.',
         },
         {
           title: 'Cafes, Delivery Bags & Pop-Up Stalls',
           description:
-            'Attach waterproof laminated payment stickers to cash boxes, takeaway parcels, or weekend market booths for fast contactless checkout.',
+            'Attach a waterproof laminated QR code for payment shop cash boxes, takeaway parcels, or weekend market booths for fast contactless checkout.',
         },
         {
           title: 'Community Events & Tuition Desks',
@@ -1503,31 +1503,31 @@ export const NEW_QR_LANDING_DATA = [
     badge: 'One-Tap Contact Save · iOS & Android',
     shortLabel: 'vCard Contact QR Studio',
     h1: 'vCard QR Code Generator',
-    seoTitle: 'Free vCard QR Code Generator for Contacts | QRBloom',
+    seoTitle: 'vCard QR Code Generator – Digital Business Card Free | QRBloom',
     metaDescription:
-      'Build a free custom vCard QR code for business cards so contacts save your phone, email, company, and website in one tap. Export SVG or PNG.',
+      'Use our vCard QR code generator to build a digital business card QR code free with phone, email, company, and portfolio URL. Export SVG or PNG.',
     subtitle:
-      'A vCard QR code turns any paper business card, conference lanyard, or resume into an instant digital contact card—storing your name, phone, email, job title, company, and website cleanly offline.',
+      'QRBloom’s vCard QR code generator lets you build an offline digital business card QR code free—storing your name, phone, email, job title, company, and portfolio link on paper cards, conference badges, or resumes.',
     howTo: {
-      heading: 'How to Create a vCard Contact QR Code',
+      heading: 'How to Create a Digital Business Card QR Code Free',
       intro:
-        'Turn your contact information into a permanent, subscription-free digital business card QR in four easy steps inside your browser:',
+        'Use our vCard QR code generator to turn your contact information into a permanent, subscription-free digital business card QR code in four browser steps:',
       steps: [
         'Enter your First Name and Last Name plus essential Mobile Phone and Email fields in the vCard contact form above.',
-        'Add optional Company, Job Title, Website URL, and Office Address details—leaving unused fields blank to keep the QR dot matrix spacious.',
+        'Add optional Company, Job Title, Website or Freelancer Portfolio URL, and Office Address details—leaving unused fields blank to keep the grid spacious.',
         'Open Customize Design to apply your brand dot style, custom corner eye colors, or a subtle center monogram with H error correction.',
         'Verify the auto-scan test passes, scan once with your phone to inspect the Add to Contacts preview, and export vector SVG or crisp PNG.',
       ],
     },
     whereToUse: {
-      heading: 'Where to Use a vCard QR Code',
+      heading: 'Where to Use a vCard & Digital Business Card QR Code',
       intro:
-        'Static vCard QR codes work reliably inside convention halls, airplanes, and basements where mobile reception is weak or missing:',
+        'Static vCard codes from our vCard QR code generator work reliably inside convention halls, airplanes, and client offices where mobile reception is weak:',
       examples: [
         {
           title: 'Minimalist Paper Business Cards',
           description:
-            'Print a crisp vector vCard code on the reverse side of textured card stock so new leads save your details in one tap without typing.',
+            'Print a crisp vector digital business card QR code free on the back of textured card stock so new leads save your contact details in one tap without typing.',
         },
         {
           title: 'Conference Lanyards & Name Badges',
@@ -1535,9 +1535,9 @@ export const NEW_QR_LANDING_DATA = [
             'Event speakers and exhibitors display badge codes so attendees capture contact info rapidly between busy networking sessions.',
         },
         {
-          title: 'Resumes & Creative Portfolios',
+          title: 'Resumes & Freelancer Portfolios',
           description:
-            'Add a compact vCard square to your CV header so recruiters save your mobile number, email, and portfolio URL straight to their phone.',
+            'Add a compact QR code for freelancer portfolio links alongside your vCard contact details right on your CV header so recruiters save your number and live work together.',
         },
         {
           title: 'Presentation Outro Slides & Booths',
@@ -1618,36 +1618,36 @@ export const NEW_QR_LANDING_DATA = [
     badge: 'Permanent Static Links · SVG, PNG & PDF',
     shortLabel: 'URL QR Studio',
     h1: 'URL QR Code Generator',
-    seoTitle: 'Free URL QR Code Generator for Any Link | QRBloom',
+    seoTitle: 'Free URL QR Code Generator With Logo Online | QRBloom',
     metaDescription:
-      'Turn any website link into a free custom URL QR code with colors, logos, frames, and high-res PNG, SVG, or PDF downloads. Permanent static codes.',
+      'Create a URL QR code or QR code with logo free. Add logo to QR code online for websites, product packaging, and portfolios—export PNG, SVG, or PDF.',
     subtitle:
-      'A URL QR code encodes any website, landing page, menu, Google Form, or product link directly into a permanent ISO QR matrix—with zero third-party redirect locks, zero expiration timers, and full visual customization.',
+      'Create a permanent static URL QR code or custom QR code with logo free directly in your browser. Add logo to QR code online for websites, small business flyers, freelancer portfolios, and product packaging with zero expiration or redirect locks.',
     howTo: {
-      heading: 'How to Create a Website URL QR Code',
+      heading: 'How to Create a URL QR Code & Add Logo to QR Code Online',
       intro:
-        'Convert any live web address into a custom, brand-matched static QR code in four quick browser steps with zero login:',
+        'Convert any live web address into a branded static QR code with logo free in four quick browser steps with zero login:',
       steps: [
         'Paste your complete destination web address (starting with https://) into the Website URL box above—the preview updates immediately as you type.',
-        'Open Customize Design to pick dot shapes, custom outer and inner eye colors, gradients, center brand logos, or a call-to-action frame.',
+        'Open Customize Design to add logo to QR code online via PNG/SVG upload or built-in stickers, plus pick dot shapes, corner eye colors, gradients, and frames.',
         'Watch the live contrast ratio and auto-scan badge confirm "Scan test passed" before choosing your target resolution.',
-        'Download crisp PNG up to 4000px for digital slides, scalable vector SVG for designers, or ready-to-print A4 PDF sheets.',
+        'Download crisp PNG up to 4000px for digital slides, scalable vector SVG for product packaging proofs, or ready-to-print A4 PDF sheets.',
       ],
     },
     whereToUse: {
-      heading: 'Where to Use a URL QR Code',
+      heading: 'Where to Use a Branded URL QR Code With Logo',
       intro:
-        'Direct website QR codes bridge physical print materials and digital customer journeys across almost every industry:',
+        'Direct website QR codes bridge physical print materials and digital customer journeys for small businesses, creators, and retail brands:',
       examples: [
         {
-          title: 'Product Packaging & Instruction Inserts',
+          title: 'QR Code for Product Packaging & Unboxing',
           description:
-            'Send buyers straight to setup guides, ingredient transparency pages, warranty registration forms, or video unboxing tutorials.',
+            'Print a crisp QR code for product packaging straight on labels and inserts to share setup manuals, batch ingredients, warranty forms, or care videos.',
         },
         {
-          title: 'Print Flyers, Posters & Store Windows',
+          title: 'Freelancer Portfolios & Print Flyers',
           description:
-            'Connect street signage and event posters directly to RSVP landing pages, ticket checkouts, or tagged UTM marketing campaigns.',
+            'Create a QR code for a freelancer portfolio, CV, or local business flyer so prospective clients launch your live work samples in one scan.',
         },
         {
           title: 'Restaurant Tables & Retail Shelves',
@@ -1675,9 +1675,9 @@ export const NEW_QR_LANDING_DATA = [
             'Trimming long unused tracking queries creates larger, cleaner QR dots that scan quickly from greater distances on posters.',
         },
         {
-          title: 'Add a Clear Action Prompt',
+          title: 'Protect Logo Clearance & Contrast',
           description:
-            'Pair your code with a frame label like "Visit Website" or "Shop Collection" so viewers understand why they should scan.',
+            'When you add logo to QR code online, keep the center emblem around 18–22% width with white margin padding and Level Q or H error correction.',
         },
       ],
     },
@@ -1701,11 +1701,11 @@ export const NEW_QR_LANDING_DATA = [
       },
       {
         q: 'What is the best file format for printing URL QR codes?',
-        a: 'Export SVG for graphic design tools and large banners, or high-resolution PNG/PDF for flyers, packaging boxes, and stickers.',
+        a: 'Export SVG for graphic design tools and large banners, or high-resolution PNG/PDF for flyers, product packaging boxes, and stickers.',
       },
       {
-        q: 'Can I add my company logo to a URL QR code?',
-        a: 'Yes. Upload a PNG/SVG logo and QRBloom automatically keeps error correction high and clears a clean center cutout.',
+        q: 'Can I make a QR code with logo free online?',
+        a: 'Yes. Use Customize Design to add logo to QR code online via PNG/SVG upload or built-in vector stickers—QRBloom automatically keeps error correction high and clears a safe center cutout.',
       },
     ],
     relatedLinks: [

@@ -119,20 +119,20 @@ const LEGACY_CONTENT_BY_SLUG: Record<
     recommendedQrType: 'url',
     sections: [
       {
-        heading: 'Why Error Correction Makes Center Logos Possible',
+        heading: 'Why Error Correction Lets You Add a Logo to a QR Code Online',
         paragraphs: [
-          'QR codes use mathematical redundancy called Reed–Solomon error correction. At Level Q (25%) or Level H (30%), a scanner can reconstruct up to nearly a third of missing modules—which is exactly what allows a logo to sit cleanly in the middle.',
+          'QR codes use mathematical redundancy called Reed–Solomon error correction. At Level Q (25%) or Level H (30%), a scanner can reconstruct up to nearly a third of missing modules—which is exactly why you can build a branded QR code with logo free inside your browser without breaking camera focus.',
         ],
       },
       {
-        heading: 'Three Rules for Reliable Logo QR Codes',
+        heading: 'Three Rules to Create a QR Code With Logo Free Safely',
         paragraphs: [
-          'Follow these practical guidelines inside QRBloom whenever you upload a brand logo or enable a social platform icon:',
+          'Follow these practical guidelines whenever you add logo to QR code online inside QRBloom or enable a social platform icon:',
         ],
         bullets: [
-          'Keep logo size between 16% and 24% of the QR width.',
-          'Enable the white safety margin behind the logo so modules do not touch the icon edges.',
-          'Never cover the three large corner finder squares (eyes), as scanners rely on them for orientation.',
+          'Keep logo size between 16% and 24% of the QR width so surrounding data blocks remain intact.',
+          'Enable the white safety margin behind the logo so dark dots do not touch your icon edges.',
+          'Never cover the three large corner finder squares (eyes), as smartphone scanners rely on them for alignment.',
         ],
       },
     ],

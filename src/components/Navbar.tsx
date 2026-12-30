@@ -528,7 +528,7 @@ export function Navbar({
               height={40}
               decoding="sync"
               fetchPriority="high"
-              className="w-10 h-10 rounded-xl bg-[#090B10] border border-[#F5B800]/65 shadow-xs shrink-0"
+              className="w-10 h-10 rounded-xl bg-[#090B10] border border-[#2563EB]/65 shadow-xs shrink-0"
             />
             <span className="font-display">QRBloom</span>
           </Link>

@@ -38,15 +38,15 @@ const LANDING_META_ENTRIES = [
   },
   {
     path: '/google-review-qr-code-generator',
-    title: 'Free Google Review QR Code Generator for Business | QRBloom',
+    title: 'Google Review QR Code Generator for Business | QRBloom',
     description:
-      'Turn receipts, counter cards, and packaging into 5-star reviews with a free custom Google Review QR code. Instant PNG, SVG, and PDF download.',
+      'Use our free Google review QR code generator to create a direct QR code for Google reviews from your Place ID or review link. Export SVG, PNG, or PDF.',
   },
   {
     path: '/instagram-qr-code-generator',
     title: 'Free Instagram QR Code Generator With Logo | QRBloom',
     description:
-      'Create a custom Instagram QR code from your @handle or post link with an optional center icon. Print-ready PNG, SVG, and PDF—100% free.',
+      'Use our free Instagram QR code generator to build a custom QR code for your Instagram profile, Reel, or shop page with center icon and PNG/SVG export.',
   },
   {
     path: '/youtube-qr-code-generator',
@@ -62,9 +62,9 @@ const LANDING_META_ENTRIES = [
   },
   {
     path: '/pdf-menu-qr-code-generator',
-    title: 'Free PDF & Restaurant Menu QR Code Generator | QRBloom',
+    title: 'Free QR Code for Restaurant Menu & PDF Online | QRBloom',
     description:
-      'Create a free restaurant menu or PDF brochure QR code with your menu URL or local file preview. Customize frames and download PNG, SVG, or PDF.',
+      'Create a QR code for restaurant menu free or convert any PDF to QR code in seconds. Customize frames and download print-ready SVG, PNG, or PDF—no login.',
   },
   {
     path: '/telegram-qr-code-generator',
@@ -104,33 +104,33 @@ const LANDING_META_ENTRIES = [
   },
   {
     path: '/wifi-qr-code-generator',
-    title: 'Free WiFi QR Code Generator (No Login Required) | QRBloom',
+    title: 'WiFi QR Code Generator for Guests & Cafes | QRBloom',
     description:
-      'Create a free static WiFi QR code in seconds so guests scan to join WPA, WPA2, or WPA3 networks automatically. Private in your browser—export PNG, SVG, PDF.',
+      'Free WiFi QR code generator for guests and cafes. Learn how to share WiFi password with QR code securely in your browser—download PNG, SVG, or PDF.',
   },
   {
     path: '/whatsapp-qr-code-generator',
-    title: 'Free WhatsApp QR Code Generator With Message | QRBloom',
+    title: 'WhatsApp QR Code Generator – Business & Chat Link | QRBloom',
     description:
-      'Generate a free WhatsApp QR code with your phone number and pre-filled message so customers start chatting in one scan. Download print-ready PNG, SVG, or PDF.',
+      'Free WhatsApp QR code generator to make a QR code for WhatsApp chat link or WhatsApp Business QR code with pre-filled messages. Export PNG, SVG, or PDF.',
   },
   {
     path: '/upi-qr-code-generator',
-    title: 'Free UPI QR Code Generator for Shops & Payments | QRBloom',
+    title: 'UPI QR Code Generator Free for Shops & Amount | QRBloom',
     description:
-      'Create a static UPI payment QR code with your VPA ID, shop name, and optional fixed amount—free, private, no watermark. Export PNG, SVG, or A4 PDF.',
+      'Use our UPI QR code generator free to build a UPI QR code for shop counters or create UPI QR code with amount for GPay, PhonePe, and Paytm. No fees.',
   },
   {
     path: '/vcard-qr-code-generator',
-    title: 'Free vCard QR Code Generator for Business Cards | QRBloom',
+    title: 'vCard QR Code Generator – Digital Business Card Free | QRBloom',
     description:
-      'Build an offline digital business card QR code encoding your name, phone, email, company, and website cleanly. Export print-ready SVG or PNG free.',
+      'Use our vCard QR code generator to build a digital business card QR code free with phone, email, company, and portfolio URL. Export SVG or PNG.',
   },
   {
     path: '/url-qr-code-generator',
-    title: 'Free URL QR Code Generator – Static Link QR | QRBloom',
+    title: 'Free URL QR Code Generator With Logo Online | QRBloom',
     description:
-      'Turn any website, menu, or landing page URL into a permanent static QR code that never expires. Customize dots, logo, and frame, then download PNG, SVG, or PDF.',
+      'Create a URL QR code or QR code with logo free. Add logo to QR code online for websites, product packaging, and portfolios—export PNG, SVG, or PDF.',
   },
 ];
 
@@ -143,15 +143,15 @@ const TOOL_META_ENTRIES = [
   },
   {
     path: '/bulk-qr-code-generator',
-    title: 'Free Bulk QR Code Generator – CSV to ZIP & PDF | QRBloom',
+    title: 'Bulk QR Code Generator Free – Multiple QRs from CSV | QRBloom',
     description:
-      'Generate up to 200 static QR codes at once from CSV or text lines and download as a ZIP archive or printable A4 PDF sheet free in your browser.',
+      'Use our bulk qr code generator free to generate multiple QR codes from CSV or text lists in your browser. Export PNG, SVG ZIP files, and A4 PDF sheets.',
   },
   {
     path: '/barcode-generator',
-    title: 'Free 1D Barcode Generator – Code 128, EAN-13, UPC | QRBloom',
+    title: 'Free Barcode Generator Online – Code128, EAN-13 | QRBloom',
     description:
-      'Generate free retail and inventory barcodes in Code 128, EAN-13, UPC-A, and Code 39 with automatic check digits. Download PNG or vector SVG.',
+      'Use our free barcode generator online as a Code128 barcode generator plus EAN-13, UPC-A, and Code 39 creator with check digits and PNG or SVG export.',
   },
 ];
 
@@ -224,12 +224,12 @@ const BLOG_META_ENTRIES = [
   },
   {
     slug: 'wifi-qr-code-kaise-banaye',
-    title: 'WiFi QR Code Kaise Banaye? Ghar Aur Cafe Ke Liye Asaan Guide',
-    seoTitle: 'WiFi QR Code Kaise Banaye Free (Roman Urdu) | QRBloom',
+    title: 'WiFi QR Code Kaise Banate Hain',
+    seoTitle: 'WiFi QR Code Kaise Banate Hain Free | QRBloom',
     metaDescription:
-      'Bina password type kiye guests ko WiFi connect karwayein. Roman Urdu mein seekhein WPA/WPA2 WiFi QR code banana aur print karna.',
+      'WiFi QR code kaise banaye taake mehmaan aur customer bina password likhe ek scan mein connect ho sakein? Free aur private tareeqa.',
     language: 'ur-Latn',
-    isoPublished: '2026-12-07',
+    isoPublished: '2026-12-12',
     isoUpdated: '2026-12-12',
     author: 'QRBloom Editorial Team',
   },
@@ -267,6 +267,39 @@ const BLOG_META_ENTRIES = [
     author: 'QRBloom Editorial Team',
   },
   {
+    slug: 'qr-code-for-small-business-and-freelancers',
+    title: 'QR Codes for Small Business, Shop Payments, Portfolios & Packaging (Free)',
+    seoTitle: 'QR Code for Small Business Free: Shops & Packaging | QRBloom',
+    metaDescription:
+      'Create a QR code for small business free: accept shop payments, showcase a freelancer portfolio, and print product packaging labels with zero monthly fees.',
+    language: 'en',
+    isoPublished: '2026-12-29',
+    isoUpdated: '2026-12-29',
+    author: 'QRBloom Team',
+  },
+  {
+    slug: 'free-qr-code-banane-wali-website',
+    title: 'Free QR Code Banane Wali Website: Sahi Tool Kaise Chunein?',
+    seoTitle: 'Free QR Code Banane Wali Website (No Login) | QRBloom',
+    metaDescription:
+      'Sab se behtareen free QR code banane wali website kaunsi hai? Bina login, bina watermark aur bina expiry ke QR code banana seekhein Roman Urdu mein.',
+    language: 'ur-Latn',
+    isoPublished: '2026-12-29',
+    isoUpdated: '2026-12-29',
+    author: 'QRBloom Team',
+  },
+  {
+    slug: 'mobile-se-qr-code-kaise-banaye',
+    title: 'Mobile Se QR Code Kaise Banaye (Android aur iPhone Guide)',
+    seoTitle: 'Mobile Se QR Code Kaise Banaye Free (2 Min Guide) | QRBloom',
+    metaDescription:
+      'Apne Android phone ya iPhone se free mein QR code kaise banaye? Bina app install kiye WhatsApp, WiFi, UPI ya website ka QR mobile par download karein.',
+    language: 'ur-Latn',
+    isoPublished: '2026-12-29',
+    isoUpdated: '2026-12-29',
+    author: 'QRBloom Team',
+  },
+  {
     slug: 'how-to-create-a-qr-code-for-free',
     title: 'How to Create a QR Code for Free (Step-by-Step Guide)',
     seoTitle: 'How to Create a QR Code for Free (No Login) – QRBloom',
@@ -292,10 +325,10 @@ const BLOG_META_ENTRIES = [
   },
   {
     slug: 'how-to-add-a-logo-to-a-qr-code',
-    title: 'How to Add a Logo to a QR Code Without Breaking Scans',
-    seoTitle: 'How to Add a Logo to a QR Code Safely – QRBloom',
+    title: 'How to Add a Logo to a QR Code Online (Free & Scannable)',
+    seoTitle: 'Add Logo to QR Code Online – QR Code With Logo Free | QRBloom',
     metaDescription:
-      'Learn the ideal logo size, error correction level (Q or H), and white safety margin needed to place a brand icon inside your QR code cleanly.',
+      'Create a QR code with logo free and learn how to add logo to QR code online safely using Error Correction Q or H, white margin padding, and vector SVG export.',
     language: 'en',
   },
   {
@@ -321,9 +354,9 @@ const CORE_META_PAGES = {
     path: '/',
     title: 'QRBloom – Free QR Code Generator & Customizer',
     description:
-      'Create free custom QR codes for links, WiFi, WhatsApp, UPI and more. Customize dots, eyes, colors and logos. Export PNG, SVG or PDF. No login, no watermark.',
-    ogDescription: `Create free custom QR codes in ${QR_FORMAT_COUNT} formats for links, WiFi, WhatsApp, UPI and more. Customize dots, colors and logos, then export PNG, SVG or PDF with no login or watermark.`,
-    twitterDescription: `Create free custom QR codes in ${QR_FORMAT_COUNT} formats for links, WiFi, WhatsApp, UPI and more. Export PNG, SVG or PDF with no login or watermark.`,
+      'Create a QR code with logo free for small business, links, guest WiFi, WhatsApp, UPI shop payments, and packaging. Export PNG, SVG, or PDF with zero login.',
+    ogDescription: `Create free custom QR codes in ${QR_FORMAT_COUNT} formats for small business, links, guest WiFi, WhatsApp, UPI shop pay and packaging. Export PNG, SVG or PDF with no login.`,
+    twitterDescription: `Create free custom QR codes in ${QR_FORMAT_COUNT} formats for links, WiFi, WhatsApp, UPI and packaging. Export PNG, SVG or PDF with no login or watermark.`,
     imageAlt: 'QRBloom – Free QR Code Generator and Customizer',
     ogType: 'website',
   },
@@ -391,16 +424,16 @@ const CORE_META_PAGES = {
   },
   '/blog': {
     path: '/blog',
-    title: 'QR Code Blog: Guides, Tips & Comparisons | QRBloom',
+    title: 'QR Code Blog: Guides, Small Business & Mobile Tips | QRBloom',
     description:
-      'Read practical QR code tutorials on free QR generation, WhatsApp QR links, center logos, QR vs barcodes, and print-ready vector exports.',
+      'Read practical QR code tutorials on free QR generation, small business shops and packaging, WhatsApp & UPI links, center logos, and Roman Urdu mobile guides.',
     ogType: 'website',
   },
   '/blog/roman-urdu': {
     path: '/blog/roman-urdu',
-    title: 'Roman Urdu QR Code Guides & Tutorials | QRBloom',
+    title: 'Roman Urdu QR Code Guides – Mobile, WiFi & UPI | QRBloom',
     description:
-      'Step-by-step Roman Urdu QR code guides covering free QR creation, WiFi sharing, WhatsApp chats, UPI payments, and center logo setup.',
+      'Step-by-step Roman Urdu QR code guides covering QR code kaise banaye, mobile se QR banana, WiFi, WhatsApp chat, UPI shop pay, and center logo setup.',
     ogType: 'website',
   },
   '/about': {

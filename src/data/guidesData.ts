@@ -180,9 +180,9 @@ export const QR_INDUSTRY_GUIDES: QRIndustryGuide[] = [
   {
     id: 'retail-packaging-gs1',
     category: 'Retail & Events',
-    title: 'Retail Packaging, Care Guides & 1D/2D Hybrid Labels',
+    title: 'Small Business Packaging, Care Guides & 1D/2D Hybrid Labels',
     summary:
-      'Pair checkout-ready EAN-13 / UPC-A 1D barcodes with scannable 2D QR codes for warranty registration, dosage instructions, and WhatsApp support without overcrowding small labels.',
+      'Create a crisp QR code for product packaging alongside EAN-13 / UPC-A 1D barcodes for warranty registration, dosage instructions, and WhatsApp support—perfect for small business free labeling without monthly redirects.',
     lastVerified: 'December 2026',
     readTime: '6 min playbook',
     diagramType: 'retail',
@@ -193,8 +193,8 @@ export const QR_INDUSTRY_GUIDES: QRIndustryGuide[] = [
       preferredExport: 'Vector SVG (CMYK Proof)',
     },
     steps: [
-      'Use QRBloom 1D Barcode Studio for POS checkout SKUs (EAN-13 or UPC-A) and keep at least 3 mm horizontal white space beside the outer guard bars.',
-      'Place a compact Level-H QR code next to the barcode linking directly to care videos, assembly guides, or support WhatsApp threads.',
+      'Use QRBloom 1D Barcode Studio for POS checkout SKUs (Code 128, EAN-13, or UPC-A) and keep at least 3 mm horizontal white space beside the outer guard bars.',
+      'Place a compact Level-H QR code for product packaging next to the barcode linking directly to care videos, assembly guides, or support WhatsApp threads.',
       'Export SVG artwork and convert dark modules to pure 100% K black ink rather than 4-color rich black so fine lines do not misregister on press.',
       'Wrap curved-bottle QR labels at no more than 25% of container circumference so all three finder eyes stay readable from a single camera angle.',
     ],

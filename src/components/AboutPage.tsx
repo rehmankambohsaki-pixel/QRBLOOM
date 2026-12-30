@@ -33,7 +33,7 @@ export function AboutPage({
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-            <div className="inline-block w-fit rounded-2xl bg-black p-1.5 border border-[#F5B800]/60 shadow-md shrink-0">
+            <div className="inline-block w-fit rounded-2xl bg-black p-1.5 border border-[#2563EB]/60 shadow-md shrink-0">
               <picture>
                 <source srcSet="/logo-v2.webp" type="image/webp" />
                 <img

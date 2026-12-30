@@ -111,17 +111,17 @@ export const TOOL_PAGES_DATA = [
     badge: 'Up to 200 Codes · ZIP & A4 PDF',
     shortLabel: 'Bulk QR Code Generator',
     h1: 'Bulk QR Code Generator',
-    seoTitle: 'Free Bulk QR Code Generator (CSV to ZIP) | QRBloom',
+    seoTitle: 'Bulk QR Code Generator Free – Multiple QRs from CSV | QRBloom',
     metaDescription:
-      'Generate up to 200 QR codes from text lists or CSV files in your browser for free. Export PNG or SVG ZIP archives and printable A4 PDF sheets.',
+      'Use our bulk qr code generator free to generate multiple QR codes from CSV or text lists in your browser. Export PNG, SVG ZIP files, and A4 PDF sheets.',
     subtitle:
-      'Batch-create up to 200 custom QR codes from a plain list or CSV spreadsheet and download everything as organized PNG/SVG files in a ZIP archive or printable A4 PDF sheets.',
+      'Use our bulk QR code generator free to generate multiple QR codes from CSV spreadsheets or plain lists—download up to 200 custom PNG/SVG files in one ZIP archive or printable A4 PDF sheets.',
     howTo: {
-      heading: 'How to Generate Bulk QR Codes from Lists or CSV',
+      heading: 'How to Generate Multiple QR Codes from CSV or Text Lists',
       intro:
-        'Follow these quick steps to build an entire batch of labeled QR codes locally inside your browser without installing paid spreadsheet add-ons or running into per-code subscription caps:',
+        'Use this bulk QR code generator free locally inside your browser to generate multiple QR codes from CSV files or pasted lines without paid spreadsheet add-ons or scan caps:',
       steps: [
-        'Paste one link or text value per line—or use "Label, Value" formatting such as "Table 1, https://qrbloom.online"—or click Upload CSV to import an existing two-column spreadsheet file.',
+        'Paste one link or text value per line—or use "Label, Value" formatting such as "Table 1, https://qrbloom.online"—or click Upload CSV to generate multiple QR codes from CSV files.',
         'Pick shared foreground and background colors, choose Square, Rounded, Round, or Diamond dot shapes, and select 256px, 512px, or 1024px export sizing to match your print project.',
         'Review the live Batch Preview grid on the right to verify custom item labels, crisp module contrast, and properly formatted values across your entire list.',
         'Choose PNG Only, SVG Only, or PNG + SVG and click Download ZIP—or click Printable A4 Sheet to generate a 12-per-page labeled PDF ready for office printers and sticker cutting.',
@@ -130,7 +130,7 @@ export const TOOL_PAGES_DATA = [
     whereToUse: {
       heading: 'Popular Workflows for Batch QR Generation',
       intro:
-        'Whenever you need dozens or hundreds of unique links styled identically in one sitting for print signage, inventory, or packaging, bulk generation replaces tedious one-by-one manual exports:',
+        'Whenever you need dozens or hundreds of unique links styled identically for product packaging, retail signage, or inventory, bulk generation replaces tedious manual exports:',
       examples: [
         {
           title: 'Restaurant Table Numbers',
@@ -138,9 +138,9 @@ export const TOOL_PAGES_DATA = [
             'Create labeled table-ordering links ("Table 01", "Table 02", through "Table 50") in seconds and print an organized A4 label sheet directly for laminating.',
         },
         {
-          title: 'Warehouse Shelves & Equipment',
+          title: 'Product Packaging & Warehouse Shelves',
           description:
-            'Import asset IDs or internal inventory URLs from CSV so each exported PNG or vector SVG inside the ZIP matches the exact bin filename.',
+            'Import SKUs or batch URLs to create a QR code for product packaging or shelf tracking from CSV so every exported PNG or SVG matches the exact item filename.',
         },
         {
           title: 'Conference Badges & Seats',
@@ -214,17 +214,17 @@ export const TOOL_PAGES_DATA = [
     badge: 'Code 128 · EAN-13 · UPC-A · Code 39',
     shortLabel: 'Barcode Generator',
     h1: 'Barcode Generator',
-    seoTitle: 'Free Barcode Generator – Code128, EAN-13, UPC | QRBloom',
+    seoTitle: 'Free Barcode Generator Online – Code128, EAN-13 | QRBloom',
     metaDescription:
-      'Create Code 128, EAN-13, UPC-A, and Code 39 barcodes online for free with automatic check digits, custom bar sizes, and PNG or SVG export.',
+      'Use our free barcode generator online as a Code128 barcode generator plus EAN-13, UPC-A, and Code 39 creator with check digits and PNG or SVG export.',
     subtitle:
-      'Generate crisp linear 1D barcodes in Code 128, EAN-13, UPC-A, and Code 39 standards with automatic checksum validation, customizable bar dimensions, and PNG or SVG downloads.',
+      'Use this free barcode generator online—including a fast Code128 barcode generator plus EAN-13, UPC-A, and Code 39 support—with automatic checksum validation, custom bar sizes, and crisp PNG or SVG downloads.',
     howTo: {
-      heading: 'How to Create a 1D Barcode Online',
+      heading: 'How to Use Our Free Barcode Generator Online',
       intro:
-        'Generate clean, laser-scanner-ready product packaging, warehouse bin, and inventory barcodes directly in your browser without paying for desktop label software:',
+        'Generate clean, laser-scanner-ready product packaging, warehouse bin, and inventory stripes with our Code128 barcode generator and retail symbologies directly in your browser:',
       steps: [
-        'Choose your standard at the top: Code 128 for shipping cartons and alphanumeric SKUs, EAN-13 or UPC-A for retail packaging, or Code 39 for industrial equipment badges.',
+        'Choose your standard at the top: use the Code128 barcode generator for shipping cartons and alphanumeric SKUs, EAN-13 or UPC-A for retail packaging, or Code 39 for equipment badges.',
         'Type your product number, SKU, or asset code into Barcode Value—EAN-13 (12 digits) and UPC-A (11 digits) calculate and append the final modulo check digit automatically.',
         'Customize bar ink color, card background color, bar thickness (1px to 4px), bar height (50px to 160px), and whether human-readable digits appear cleanly beneath the stripes.',
         'Confirm the green "Valid checksum" status appears inside the preview card, then export a crisp PNG image or infinitely scalable vector SVG for your label artwork.',
@@ -233,17 +233,17 @@ export const TOOL_PAGES_DATA = [
     whereToUse: {
       heading: 'Choosing the Right Barcode Standard',
       intro:
-        'Each linear 1D symbology solves a specific retail checkout, shipping logistics, or internal warehouse tracking job across handheld laser scanners and commercial point-of-sale registers:',
+        'Each linear 1D symbology in our free barcode generator online solves a specific retail checkout, product packaging, or warehouse tracking job across handheld laser scanners:',
       examples: [
         {
-          title: 'Code 128 for Logistics & Warehouses',
+          title: 'Code128 Barcode Generator for Logistics & SKUs',
           description:
-            'Compact and dense, Code 128 encodes uppercase/lowercase letters, numbers, and punctuation cleanly—making it the go-to choice for shipping cartons and internal SKUs.',
+            'Compact and dense, our Code128 barcode generator encodes uppercase/lowercase letters, numbers, and punctuation cleanly for shipping cartons and internal inventory labels.',
         },
         {
-          title: 'EAN-13 for International Retail Goods',
+          title: 'EAN-13 for International Retail Packaging',
           description:
-            'The global 13-digit retail point-of-sale standard across Europe, Asia, and international supermarkets, with strict modulo-10 checksum verification.',
+            'The global 13-digit retail point-of-sale standard across Europe, Asia, and international supermarkets, alongside any QR code for product packaging manuals.',
         },
         {
           title: 'UPC-A for North American Retail',

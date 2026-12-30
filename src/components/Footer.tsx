@@ -43,9 +43,9 @@ export function Footer({
             <Link
               to="/"
               onClick={scrollToTop}
-              className="inline-flex flex-col items-start gap-2 text-lg font-bold text-slate-900 dark:text-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B800] rounded-xl"
+              className="inline-flex flex-col items-start gap-2 text-lg font-bold text-slate-900 dark:text-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-xl"
             >
-              <span className="inline-block rounded-2xl bg-black p-1 border border-[#F5B800]/55 shadow-sm">
+              <span className="inline-block rounded-2xl bg-black p-1 border border-[#2563EB]/55 shadow-sm">
                 <picture>
                   <source srcSet="/logo-v2.webp" type="image/webp" />
                   <img

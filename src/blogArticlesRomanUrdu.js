@@ -1,4 +1,4 @@
-// 5 original Roman Urdu SEO blog articles (800-1100 words each, ur-Latn, zero Urdu/Devanagari script).
+// 7 original Roman Urdu SEO blog articles (800-1100 words each, ur-Latn, zero Urdu/Devanagari script).
 // Shared between the React blog frontend and the Node static SEO prerender script.
 
 export const ROMAN_URDU_BLOG_ARTICLES = [
@@ -236,10 +236,10 @@ export const ROMAN_URDU_BLOG_ARTICLES = [
       },
       {
         id: 'wifi-qr-banane-ke-steps',
-        heading: 'QRBloom Par WiFi QR Code Kaise Banayein (Step by Step)',
+        heading: 'WiFi QR Code Kaise Banate Hain (QRBloom Step-by-Step Guide)',
         segments: [
           [
-            'Apne ghar ya dukaan ke liye WiFi card tayaar karne ke liye ',
+            'Agar aap pooch rahe hain ke apne ghar ya dukaan ke liye ek scan wala WiFi QR code kaise banate hain, toh ',
             { label: 'QRBloom ka khaas WiFi QR studio', to: '/wifi-qr-code-generator' },
             ' kholein aur yeh steps follow karein:',
           ],
@@ -816,6 +816,338 @@ export const ROMAN_URDU_BLOG_ARTICLES = [
       'whatsapp-qr-code-kaise-banaye',
       'upi-qr-code-kaise-banaye',
       'how-to-add-a-logo-to-a-qr-code',
+    ],
+  },
+
+  {
+    slug: 'free-qr-code-banane-wali-website',
+    title: 'Free QR Code Banane Wali Website: Sahi Tool Kaise Chunein?',
+    seoTitle: 'Free QR Code Banane Wali Website (No Login) | QRBloom',
+    metaDescription:
+      'Sab se behtareen free QR code banane wali website kaunsi hai? Bina login, bina watermark aur bina expiry ke QR code banana seekhein Roman Urdu mein.',
+    language: 'ur-Latn',
+    languageBadge: 'Roman Urdu',
+    category: 'Guides',
+    readTime: '5 min read',
+    readLabel: 'Free QR Website Guide Parhein',
+    author: 'QRBloom Team',
+    publishedDate: 'December 29, 2026',
+    updatedDate: 'December 29, 2026',
+    isoPublished: '2026-12-29',
+    isoUpdated: '2026-12-29',
+    recommendedQrType: 'url',
+    illustration: {
+      type: 'static-dynamic',
+      alt: 'Comparison diagram showing a free browser-based QR website creating permanent static codes with zero login',
+    },
+    excerpt:
+      'Internet par bahut si websites hain jo free bol kar baad mein paise maangti hain ya code band kar deti hain. Jaaniye ek bharosemand free QR code banane wali website mein kya hona chahiye.',
+    intro:
+      'Ek achhi free QR code banane wali website woh hoti hai jo aap se account ya credit card na maange, watermark na lagaye, aur permanent static QR codes banaye jo printing ke baad kabhi band na hon. QRBloom par aap 25 tarah ke QR codes aur 4 barcode formats bina login ke free bana sakte hain.',
+    keyTakeaways: [
+      'Kai websites sirf 14 din ka free trial deti hain aur uske baad aap ka chhapa hua QR code band kar deti hain; isliye hamesha static QR builder chunein.',
+      'Behtareen free QR website woh hai jo browser ke andar hi code banaye taake WiFi passwords aur private numbers server par save na hon.',
+      'Print-ready downloads ke liye PNG ke saath SVG aur A4 PDF export milna zaroori hai, woh bhi bina logo watermark ke.',
+      'Ek hi jagah URL, WiFi, WhatsApp, UPI, vCard, Menu aur Bulk CSV options milne se waqt bachta hai.',
+    ],
+    sections: [
+      {
+        id: 'nakli-free-websites-ka-masla',
+        heading: 'Zyada Tar "Free" Websites Baad Mein Kyun Band Ho Jati Hain?',
+        segments: [
+          [
+            'Jab log Google par free QR code banane wali website search karte hain, toh aksar unhein aisi sites milti hain jo pehle aasani se code download karne deti hain. Magar do haftay baad jab aap flyers ya dukaan ke standees chhapwa chuke hote hain, toh scan karne par "QR Code Expired — Upgrade Plan" likha aa jata hai.',
+          ],
+          [
+            'Aisa isliye hota hai kyun ke woh websites aap ke link ko apne server ke redirect se guzarti hain (jise Dynamic QR kehte hain) aur trial khatam hote hi usay rok deti hain. Is ke baraks, ',
+            { label: 'QRBloom ka static QR code studio', to: '/' },
+            ' seedha aap ka asal URL ya data matrix ke andar save karta hai—isliye woh hamesha muft aur active rehta hai.',
+          ],
+        ],
+      },
+      {
+        id: 'achi-website-ki-5-nishaniyan',
+        heading: 'Ek Sahi Free QR Code Banane Wali Website Mein Kya Hona Chahiye?',
+        segments: [
+          [
+            'Kisi bhi website par apna business link, dukaan ka UPI ya ghar ka WiFi password daalne se pehle yeh paanch cheezein zaroor check karein:',
+          ],
+        ],
+        bullets: [
+          'Zero Login aur Zero Expiry: Bina email sign-up ke foran code banayein aur us par koi scan limit ya timer na ho.',
+          'Browser-Private Security: Aap ka WiFi password, contact card ya personal number kisi doosre database mein upload na ho.',
+          'Custom Design aur Logo Support: Rang badalna, corner eyes style karna aur beech mein apna brand logo lagana free hona chahiye.',
+          'Teeno Print Formats (PNG, SVG, PDF): Social media ke liye crisp PNG aur print shop ke liye vector SVG bina watermark ke milein.',
+          'Har Zaroorat Ke Formats: Website URL, WhatsApp chat, WiFi, UPI payment, Google Review aur vCard sab ek hi jagah maujood hon.',
+        ],
+      },
+      {
+        id: 'qrbloom-par-kya-kya-free-milta-hai',
+        heading: 'QRBloom Par Aap Bina Paise Diye Kya Kya Bana Sakte Hain?',
+        segments: [
+          [
+            'Chaahe aap chhoti dukaan chalate hon, freelance kaam karte hon ya restaurant menu bana rahe hon, ek hi jagah saare tools mil jate hain:',
+          ],
+        ],
+        subsections: [
+          {
+            heading: 'Dukaan, Cafe aur Freelancers Ke Liye Special Generators',
+            bullets: [
+              'Cafe aur mehmaanon ke liye aasan WiFi card banana ho toh WiFi QR studio istemal karein.',
+              'Grahakon se bina number save karwaye order lene ke liye WhatsApp chat QR banayein.',
+              'Counter standee ya bill par payment lene ke liye GPay/PhonePe/Paytm wala UPI QR tayaar karein.',
+              'Restaurant table tents ke liye PDF aur digital menu QR code bina mahana fee ke banayein.',
+            ],
+          },
+          {
+            heading: 'Scanner, Bulk CSV aur Retail Barcodes',
+            segments: [
+              [
+                'Sirf single QR hi nahi, agar aap ko apni dukaan ke product boxes ke liye Code128 ya EAN-13 stripes chahiye ya CSV sheet se ek saath 200 QR codes nikalne hon, toh ',
+                { label: 'QRBloom Scanner, Bulk aur Barcode tools', to: '/tools' },
+                ' bilkul free kaam karte hain.',
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: 'step-by-step-free-qr-website-use',
+        heading: 'Step-by-Step: Free Website Se 1 Minute Mein QR Code Kaise Banayein',
+        segments: [
+          [
+            'Mobile ya computer par QRBloom khol kar neeche diye steps follow karein:',
+          ],
+        ],
+        steps: [
+          'Home page par URL, Text, WiFi, WhatsApp, UPI ya More QR Types mein se apni pasand ka tab kholein.',
+          'Apna link (https:// ke saath), mobile number ya network details box mein likhein—preview foran ban jayega.',
+          'Customize Design khol kar dot shape, gehra dark color aur chaahein toh beech mein apna brand logo upload karein.',
+          'Live scan checker par "Scan test passed" dekh kar apni zaroorat ke mutabiq PNG, SVG ya A4 PDF download karein.',
+        ],
+        segmentsAfterSteps: [
+          [
+            'Agar aap phone par browser use kar rahe hain toh hamari ',
+            { label: 'mobile se QR code banane ki mukammal guide', to: '/blog/mobile-se-qr-code-kaise-banaye' },
+            ' zaroor dekhein. Aur ready-made frames dekhne ke liye ',
+            { label: 'QR design templates gallery', to: '/templates' },
+            ' kholein.',
+          ],
+        ],
+      },
+      {
+        id: 'print-aur-privacy-check',
+        heading: 'Download Karne Se Pehle Yeh 3 Baatein Zaroor Check Karein',
+        segments: [
+          [
+            'Badi quantity mein pamphlets ya labels chhapwane se pehle code ko phone camera se scan karke verify karein ke link bilkul sahi khulta hai. Agar aap ne custom rang ya gradient chuna hai toh hamesha safed background par gehra rang rakhein taake saste Android cameras bhi foran focus kar sakein.',
+          ],
+          [
+            'Static vs dynamic codes ka farq samajhne ke liye ',
+            { label: 'static aur dynamic QR code ka mukammal muqabla', to: '/blog/static-vs-dynamic-qr-codes' },
+            ' aur ',
+            { label: 'free QR code banane ki step-by-step guide', to: '/blog/qr-code-kaise-banaye' },
+            ' bhi parhein.',
+          ],
+        ],
+      },
+    ],
+    conclusion: {
+      heading: 'Nateeja',
+      segments: [
+        [
+          'Ek aisi free QR code banane wali website chunein jo privacy ka khayal rakhe, watermark na lagaye aur permanent static QR codes de. QRBloom par aap bina login kiye seconds mein apne business, WiFi, WhatsApp ya portfolio ke liye lifetime chalne wala QR code bana sakte hain.',
+        ],
+      ],
+    },
+    cta: {
+      heading: 'Bina login aur bina expiry ke QR code banayein',
+      description: '25 QR formats, center logo upload aur crisp PNG, SVG ya PDF downloads bilkul muft.',
+      buttonLabel: 'Free QR Generator Kholein',
+      to: '/',
+    },
+    faqs: [
+      {
+        q: 'Kya QRBloom bilkul free QR code banane wali website hai?',
+        a: 'Haan. Yahan saare 25 QR formats, center logo customization, templates, bulk CSV ZIP generator aur PNG/SVG/PDF downloads 100% free hain.',
+      },
+      {
+        q: 'Kya yahan banne wale QR codes par koi watermark aata hai?',
+        a: 'Nahi. Aap ke downloaded PNG, SVG aur PDF files bilkul saaf aur watermark-free hote hain, jinhein aap business printing ke liye seedha use kar sakte hain.',
+      },
+      {
+        q: 'Kya account banaye baghair banaye gaye QR codes baad mein band ho jate hain?',
+        a: 'Nahi. Static QR codes aap ka data seedha pattern mein rakhte hain aur kisi server redirect par depend nahi karte, isliye woh kabhi expire nahi hote.',
+      },
+      {
+        q: 'Kya is website par mera data mehfooz rehta hai?',
+        a: 'Ji haan. Poori generation aap ke apne device ke browser mein hoti hai; koi WiFi password ya personal details server par save nahi hotin.',
+      },
+    ],
+    relatedSlugs: [
+      'mobile-se-qr-code-kaise-banaye',
+      'qr-code-kaise-banaye',
+      'static-vs-dynamic-qr-codes',
+      'wifi-qr-code-kaise-banaye',
+    ],
+  },
+
+  {
+    slug: 'mobile-se-qr-code-kaise-banaye',
+    title: 'Mobile Se QR Code Kaise Banaye (Android aur iPhone Guide)',
+    seoTitle: 'Mobile Se QR Code Kaise Banaye Free (2 Min Guide) | QRBloom',
+    metaDescription:
+      'Apne Android phone ya iPhone se free mein QR code kaise banaye? Bina app install kiye WhatsApp, WiFi, UPI ya website ka QR mobile par download karein.',
+    language: 'ur-Latn',
+    languageBadge: 'Roman Urdu',
+    category: 'Tutorials',
+    readTime: '5 min read',
+    readLabel: 'Mobile QR Guide Parhein',
+    author: 'QRBloom Team',
+    publishedDate: 'December 29, 2026',
+    updatedDate: 'December 29, 2026',
+    isoPublished: '2026-12-29',
+    isoUpdated: '2026-12-29',
+    recommendedQrType: 'url',
+    illustration: {
+      type: 'qr-basics',
+      alt: 'Mobile phone browser creating and downloading a custom QR code directly to Android Gallery or iPhone Files',
+    },
+    excerpt:
+      'Computer ya laptop ki zaroorat nahi! Seekhein ke apne Android phone ya iPhone ke browser se sirf do minute mein WhatsApp, WiFi, UPI aur website ke liye QR code kaise banate hain.',
+    intro:
+      'Mobile se QR code banane ke liye aap ko Play Store ya App Store se koi bhari aur ads wali app download karne ki zaroorat nahi. Bas apne phone mein Chrome ya Safari par QRBloom kholein, link ya details likhein, aur seedha mobile gallery ya Files mein high-quality QR image save kar lein.',
+    keyTakeaways: [
+      'Bina kisi mobile app ko install kiye Android Chrome aur iPhone Safari mein sabhi 25 QR formats asaani se chalte hain.',
+      'Mobile screen par input card ke bilkul neeche Preview aur Download buttons milte hain taake baar baar upar neeche scroll na karna pare.',
+      'Phone se hi WhatsApp QR, Guest WiFi card, UPI shop payment code aur logo wale custom QR designs seconds mein download ho jate hain.',
+      'Download ki hui PNG image ko seedha WhatsApp status, Instagram story, ya local print shop par share kiya ja sakta hai.',
+    ],
+    sections: [
+      {
+        id: 'mobile-app-vs-browser',
+        heading: 'Mobile App Download Karein Ya Browser Use Karein?',
+        segments: [
+          [
+            'Play Store par bahut si "Free QR Maker" apps full-screen video ads dikhati hain, phone storage bharti hain, aur contact ya gallery ki extra permissions maangti hain. Agar aap sirf kuch zaroori QR codes banana chahte hain toh mobile browser zyada tez aur mehfooz rehta hai.',
+          ],
+          [
+            'QRBloom ka mobile layout khaas taur par phone screens ke liye banaya gaya hai. Aap ',
+            { label: 'free QR code banane wali website QRBloom', to: '/blog/free-qr-code-banane-wali-website' },
+            ' ko bina kisi app install kiye seedha Chrome ya Safari mein khol kar bilkul desktop jaisa custom design bana sakte hain.',
+          ],
+        ],
+      },
+      {
+        id: 'step-by-step-mobile-qr',
+        heading: 'Step-by-Step: Mobile Se QR Code Kaise Banaye',
+        segments: [
+          [
+            'Apne Android phone ya iPhone par neeche diye gaye asaan steps follow karein:',
+          ],
+        ],
+        steps: [
+          'Apne phone ka browser (Chrome ya Safari) kholein aur qrbloom.online par jayein.',
+          'Upar tabs mein se URL, Text ya WiFi chunein—ya "More QR Types" par tap karke WhatsApp, UPI, vCard, Instagram ya PDF Menu select karein.',
+          'Apna website link, phone number ya WiFi password type karein; us ke bilkul neeche Live Preview card mein aap ka QR code foran tayaar dikhega.',
+          'Agar rang badalna ho, "Scan Me" frame lagana ho, ya phone gallery se apna logo daalna ho toh Customize button par tap karein.',
+          'Download PNG (digital sharing ke liye) ya Download PDF (seedha print nikalne ke liye) par tap karein—file aap ke phone ke Downloads ya Files folder mein save ho jayegi.',
+        ],
+      },
+      {
+        id: 'mobile-par-popular-qr-codes',
+        heading: 'Phone Se Sab Se Zyada Banaye Jane Wale 4 QR Codes',
+        segments: [
+          [
+            'Mobile users aksar rozmarra ke kaam aur chhotay business ke liye yeh chaar codes sab se pehle banate hain:',
+          ],
+        ],
+        bullets: [
+          [
+            'WhatsApp Order & Chat QR: Apni dukaan ya freelance service ke liye ',
+            { label: 'WhatsApp chat QR builder', to: '/whatsapp-qr-code-generator' },
+            ' kholein aur welcome message ke saath image WhatsApp Status par lagayein.',
+          ],
+          [
+            'Guest WiFi Card: Ghar ya cafe mein baar baar password batane ke bajaye ',
+            { label: 'mobile WiFi QR studio', to: '/wifi-qr-code-generator' },
+            ' se card bana kar WhatsApp par family ko bhejein ya print kar lein.',
+          ],
+          [
+            'Shop UPI Payment Standee: Mobile se hi apna VPA likh kar ',
+            { label: 'free UPI payment QR tool', to: '/upi-qr-code-generator' },
+            ' se PDF nikal kar qareebi shop se print karwayein.',
+          ],
+          [
+            'Digital Visiting Card: Apna number aur portfolio share karne ke liye ',
+            { label: 'vCard contact QR generator', to: '/vcard-qr-code-generator' },
+            ' use karein taake log ek scan mein contact save karein.',
+          ],
+        ],
+      },
+      {
+        id: 'mobile-par-logo-aur-print-tips',
+        heading: 'Mobile Gallery Se Logo Lagane aur Sahi Print Lene Ke Tips',
+        segments: [
+          [
+            'Agar aap phone se apne brand ka logo QR code mein lagana chahte hain, toh Customize section mein ja kar "Center Logo" kholein aur apni gallery se logo image select karein. Hamesha check karein ke "White Margin / Padding" on ho aur dots ka rang dark black ya deep blue ho.',
+          ],
+          [
+            'Print shop wale ko file bhejte waqt WhatsApp par image "Document" bana kar bhejein ya SVG / PDF file bhejein, kyun ke normal WhatsApp photo bhejne se quality compress hokar dhundhli ho sakti hai. Logo rules aur printing format ke liye ',
+            { label: 'QR code mein logo lagane ka tareeqa', to: '/blog/qr-code-mein-logo-kaise-lagaye' },
+            ' bhi parhein.',
+          ],
+        ],
+      },
+      {
+        id: 'mobile-par-code-check-karna',
+        heading: 'Mobile Se Banaye Hue QR Code Ko Check Kaise Karein?',
+        segments: [
+          [
+            'Agar aap ke paas ek hi phone hai aur doosra phone paas nahi hai, tab bhi aap apne banaye hue code ko test kar sakte hain. QR image download karne ke baad ',
+            { label: 'QRBloom Image Scanner', to: '/qr-code-scanner' },
+            ' khol kar gallery se woh image select karein—scanner foran dikha dega ke code ke andar link ya text bilkul sahi encoded hai ya nahi.',
+          ],
+        ],
+      },
+    ],
+    conclusion: {
+      heading: 'Nateeja',
+      segments: [
+        [
+          'Mobile se QR code banana behad asaan hai aur is ke liye kisi paid ya heavy app ki zaroorat nahi parti. QRBloom ke mobile-friendly studio se aap kahin bhi baithe apne WhatsApp, WiFi, UPI ya website ke liye permanent custom QR code seconds mein download aur share kar sakte hain.',
+        ],
+      ],
+    },
+    cta: {
+      heading: 'Apne mobile se abhi free QR code banayein',
+      description: 'Kisi app ya sign-up ke baghair seedha phone browser mein QR design aur download karein.',
+      buttonLabel: 'Mobile QR Studio Kholein',
+      to: '/',
+    },
+    faqs: [
+      {
+        q: 'Kya mobile se QR code banane ke liye koi app download karni parti hai?',
+        a: 'Nahi. Aap Android Chrome ya iPhone Safari mein qrbloom.online khol kar bina kisi app aur bina login ke QR code bana sakte hain.',
+      },
+      {
+        q: 'iPhone par download kiya hua QR code kahan save hota hai?',
+        a: 'iPhone Safari mein download ki gayi PNG, SVG ya PDF file "Files" app ke Downloads folder mein save hoti hai, jahan se aap usay Photos mein save ya share kar sakte hain.',
+      },
+      {
+        q: 'Kya main phone se hi QR code ke beech apna logo laga sakta hoon?',
+        a: 'Haan. Customize panel mein Upload Logo par tap karke apne phone ki gallery se transparent PNG ya SVG logo aasani se laga sakte hain.',
+      },
+      {
+        q: 'Ek hi mobile se apna banaya hua QR code scan test kaise karein?',
+        a: 'Image save karne ke baad QRBloom ke QR Code Image Scanner page par ja kar gallery se woh photo upload karein—aap ko foran decoded link mil jayega.',
+      },
+    ],
+    relatedSlugs: [
+      'free-qr-code-banane-wali-website',
+      'qr-code-kaise-banaye',
+      'whatsapp-qr-code-kaise-banaye',
+      'upi-qr-code-kaise-banaye',
     ],
   },
 ];

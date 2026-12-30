@@ -32,34 +32,34 @@ export const HOME_SEO_GUIDE_HTML = `
             What Is QRBloom and Why Is Our QR Code Generator Open Without Login?
           </h2>
           <p>
-            QRBloom is a fast, privacy-first online QR code generator and customizer built to create permanent static matrix barcodes for free directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, the QRBloom customizer runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
+            QRBloom is a fast, privacy-first online QR code generator and customizer built to create permanent static matrix barcodes for free directly inside your web browser. Whether you need a QR code for small business free of monthly lock-ins, a custom QR code with logo free of watermarks, a scannable restaurant menu, or a digital business card, the QRBloom customizer runs completely client-side with zero sign-up required.
           </p>
           <p>
             Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the <a href="https://en.wikipedia.org/wiki/QR_code" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 underline font-medium">Wikipedia QR code overview</a>. QRBloom stays 100% free with no watermarks or scan limits because lightweight browser execution removes expensive backend hosting overhead.
           </p>
 
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-            3 Simple Steps to Create a Custom QR Code
+            3 Simple Steps to Create a Custom QR Code With Logo Online
           </h2>
           <p>
-            Step 1: Choose URL, Text, or WiFi above—or open More QR types to browse all ${QR_FORMAT_COUNT} QR formats including WhatsApp, UPI, vCard, SMS, phone call, email, location, Google Maps review, Zoom or Google Meet, PayPal, social channels, or cryptocurrency wallets—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+            Step 1: Choose URL, Text, or WiFi above—or open More QR types to browse all ${QR_FORMAT_COUNT} QR formats including WhatsApp, UPI, vCard, SMS, phone call, email, location, Google Maps review, Zoom or Google Meet, PayPal, social channels, or cryptocurrency wallets—and enter your details. Step 2: Open the visual customizer panel to add logo to QR code online, choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
           </p>
 
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-            Supported QR Types, Customization &amp; Formats
+            Small Business Workflows, Templates &amp; Formats
           </h2>
           <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-            Dedicated Generators and Templates
+            Dedicated Generators for Shops, Freelancers, and Packaging
           </h3>
           <p>
-            Beyond standard links and plain text, QRBloom provides dedicated workspaces for sharing guest networks with the <a href="/wifi-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">WiFi network QR studio</a>, starting customer chats via the <a href="/whatsapp-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">WhatsApp chat QR builder</a>, and collecting cashless payments using the <a href="/upi-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">UPI payment QR tool</a>. You can also explore ready-made <a href="/templates" class="text-blue-700 dark:text-blue-400 underline font-medium">custom QR designs</a> for weddings, flyers, and restaurant menus, or read <a href="/blog" class="text-blue-700 dark:text-blue-400 underline font-medium">QR printing and usage tutorials</a>.
+            Beyond standard links and plain text, QRBloom provides dedicated workspaces for sharing guest networks with the <a href="/wifi-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">WiFi network QR studio</a>, starting customer chats via the <a href="/whatsapp-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">WhatsApp chat QR builder</a>, and making a clean QR code for payment shop counters using the <a href="/upi-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">UPI payment QR tool</a>. You can also create a QR code for a freelancer portfolio with <a href="/vcard-qr-code-generator" class="text-blue-700 dark:text-blue-400 underline font-medium">vCard business cards</a>, explore ready-made <a href="/templates" class="text-blue-700 dark:text-blue-400 underline font-medium">custom QR designs</a> for restaurants and product packaging, browse <a href="/guides" class="text-blue-700 dark:text-blue-400 underline font-medium">real-world QR playbooks &amp; print benchmarks</a>, or read <a href="/blog" class="text-blue-700 dark:text-blue-400 underline font-medium">small business QR tutorials in English and Roman Urdu</a>.
           </p>
 
           <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
             PNG, SVG, and PDF Exports Up to 4000px
           </h3>
           <p>
-            Each download option serves a distinct publishing workflow. High-resolution PNG images scale up to 4000px with optional transparent backgrounds for websites, presentations, and packaging mockups. Clean SVG files preserve sharp mathematical paths for graphic editors and large storefront signage. Instant PDF exports center your QR code on an A4 page—and our bulk generator builds ZIP archives or printable A4 multi-code sheets directly from CSV uploads. You can also copy QR graphics straight to your clipboard, share links with one tap, tag campaigns using our UTM link builder, and verify optimal print dimensions before sending files to press.
+            Each download option serves a distinct publishing workflow. High-resolution PNG images scale up to 4000px with optional transparent backgrounds for websites, freelancer portfolios, and digital decks. Clean SVG files preserve sharp mathematical paths when printing a QR code for product packaging, labels, and storefront signage. Instant PDF exports center your QR code on an A4 page—and our bulk generator builds ZIP archives or printable A4 multi-code sheets directly from CSV uploads.
           </p>
         </section>`;
 
@@ -150,18 +150,18 @@ const LEGACY_BLOG_SEO_ENTRIES = [
   },
   {
     slug: 'how-to-add-a-logo-to-a-qr-code',
-    title: 'How to Add a Logo to a QR Code Without Breaking Scans',
-    seoTitle: 'How to Add a Logo to a QR Code Safely – QRBloom',
+    title: 'How to Add a Logo to a QR Code Online (Free & Scannable)',
+    seoTitle: 'Add Logo to QR Code Online – QR Code With Logo Free | QRBloom',
     metaDescription:
-      'Learn the ideal logo size, error correction level (Q or H), and white safety margin needed to place a brand icon inside your QR code cleanly.',
+      'Create a QR code with logo free and learn how to add logo to QR code online safely using Error Correction Q or H, white margin padding, and vector SVG export.',
     category: 'Print & Design',
     readTime: '4 min read',
     readLabel: 'Read Logo QR Guide',
     publishedDate: 'December 2026',
     excerpt:
-      'Placing your brand mark inside a QR code looks polished—if you follow three geometric rules around error correction and center clearance.',
+      'Create a QR code with logo free by following three geometric rules around Error Correction Level Q or H, center sizing, and white safety margins.',
     intro:
-      'Placing your brand mark inside a QR code looks polished when you follow geometric rules around error correction and center clearance. Learn why Level Q or Level H redundancy keeps logo-branded QR codes scanning fast on every phone.',
+      'Adding a brand mark makes your flyers and packaging stand out—and you can add logo to QR code online in seconds on QRBloom. Follow these rules around Level Q or Level H redundancy and white padding so your QR code with logo free scans fast on every phone.',
   },
   {
     slug: 'wifi-qr-code-guide',
@@ -213,13 +213,13 @@ export const CORE_SEO_PAGES = {
     path: '/',
     title: 'QRBloom – Free QR Code Generator & Customizer',
     description:
-      'Create free custom QR codes for links, WiFi, WhatsApp, UPI and more. Customize dots, eyes, colors and logos. Export PNG, SVG or PDF. No login, no watermark.',
-    ogDescription: `Create free custom QR codes in ${QR_FORMAT_COUNT} formats for links, WiFi, WhatsApp, UPI and more. Customize dots, colors and logos, then export PNG, SVG or PDF with no login or watermark.`,
-    twitterDescription: `Create free custom QR codes in ${QR_FORMAT_COUNT} formats for links, WiFi, WhatsApp, UPI and more. Export PNG, SVG or PDF with no login or watermark.`,
+      'Create a QR code with logo free for small business, links, guest WiFi, WhatsApp, UPI shop payments, and packaging. Export PNG, SVG, or PDF with zero login.',
+    ogDescription: `Create free custom QR codes in ${QR_FORMAT_COUNT} formats for small business, links, guest WiFi, WhatsApp, UPI shop pay and packaging. Export PNG, SVG or PDF with no login.`,
+    twitterDescription: `Create free custom QR codes in ${QR_FORMAT_COUNT} formats for links, WiFi, WhatsApp, UPI and packaging. Export PNG, SVG or PDF with no login or watermark.`,
     imageAlt: 'QRBloom – Free QR Code Generator and Customizer',
     ogType: 'website',
     h1: 'QR Code Generator and Customizer – QRBloom',
-    intro: `Create permanent static QR codes across ${QR_FORMAT_COUNT} formats—including links, WiFi, WhatsApp, UPI, vCard, social profiles, and menus—plus ${BARCODE_FORMAT_COUNT} barcode formats directly in your browser. Customize dot shapes, corner eyes, gradients, center logos, and frames, then export PNG, SVG, or PDF free with zero login.`,
+    intro: `Create permanent static QR codes across ${QR_FORMAT_COUNT} formats—including links, guest WiFi, WhatsApp chats, shop UPI payments, vCard portfolios, social profiles, and menus—plus ${BARCODE_FORMAT_COUNT} barcode formats directly in your browser. Add a logo to a QR code online and export PNG, SVG, or PDF free with zero login.`,
   },
   '/qr-code-types': {
     path: '/qr-code-types',
@@ -307,23 +307,23 @@ export const CORE_SEO_PAGES = {
   },
   '/blog': {
     path: '/blog',
-    title: 'QR Code Blog: Guides, Tips & Comparisons | QRBloom',
+    title: 'QR Code Blog: Guides, Small Business & Mobile Tips | QRBloom',
     description:
-      'Read practical QR code tutorials on free QR generation, WhatsApp QR links, center logos, QR vs barcodes, and print-ready vector exports.',
+      'Read practical QR code tutorials on free QR generation, small business shops and packaging, WhatsApp & UPI links, center logos, and Roman Urdu mobile guides.',
     ogType: 'website',
     h1: 'QRBloom Guides & Tutorials',
     intro:
-      'Explore step-by-step guides and comparisons covering free static QR code creation, WhatsApp customer chat links, guest WiFi signage, logo safety margins, and vector SVG vs PNG printing.',
+      'Explore step-by-step guides covering small business shop payments, product packaging, freelancer portfolios, guest WiFi signage, logo safety margins, and vector SVG vs PNG printing.',
   },
   '/blog/roman-urdu': {
     path: '/blog/roman-urdu',
-    title: 'Roman Urdu QR Code Guides & Tutorials | QRBloom',
+    title: 'Roman Urdu QR Code Guides – Mobile, WiFi & UPI | QRBloom',
     description:
-      'Step-by-step Roman Urdu QR code guides covering free QR creation, WiFi sharing, WhatsApp chats, UPI payments, and center logo setup.',
+      'Step-by-step Roman Urdu QR code guides covering QR code kaise banaye, mobile se QR banana, WiFi, WhatsApp chat, UPI shop pay, and center logo setup.',
     ogType: 'website',
     h1: 'Roman Urdu QR Code Guides',
     intro:
-      'Read easy, step-by-step tutorials in Roman Urdu covering free static QR code creation, guest WiFi sharing, WhatsApp chat links, UPI payments, and safe logo placement.',
+      'Read easy, mobile-friendly tutorials in Roman Urdu covering free QR code banane wali website choices, mobile se QR code banana, guest WiFi sharing, WhatsApp chats, UPI payments, and safe logo placement.',
   },
   '/about': {
     path: '/about',

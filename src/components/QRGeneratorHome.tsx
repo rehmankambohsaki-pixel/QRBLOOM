@@ -530,7 +530,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                   WiFi &amp; Guest Access
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Let guests connect to WPA/WPA2/WPA3 networks with one scan without sharing plaintext passwords aloud.
+                  Let guests connect to WPA/WPA2/WPA3 networks with one scan without sharing plaintext passwords aloud at cafes or offices.
                 </p>
                 <Link
                   to="/wifi-qr-code-generator"
@@ -546,7 +546,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                   WhatsApp, Social &amp; vCard
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Route customers directly to WhatsApp chats, Instagram, YouTube, TikTok, or digital contact cards with branded icons.
+                  Route clients directly to WhatsApp chats, Instagram, digital business cards, or a QR code for a freelancer portfolio with custom icons.
                 </p>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
                   <Link
@@ -567,26 +567,26 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
               </div>
               <div className="space-y-1.5">
                 <h3 className="font-semibold text-slate-900 dark:text-slate-100">
-                  Website URLs &amp; Menus
+                  URLs, Logos &amp; Packaging
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Convert table menus, brochures, or website links into clean QR codes with custom call-to-action frames.
+                  Add a logo to a QR code online for menus, small business flyers, or a crisp QR code for product packaging with vector SVG downloads.
                 </p>
                 <Link
                   to="/url-qr-code-generator"
                   onClick={scrollToTopSmooth}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline pt-0.5"
                 >
-                  <span>Website URL QR</span>
+                  <span>Website URL &amp; Logo QR</span>
                   <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
               <div className="space-y-1.5">
                 <h3 className="font-semibold text-slate-900 dark:text-slate-100">
-                  UPI Payments &amp; Barcodes
+                  Shop Payments &amp; Barcodes
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Generate instant UPI payment QR codes or switch to Tools for {BARCODE_FORMAT_COUNT} retail barcode formats (Code128, EAN-13, UPC-A, and Code39).
+                  Create a QR code for payment shop counters via UPI or open Tools for {BARCODE_FORMAT_COUNT} barcode formats (Code128, EAN-13, UPC-A, Code39).
                 </p>
                 <Link
                   to="/upi-qr-code-generator"
@@ -610,7 +610,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 What Is QRBloom and Why Is Our QR Code Generator Open Without Login?
               </h2>
               <p>
-                QRBloom is a fast, privacy-first online QR code generator and customizer built to create permanent static matrix barcodes for free directly inside your web browser. Unlike subscription trackers that lock features behind accounts or expire your links after a trial, the QRBloom customizer runs completely client-side with zero sign-up required. Whether you need a scannable menu, a store counter standee, or a digital business card, every generated code belongs solely to you and never relies on a paid redirect server.
+                QRBloom is a fast, privacy-first online QR code generator and customizer built to create permanent static matrix barcodes for free directly inside your web browser. Whether you need a QR code for small business free of monthly lock-ins, a custom QR code with logo free of watermarks, a scannable restaurant menu, or a digital business card, the QRBloom customizer runs completely client-side with zero sign-up required.
               </p>
               <p>
                 Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the{' '}
@@ -626,17 +626,17 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
               </p>
 
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-                3 Simple Steps to Create a Custom QR Code
+                3 Simple Steps to Create a Custom QR Code With Logo Online
               </h2>
               <p>
-                Step 1: Choose URL, Text, or WiFi above—or open More QR types to browse all {QR_FORMAT_COUNT} QR formats including WhatsApp, UPI, vCard, SMS, phone call, email, location, Google Maps review, Zoom or Google Meet, PayPal, social channels, or cryptocurrency wallets—and enter your details. Step 2: Open the visual customizer panel to choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, textured or gradient backgrounds, built-in vector stickers with clean dot cutouts, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
+                Step 1: Choose URL, Text, or WiFi above—or open More QR types to browse all {QR_FORMAT_COUNT} QR formats including WhatsApp, UPI, vCard, SMS, phone call, email, location, Google Maps review, Zoom or Google Meet, PayPal, social channels, or cryptocurrency wallets—and enter your details. Step 2: Open the visual customizer panel to add logo to QR code online, choose from 16 dot shapes, 13 outer eye frames, 10 inner eye centers, separate eye colors, gradient presets, and 13 custom label frames. Step 3: Verify contrast and run the automatic live scan test before exporting ultra-crisp PNG files up to 4000px, infinitely scalable SVG vectors, or ready-to-print A4 PDF sheets.
               </p>
 
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-                Supported QR Types, Customization &amp; Formats
+                Small Business Workflows, Templates &amp; Formats
               </h2>
               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-                Dedicated Generators and Templates
+                Dedicated Generators for Shops, Freelancers, and Packaging
               </h3>
               <p>
                 Beyond standard links and plain text, QRBloom provides dedicated workspaces for sharing guest networks with the{' '}
@@ -655,7 +655,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 >
                   WhatsApp chat QR builder
                 </Link>
-                , and collecting cashless payments using the{' '}
+                , and making a clean QR code for payment shop counters using the{' '}
                 <Link
                   to="/upi-qr-code-generator"
                   onClick={scrollToTopSmooth}
@@ -663,7 +663,15 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 >
                   UPI payment QR tool
                 </Link>
-                . You can also explore ready-made{' '}
+                . You can also create a QR code for a freelancer portfolio with{' '}
+                <Link
+                  to="/vcard-qr-code-generator"
+                  onClick={scrollToTopSmooth}
+                  className="text-blue-700 dark:text-blue-400 underline font-medium"
+                >
+                  vCard business cards
+                </Link>
+                , explore ready-made{' '}
                 <Link
                   to="/templates"
                   onClick={scrollToTopSmooth}
@@ -671,7 +679,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 >
                   custom QR designs
                 </Link>{' '}
-                for weddings, flyers, and restaurant menus, browse{' '}
+                for restaurants and product packaging, browse{' '}
                 <Link
                   to="/guides"
                   onClick={scrollToTopSmooth}
@@ -685,7 +693,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                   onClick={scrollToTopSmooth}
                   className="text-blue-700 dark:text-blue-400 underline font-medium"
                 >
-                  QR printing and usage tutorials
+                  small business QR tutorials in English and Roman Urdu
                 </Link>
                 .
               </p>
@@ -694,7 +702,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 PNG, SVG, and PDF Exports Up to 4000px
               </h3>
               <p>
-                Each download option serves a distinct publishing workflow. High-resolution PNG images scale up to 4000px with optional transparent backgrounds for websites, presentations, and packaging mockups. Clean SVG files preserve sharp mathematical paths for graphic editors and large storefront signage. Instant PDF exports center your QR code on an A4 page—and our bulk generator builds ZIP archives or printable A4 multi-code sheets directly from CSV uploads. You can also copy QR graphics straight to your clipboard, share links with one tap, tag campaigns using our UTM link builder, and verify optimal print dimensions before sending files to press.
+                Each download option serves a distinct publishing workflow. High-resolution PNG images scale up to 4000px with optional transparent backgrounds for websites, freelancer portfolios, and digital decks. Clean SVG files preserve sharp mathematical paths when printing a QR code for product packaging, labels, and storefront signage. Instant PDF exports center your QR code on an A4 page—and our bulk generator builds ZIP archives or printable A4 multi-code sheets directly from CSV uploads.
               </p>
             </article>
           )}
