@@ -20,12 +20,13 @@ export function AadsAdUnit() {
           title="A-Ads Advertisement"
           loading="lazy"
           data-aa="2467698"
-          src="//acceptable.a-ads.com/2467698/?size=Adaptive"
+          src="https://acceptable.a-ads.com/2467698/?size=Adaptive"
           style={{
             border: 0,
             padding: 0,
             width: '70%',
             height: 'auto',
+            minHeight: '90px',
             overflow: 'hidden',
             display: 'block',
             margin: 'auto',
@@ -70,7 +71,7 @@ export function AadsFooterAdUnit() {
       className="relative isolate z-0 w-full mt-8"
     >
       <div
-        id="frame"
+        id="frame-footer"
         style={{
           width: '100%',
           margin: 'auto',
@@ -82,12 +83,13 @@ export function AadsFooterAdUnit() {
           title="A-Ads Footer Advertisement"
           loading="lazy"
           data-aa="2467700"
-          src="//acceptable.a-ads.com/2467700/?size=Adaptive"
+          src="https://acceptable.a-ads.com/2467700/?size=Adaptive"
           style={{
             border: 0,
             padding: 0,
             width: '70%',
             height: 'auto',
+            minHeight: '90px',
             overflow: 'hidden',
             display: 'block',
             margin: 'auto',

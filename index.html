@@ -43,9 +43,9 @@
       name="robots"
       content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
     />
-    <link rel="icon" type="image/svg+xml" href="/favicon-v2.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-v2-32x32.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-v2.svg?v=blue3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-v2-32x32.png?v=blue3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png?v=blue3" />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans-latin.woff2" crossorigin />
     <script>
       (function(){try{var t=localStorage.getItem('qrbloom_theme');if(t==='dark')document.documentElement.classList.add('dark');var l=localStorage.getItem('qrbloom_lang');if(l==='ur'||l==='ar'){document.documentElement.dir='rtl';document.documentElement.lang=l;}else if(l==='hi'){document.documentElement.lang='hi';}}catch(e){}})();
@@ -56,6 +56,7 @@
     <link rel="dns-prefetch" href="https://nap5k.com" />
     <link rel="dns-prefetch" href="https://n6wxm.com" />
     <link rel="dns-prefetch" href="https://3nbf4.com" />
+    <link rel="dns-prefetch" href="https://uplcm.com" />
     <link rel="dns-prefetch" href="https://acceptable.a-ads.com" />
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -228,7 +229,7 @@
           <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
             <div class="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0">
               <img
-                src="/favicon-v2.svg"
+                src="/favicon-v2.svg?v=blue3"
                 alt="QRBloom logo"
                 width="40"
                 height="40"
@@ -328,7 +329,7 @@
                 Each download option serves a distinct publishing workflow. High-resolution PNG images scale up to 4000px with optional transparent backgrounds for websites, freelancer portfolios, and digital decks. Clean SVG files preserve sharp mathematical paths when printing a QR code for product packaging, labels, and storefront signage. Instant PDF exports center your QR code on an A4 page—and our bulk generator builds ZIP archives or printable A4 multi-code sheets directly from CSV uploads.
               </p>
             </section>
-            <!-- BEGIN AADS AD UNIT 2467698 --><div id="frame" style="width: 100%;margin: auto;position: relative; z-index: 99998;">          <iframe loading="lazy" data-aa='2467698' src='//acceptable.a-ads.com/2467698/?size=Adaptive'                            style='border:0; padding:0; width:70%; height:auto; overflow:hidden;display: block;margin: auto'></iframe>          <div style="width: 70%;margin:auto;position: absolute;left: 0;right: 0">            <a target="_blank" style="display:inline-block;font-size: 13px;color: #263238;padding: 4px 10px;background: #F8F8F9;text-decoration: none; border-radius: 0 0 4px 4px;" id="frame-link" href="https://aads.com/campaigns/new/?source_id=2467698&source_type=ad_unit&partner=2467698">Advertise here</a>          </div>        </div><!-- END AADS AD UNIT 2467698 -->
+            <!-- BEGIN AADS AD UNIT 2467698 --><div id="frame" style="width: 100%;margin: auto;position: relative; z-index: 99998;">          <iframe loading="lazy" data-aa='2467698' src='https://acceptable.a-ads.com/2467698/?size=Adaptive'                            style='border:0; padding:0; width:70%; height:auto; min-height:90px; overflow:hidden;display: block;margin: auto'></iframe>          <div style="width: 70%;margin:auto;position: absolute;left: 0;right: 0">            <a target="_blank" rel="noopener noreferrer" style="display:inline-block;font-size: 13px;color: #263238;padding: 4px 10px;background: #F8F8F9;text-decoration: none; border-radius: 0 0 4px 4px;" id="frame-link" href="https://aads.com/campaigns/new/?source_id=2467698&source_type=ad_unit&partner=2467698">Advertise here</a>          </div>        </div><!-- END AADS AD UNIT 2467698 -->
             <footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
               <div class="flex flex-wrap items-center gap-3">
                 <span>Share QRBloom:</span>
@@ -348,7 +349,7 @@
                 <a href="/contact">Contact Support</a>
                 <a href="mailto:info@qrbloom.online">info@qrbloom.online</a>
               </div>
-              <!-- BEGIN AADS AD UNIT 2467700 --><div id="frame" style="width: 100%;margin: auto;position: relative; z-index: 99998;">          <iframe loading="lazy" data-aa='2467700' src='//acceptable.a-ads.com/2467700/?size=Adaptive'                            style='border:0; padding:0; width:70%; height:auto; overflow:hidden;display: block;margin: auto'></iframe>        </div><!-- END AADS AD UNIT 2467700 -->
+              <!-- BEGIN AADS AD UNIT 2467700 --><div id="frame-footer" style="width: 100%;margin: auto;position: relative; z-index: 99998;">          <iframe loading="lazy" data-aa='2467700' src='https://acceptable.a-ads.com/2467700/?size=Adaptive'                            style='border:0; padding:0; width:70%; height:auto; min-height:90px; overflow:hidden;display: block;margin: auto'></iframe>        </div><!-- END AADS AD UNIT 2467700 -->
             </footer>
           </div>
         </main>
@@ -368,6 +369,17 @@
     <script>
       (function () {
         var loaded = false;
+        function appendTag(cfg, root) {
+          try {
+            var s = document.createElement('script');
+            s.async = true;
+            if (cfg.cfasync) s.setAttribute('data-cfasync', cfg.cfasync);
+            if (cfg.zone) s.dataset.zone = cfg.zone;
+            s.src = cfg.src;
+            s.onerror = function () {};
+            root.appendChild(s);
+          } catch (e) {}
+        }
         function loadMonetag() {
           if (loaded) return;
           loaded = true;
@@ -381,26 +393,16 @@
           ];
           scripts.forEach(function (cfg, i) {
             window.setTimeout(function () {
-              var s = document.createElement('script');
-              s.async = true;
-              s.src = cfg.src;
-              if (cfg.cfasync) s.setAttribute('data-cfasync', cfg.cfasync);
-              if (cfg.zone) s.dataset.zone = cfg.zone;
-              root.appendChild(s);
-            }, i * 180);
+              appendTag(cfg, root);
+            }, i * 60);
           });
         }
-        function schedule() {
-          if ('requestIdleCallback' in window) {
-            window.requestIdleCallback(loadMonetag, { timeout: 1800 });
-          } else {
-            window.setTimeout(loadMonetag, 800);
-          }
-        }
         if (document.readyState === 'complete') {
-          schedule();
+          window.setTimeout(loadMonetag, 50);
         } else {
-          window.addEventListener('load', schedule, { once: true });
+          window.addEventListener('load', function () {
+            window.setTimeout(loadMonetag, 50);
+          }, { once: true });
         }
       })();
     </script>

@@ -308,16 +308,16 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
       role="dialog"
       aria-label="QRBloom AI Assistant"
       aria-modal="false"
-      className="fixed z-50 left-3 right-3 sm:left-auto sm:right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-[5rem] w-auto sm:w-[356px] h-[min(430px,calc(100dvh-6.25rem))] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl shadow-purple-950/20 overflow-hidden"
+      className="fixed z-50 left-3 right-3 sm:left-auto sm:right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-[5rem] w-auto sm:w-[356px] h-[min(430px,calc(100dvh-6.25rem))] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl shadow-blue-950/20 overflow-hidden"
     >
-      <div className="shrink-0 px-3.5 py-2.5 bg-gradient-to-r from-[#581C87] via-purple-700 to-fuchsia-600 text-white flex items-center justify-between gap-2">
+      <div className="shrink-0 px-3.5 py-2.5 bg-gradient-to-r from-[#1E3A8A] via-[#2563EB] to-[#3B82F6] text-white flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center shrink-0">
             <QrBloomAiIcon className="w-[18px] h-[18px] text-white" />
           </span>
           <div className="min-w-0 leading-tight">
             <p className="text-sm font-semibold truncate">AI Assistant</p>
-            <p className="text-[11px] text-purple-100/90 truncate">
+            <p className="text-[11px] text-blue-100/90 truncate">
               QRBloom help &amp; answers
             </p>
           </div>
@@ -361,7 +361,7 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
                   type="button"
                   disabled={loading || streamingReplyId !== null}
                   onClick={() => void sendMessage(prompt)}
-                  className="text-left text-xs px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800/70 text-purple-800 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-950/60 disabled:opacity-50 transition-colors cursor-pointer"
+                  className="text-left text-xs px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800/70 text-blue-800 dark:text-blue-200 hover:bg-blue-50 dark:hover:bg-blue-950/60 disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -377,7 +377,7 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
               <div
                 className={
                   msg.role === 'user'
-                    ? 'max-w-[85%] rounded-2xl rounded-br-sm px-3 py-2 bg-[#581C87] text-white text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words'
+                    ? 'max-w-[85%] rounded-2xl rounded-br-sm px-3 py-2 bg-[#1D4ED8] text-white text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words'
                     : 'max-w-[88%] rounded-2xl rounded-bl-sm px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words'
                 }
               >
@@ -429,13 +429,13 @@ export function AiAssistantDrawer({ onClose }: AiAssistantDrawerProps) {
           maxLength={1000}
           disabled={loading || streamingReplyId !== null}
           aria-label="Ask AI Assistant"
-          className="flex-1 min-w-0 h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 disabled:opacity-60"
+          className="flex-1 min-w-0 h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 disabled:opacity-60"
         />
         <button
           type="submit"
           disabled={loading || streamingReplyId !== null || !input.trim()}
           aria-label="Send message"
-          className="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-[#581C87] to-fuchsia-600 text-white flex items-center justify-center shadow-sm hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed transition-opacity cursor-pointer"
+          className="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] text-white flex items-center justify-center shadow-sm hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed transition-opacity cursor-pointer"
         >
           <Send className="w-4 h-4" aria-hidden="true" />
         </button>

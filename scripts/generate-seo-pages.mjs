@@ -786,7 +786,7 @@ function renderFallbackHtml(page, canonicalUrl) {
           <div class="qrb-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
             <div class="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0">
               <img
-                src="/favicon-v2.svg"
+                src="/favicon-v2.svg?v=blue3"
                 alt="QRBloom logo"
                 width="40"
                 height="40"
@@ -804,7 +804,7 @@ function renderFallbackHtml(page, canonicalUrl) {
           </div>
         </header>`;
 
-  const footerHtml = `<!-- BEGIN AADS AD UNIT 2467698 --><div id="frame" style="width: 100%;margin: auto;position: relative; z-index: 99998;">          <iframe loading="lazy" data-aa='2467698' src='//acceptable.a-ads.com/2467698/?size=Adaptive'                            style='border:0; padding:0; width:70%; height:auto; overflow:hidden;display: block;margin: auto'></iframe>          <div style="width: 70%;margin:auto;position: absolute;left: 0;right: 0">            <a target="_blank" style="display:inline-block;font-size: 13px;color: #263238;padding: 4px 10px;background: #F8F8F9;text-decoration: none; border-radius: 0 0 4px 4px;" id="frame-link" href="https://aads.com/campaigns/new/?source_id=2467698&source_type=ad_unit&partner=2467698">Advertise here</a>          </div>        </div><!-- END AADS AD UNIT 2467698 -->
+  const footerHtml = `<!-- BEGIN AADS AD UNIT 2467698 --><div id="frame" style="width: 100%;margin: auto;position: relative; z-index: 99998;">          <iframe loading="lazy" data-aa='2467698' src='https://acceptable.a-ads.com/2467698/?size=Adaptive'                            style='border:0; padding:0; width:70%; height:auto; min-height:90px; overflow:hidden;display: block;margin: auto'></iframe>          <div style="width: 70%;margin:auto;position: absolute;left: 0;right: 0">            <a target="_blank" rel="noopener noreferrer" style="display:inline-block;font-size: 13px;color: #263238;padding: 4px 10px;background: #F8F8F9;text-decoration: none; border-radius: 0 0 4px 4px;" id="frame-link" href="https://aads.com/campaigns/new/?source_id=2467698&source_type=ad_unit&partner=2467698">Advertise here</a>          </div>        </div><!-- END AADS AD UNIT 2467698 -->
         <footer class="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
           <div class="flex flex-wrap items-center gap-3">
             <span>Share QRBloom:</span>
@@ -824,7 +824,7 @@ function renderFallbackHtml(page, canonicalUrl) {
             <a href="/contact">Contact Support</a>
             <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}">${escapeHtml(SUPPORT_EMAIL)}</a>
           </div>
-          <!-- BEGIN AADS AD UNIT 2467700 --><div id="frame" style="width: 100%;margin: auto;position: relative; z-index: 99998;">          <iframe loading="lazy" data-aa='2467700' src='//acceptable.a-ads.com/2467700/?size=Adaptive'                            style='border:0; padding:0; width:70%; height:auto; overflow:hidden;display: block;margin: auto'></iframe>        </div><!-- END AADS AD UNIT 2467700 -->
+          <!-- BEGIN AADS AD UNIT 2467700 --><div id="frame-footer" style="width: 100%;margin: auto;position: relative; z-index: 99998;">          <iframe loading="lazy" data-aa='2467700' src='https://acceptable.a-ads.com/2467700/?size=Adaptive'                            style='border:0; padding:0; width:70%; height:auto; min-height:90px; overflow:hidden;display: block;margin: auto'></iframe>        </div><!-- END AADS AD UNIT 2467700 -->
         </footer>`;
 
   if (isHome) {

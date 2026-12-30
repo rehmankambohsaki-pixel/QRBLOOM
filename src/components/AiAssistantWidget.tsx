@@ -21,7 +21,7 @@ function QrBloomAiIcon({ className = 'w-6 h-6' }: { className?: string }) {
       <rect x="13.5" y="13.5" width="2.1" height="2.1" rx="0.55" fill="currentColor" opacity="0.92" />
       <path
         d="M18.2 13.7C18.48 16.05 19.95 17.52 22.3 17.8C19.95 18.08 18.48 19.55 18.2 21.9C17.92 19.55 16.45 18.08 14.1 17.8C16.45 17.52 17.92 16.05 18.2 13.7Z"
-        fill="#FDE047"
+        fill="#BFDBFE"
       />
     </svg>
   );
@@ -66,7 +66,7 @@ export function AiAssistantWidget() {
           aria-label={open ? 'Close AI Assistant' : 'AI Assistant'}
           aria-expanded={open}
           title="AI Assistant"
-          className="w-12 h-12 rounded-full bg-gradient-to-br from-[#581C87] via-purple-600 to-fuchsia-600 text-white shadow-lg shadow-purple-900/30 ring-1 ring-white/25 hover:shadow-xl hover:shadow-purple-900/35 hover:scale-105 active:scale-95 transition-all duration-150 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 cursor-pointer"
+          className="w-12 h-12 rounded-full bg-gradient-to-br from-[#1E3A8A] via-[#2563EB] to-[#3B82F6] text-white shadow-lg shadow-blue-900/35 ring-1 ring-white/25 hover:shadow-xl hover:shadow-blue-900/40 hover:scale-105 active:scale-95 transition-all duration-150 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 cursor-pointer"
         >
           {open ? (
             <X className="w-5 h-5" aria-hidden="true" />

@@ -522,7 +522,7 @@ export function Navbar({
             className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded-xl"
           >
             <img
-              src="/favicon-v2.svg"
+              src="/favicon-v2.svg?v=blue3"
               alt="QRBloom logo"
               width={40}
               height={40}

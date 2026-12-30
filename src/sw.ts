@@ -4,8 +4,8 @@ declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null } | string>;
 };
 
-const ASSET_CACHE = 'qrbloom-assets-v2';
-const HTML_CACHE = 'qrbloom-html-v2';
+const ASSET_CACHE = 'qrbloom-assets-v3';
+const HTML_CACHE = 'qrbloom-html-v3';
 const OFFLINE_URL = '/offline.html';
 
 const EXCLUDED_EXACT_PATHS = new Set([
