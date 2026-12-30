@@ -1,9 +1,12 @@
+import { MonetagDirectLink } from './MonetagDirectLink';
+
 export function AadsAdUnit() {
   return (
     <aside
       aria-label="Advertisement"
-      className="relative isolate z-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8"
+      className="relative isolate z-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 space-y-6"
     >
+      <MonetagDirectLink variant="card" />
       <div
         id="frame"
         style={{
