@@ -23,12 +23,14 @@ import {
   downloadQRAsPdf,
   downloadQRAsPng,
   downloadQRAsSvg,
+  downloadQRAsTransparentPanelPng,
   getEffectiveLogoUrl,
   normalizeQRStyle,
   renderQRToCanvas,
   runAutoScanTest,
   svgToDataUrl,
 } from '../utils/qrRenderer';
+import { hasDecoratedCardOuter } from '../utils/qrSvgCore';
 import { renderQRAsync } from '../utils/qrWorkerClient';
 import { TranslationDict } from '../utils/i18n';
 import { BouncingDotsLoader } from './SkeletonLoaders';
@@ -168,8 +170,9 @@ export const QRPreviewCard = memo(function QRPreviewCard({
 
     let minRatio = 10;
     if (!isTransparent) {
-      const bgColors =
-        deferredStyle.bgMode === 'gradient'
+      const bgColors = hasDecoratedCardOuter(deferredStyle)
+        ? [deferredStyle.qrPanelColor || '#FFFFFF']
+        : deferredStyle.bgMode === 'gradient'
           ? [deferredStyle.bgColor, deferredStyle.bgGradientColor2]
           : [deferredStyle.bgColor];
       const fgColors =
@@ -373,6 +376,18 @@ export const QRPreviewCard = memo(function QRPreviewCard({
     onSaveHistorySnapshot(livePayload, normalizedStyle);
     onQrExported?.(activeType);
     showToast('PDF downloaded');
+  }, [previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+
+  const handleDownloadTransparentPng = useCallback(async () => {
+    if (previewState.error) return;
+    await downloadQRAsTransparentPanelPng(
+      livePayload,
+      normalizedStyle,
+      `qrbloom-${activeType}-transparent.png`
+    );
+    onSaveHistorySnapshot(livePayload, normalizedStyle);
+    onQrExported?.(activeType);
+    showToast('Transparent PNG downloaded');
   }, [previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
 
   const handleCopySvg = useCallback(async () => {
@@ -594,6 +609,16 @@ export const QRPreviewCard = memo(function QRPreviewCard({
             <span>PDF</span>
           </button>
         </div>
+
+        <button
+          type="button"
+          disabled={Boolean(renderError)}
+          onClick={handleDownloadTransparentPng}
+          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 transition-colors duration-75 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        >
+          <Download className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+          <span>Transparent PNG (QR Panel Only)</span>
+        </button>
 
         {/* Scannability Safety & Live jsQR Decode Test */}
         {!renderError && (

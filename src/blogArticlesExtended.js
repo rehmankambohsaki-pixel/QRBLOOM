@@ -1088,7 +1088,7 @@ export const EXTENDED_BLOG_ARTICLES = [
     },
     cta: {
       heading: 'Build your small business QR codes free today',
-      description: '25 QR formats, custom center logos, 1D retail barcodes, and bulk CSV exports with zero login.',
+      description: '36 QR formats, custom center logos, 1D retail barcodes, and bulk CSV exports with zero login.',
       buttonLabel: 'Open the Free QR Generator',
       to: '/',
     },

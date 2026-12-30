@@ -14,10 +14,12 @@ import {
   X,
   Layers,
   AlertTriangle,
+  Upload,
 } from 'lucide-react';
 import {
   BgMode,
   BgPattern,
+  BgPresetId,
   DotShape,
   ErrorCorrectionLevel,
   EyeCenterShape,
@@ -30,7 +32,13 @@ import {
   SavedStylePreset,
   StickerIconId,
 } from '../types/qr';
-import { DEFAULT_QR_STYLE, normalizeQRStyle, optimizeLogoDataUrl } from '../utils/qrRenderer';
+import {
+  DEFAULT_QR_STYLE,
+  normalizeQRStyle,
+  optimizeBgImageDataUrl,
+  optimizeLogoDataUrl,
+} from '../utils/qrRenderer';
+import { QR_CARD_BG_PRESETS } from '../data/qrCardBackgrounds';
 import {
   addSavedStylePreset,
   deleteSavedStylePreset,
@@ -888,6 +896,13 @@ const ColorsSection = memo(function ColorsSection({
   );
 });
 
+const PANEL_COLOR_SWATCHES = [
+  { label: 'White', value: '#FFFFFF' },
+  { label: 'Cream', value: '#FFFBEB' },
+  { label: 'Soft Mint', value: '#F0FDF4' },
+  { label: 'Ice Blue', value: '#EFF6FF' },
+];
+
 const BackgroundSection = memo(function BackgroundSection({
   bgMode,
   bgColor,
@@ -896,6 +911,11 @@ const BackgroundSection = memo(function BackgroundSection({
   bgPattern,
   bgCardRounded,
   bgCardPadding,
+  bgPresetId,
+  bgImageDataUrl,
+  bgImageBlur,
+  bgImageBrightness,
+  qrPanelColor,
   onUpdate,
 }: {
   bgMode: BgMode;
@@ -905,31 +925,112 @@ const BackgroundSection = memo(function BackgroundSection({
   bgPattern: BgPattern;
   bgCardRounded: boolean;
   bgCardPadding: number;
+  bgPresetId: BgPresetId;
+  bgImageDataUrl: string | null;
+  bgImageBlur: number;
+  bgImageBrightness: number;
+  qrPanelColor: string;
   onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
 }) {
+  const rawBgImageRef = useRef<string | null>(bgImageDataUrl);
+  const bgFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [processingImg, setProcessingImg] = useState(false);
+
+  useEffect(() => {
+    if (!bgImageDataUrl) {
+      rawBgImageRef.current = null;
+    } else if (!rawBgImageRef.current) {
+      rawBgImageRef.current = bgImageDataUrl;
+    }
+  }, [bgImageDataUrl]);
+
+  const handleUploadBgImage = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setProcessingImg(true);
+      try {
+        const rawDataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') resolve(reader.result);
+            else reject(new Error('Could not read image'));
+          };
+          reader.onerror = () => reject(new Error('Could not read image'));
+          reader.readAsDataURL(file);
+        });
+        rawBgImageRef.current = rawDataUrl;
+        const processed = await optimizeBgImageDataUrl(
+          rawDataUrl,
+          bgImageBlur,
+          bgImageBrightness
+        );
+        onUpdate({
+          bgMode: 'image',
+          bgImageDataUrl: processed,
+          transparentBg: false,
+        });
+      } finally {
+        setProcessingImg(false);
+        if (bgFileInputRef.current) bgFileInputRef.current.value = '';
+      }
+    },
+    [bgImageBlur, bgImageBrightness, onUpdate]
+  );
+
+  const handleAdjustBgImage = useCallback(
+    async (nextBlur: number, nextBrightness: number) => {
+      onUpdate(
+        { bgImageBlur: nextBlur, bgImageBrightness: nextBrightness },
+        true
+      );
+      if (!rawBgImageRef.current) return;
+      const processed = await optimizeBgImageDataUrl(
+        rawBgImageRef.current,
+        nextBlur,
+        nextBrightness
+      );
+      onUpdate({ bgImageDataUrl: processed }, true);
+    },
+    [onUpdate]
+  );
+
+  const isDecoratedCard = bgMode === 'preset' || bgMode === 'image';
+
   return (
     <div className="px-5 sm:px-6 pb-5 space-y-4">
       <div>
         <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
           Background Mode
         </span>
-        <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+        <div className="flex flex-wrap gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg w-fit">
           {(
             [
               { id: 'solid', label: 'Solid' },
               { id: 'gradient', label: 'Gradient' },
+              { id: 'preset', label: '10 Presets' },
+              { id: 'image', label: 'Custom Image' },
               { id: 'transparent', label: 'Transparent' },
             ] as { id: BgMode; label: string }[]
           ).map((mode) => (
             <button
               key={mode.id}
               type="button"
-              onClick={() =>
-                onUpdate({
-                  bgMode: mode.id,
-                  transparentBg: mode.id === 'transparent',
-                })
-              }
+              onClick={() => {
+                if (mode.id === 'preset' && (!bgPresetId || bgPresetId === 'none')) {
+                  onUpdate({
+                    bgMode: 'preset',
+                    bgPresetId: QR_CARD_BG_PRESETS[0].id,
+                    qrPanelColor: QR_CARD_BG_PRESETS[0].recommendedPanel,
+                    transparentBg: false,
+                  });
+                } else {
+                  onUpdate({
+                    bgMode: mode.id,
+                    transparentBg: mode.id === 'transparent',
+                  });
+                }
+              }}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors duration-75 cursor-pointer ${
                 bgMode === mode.id
                   ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs'
@@ -942,7 +1043,173 @@ const BackgroundSection = memo(function BackgroundSection({
         </div>
       </div>
 
-      {bgMode !== 'transparent' && (
+      {bgMode === 'preset' && (
+        <div className="space-y-2.5">
+          <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            Ready-Made Decorated Card Backgrounds
+          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {QR_CARD_BG_PRESETS.map((preset) => {
+              const active = bgPresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdate({
+                      bgMode: 'preset',
+                      bgPresetId: preset.id,
+                      qrPanelColor: preset.recommendedPanel,
+                      transparentBg: false,
+                    })
+                  }
+                  title={preset.description}
+                  className={`group flex flex-col overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
+                    active
+                      ? 'border-blue-600 ring-2 ring-blue-600/25 bg-blue-50/40 dark:bg-blue-950/30'
+                      : 'border-slate-200 dark:border-slate-700 hover:border-blue-400 bg-white dark:bg-slate-900'
+                  }`}
+                >
+                  <div
+                    className="h-11 w-full flex items-center justify-center p-1.5"
+                    style={{ background: preset.swatchCss }}
+                  >
+                    <span className="w-5 h-5 rounded-md bg-white shadow-xs border border-slate-200/70" />
+                  </div>
+                  <span className="px-2 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate">
+                    {preset.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {bgMode === 'image' && (
+        <div className="space-y-3.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                Upload Background Image
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Processed locally in your browser — never uploaded to a server.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                ref={bgFileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadBgImage}
+                className="hidden"
+                aria-label="Upload custom background image"
+              />
+              <button
+                type="button"
+                onClick={() => bgFileInputRef.current?.click()}
+                disabled={processingImg}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>{processingImg ? 'Processing...' : bgImageDataUrl ? 'Replace Image' : 'Choose Image'}</span>
+              </button>
+              {bgImageDataUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    rawBgImageRef.current = null;
+                    onUpdate({ bgImageDataUrl: null, bgMode: 'solid' });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 rounded-lg border border-red-200 dark:border-red-900 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Clear</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label htmlFor="bg-img-blur">Background Blur</label>
+                <span className="font-mono tabular-nums">{bgImageBlur}px</span>
+              </div>
+              <input
+                id="bg-img-blur"
+                type="range"
+                min={0}
+                max={20}
+                step={1}
+                value={bgImageBlur}
+                onChange={(e) => void handleAdjustBgImage(Number(e.target.value), bgImageBrightness)}
+                className="w-full accent-blue-600 cursor-pointer"
+              />
+            </div>
+            <div>
+              <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label htmlFor="bg-img-brightness">Background Brightness</label>
+                <span className="font-mono tabular-nums">{bgImageBrightness}%</span>
+              </div>
+              <input
+                id="bg-img-brightness"
+                type="range"
+                min={40}
+                max={160}
+                step={5}
+                value={bgImageBrightness}
+                onChange={(e) => void handleAdjustBgImage(bgImageBlur, Number(e.target.value))}
+                className="w-full accent-blue-600 cursor-pointer"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isDecoratedCard && (
+        <div className="space-y-2 pt-1">
+          <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+            QR Panel Color (Light surface keeps code scannable)
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {PANEL_COLOR_SWATCHES.map((swatch) => {
+              const active = qrPanelColor.toUpperCase() === swatch.value;
+              return (
+                <button
+                  key={swatch.value}
+                  type="button"
+                  onClick={() => onUpdate({ qrPanelColor: swatch.value })}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
+                    active
+                      ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                  }`}
+                >
+                  <span
+                    className="w-3.5 h-3.5 rounded-sm border border-slate-300"
+                    style={{ backgroundColor: swatch.value }}
+                  />
+                  <span>{swatch.label}</span>
+                </button>
+              );
+            })}
+            <label className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 cursor-pointer">
+              <input
+                type="color"
+                value={qrPanelColor}
+                onChange={(e) => onUpdate({ qrPanelColor: e.target.value }, true)}
+                aria-label="Custom QR panel color"
+                className="w-5 h-5 rounded border-0 p-0 bg-transparent cursor-pointer"
+              />
+              <span className="font-mono uppercase">{qrPanelColor}</span>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {(bgMode === 'solid' || bgMode === 'gradient') && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -1033,35 +1300,37 @@ const BackgroundSection = memo(function BackgroundSection({
               })}
             </div>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-1">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={bgCardRounded}
-                onChange={(e) => onUpdate({ bgCardRounded: e.target.checked })}
-                className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-              />
-              <span>Rounded card background</span>
-            </label>
-            <div>
-              <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                <label htmlFor="bg-card-pad">Card Quiet Padding</label>
-                <span className="font-mono tabular-nums">{bgCardPadding}px</span>
-              </div>
-              <input
-                id="bg-card-pad"
-                type="range"
-                min={0}
-                max={24}
-                step={2}
-                value={bgCardPadding}
-                onChange={(e) => onUpdate({ bgCardPadding: Number(e.target.value) }, true)}
-                className="w-full accent-blue-600 cursor-pointer"
-              />
-            </div>
-          </div>
         </>
+      )}
+
+      {bgMode !== 'transparent' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-1">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={bgCardRounded}
+              onChange={(e) => onUpdate({ bgCardRounded: e.target.checked })}
+              className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+            />
+            <span>Rounded card background</span>
+          </label>
+          <div>
+            <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label htmlFor="bg-card-pad">Card Quiet Padding</label>
+              <span className="font-mono tabular-nums">{bgCardPadding}px</span>
+            </div>
+            <input
+              id="bg-card-pad"
+              type="range"
+              min={0}
+              max={24}
+              step={2}
+              value={bgCardPadding}
+              onChange={(e) => onUpdate({ bgCardPadding: Number(e.target.value) }, true)}
+              className="w-full accent-blue-600 cursor-pointer"
+            />
+          </div>
+        </div>
       )}
     </div>
   );
@@ -1946,6 +2215,11 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
               bgPattern={style.bgPattern}
               bgCardRounded={style.bgCardRounded}
               bgCardPadding={style.bgCardPadding}
+              bgPresetId={style.bgPresetId}
+              bgImageDataUrl={style.bgImageDataUrl}
+              bgImageBlur={style.bgImageBlur}
+              bgImageBrightness={style.bgImageBrightness}
+              qrPanelColor={style.qrPanelColor}
               onUpdate={update}
             />
           )}

@@ -230,3 +230,85 @@ export async function downloadQRAsPdf(
   });
   doc.save(filename);
 }
+
+/**
+ * Downscales and applies blur + brightness to a user-uploaded card background image
+ * directly on canvas so SVG, PNG, and PDF exports look identical across all browsers.
+ */
+export async function optimizeBgImageDataUrl(
+  source: File | string,
+  blurPx = 0,
+  brightnessPct = 100
+): Promise<string> {
+  const rawDataUrl =
+    typeof source === 'string'
+      ? source
+      : await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              resolve(reader.result);
+            } else {
+              reject(new Error('Unable to read background image'));
+            }
+          };
+          reader.onerror = () => reject(new Error('Unable to read background image'));
+          reader.readAsDataURL(source);
+        });
+
+  try {
+    const img = await loadImage(rawDataUrl);
+    const maxDim = 900;
+    const natW = img.naturalWidth || img.width || 600;
+    const natH = img.naturalHeight || img.height || 600;
+    const scale = Math.min(1, maxDim / Math.max(natW, natH));
+    const targetW = Math.max(1, Math.round(natW * scale));
+    const targetH = Math.max(1, Math.round(natH * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return rawDataUrl;
+
+    const clampedBlur = Math.max(0, Math.min(20, blurPx));
+    const clampedBright = Math.max(40, Math.min(160, brightnessPct));
+    if (clampedBlur > 0 || clampedBright !== 100) {
+      ctx.filter = `blur(${clampedBlur}px) brightness(${clampedBright}%)`;
+    }
+    // Slight bleed when blurred so edges never fade to transparent
+    const bleed = clampedBlur > 0 ? clampedBlur * 2 : 0;
+    ctx.drawImage(img, -bleed, -bleed, targetW + bleed * 2, targetH + bleed * 2);
+    ctx.filter = 'none';
+
+    const out = canvas.toDataURL('image/jpeg', 0.86);
+    canvas.width = 0;
+    canvas.height = 0;
+    return out;
+  } catch {
+    return rawDataUrl;
+  }
+}
+
+/**
+ * Exports only the QR panel without the decorative outer card background,
+ * keeping a clean transparent PNG canvas.
+ */
+export async function downloadQRAsTransparentPanelPng(
+  payload: string,
+  style: QRStyleConfig,
+  filename = 'qrbloom-transparent.png'
+) {
+  const normalized = normalizeQRStyle(style);
+  const panelOnlyStyle: QRStyleConfig = {
+    ...normalized,
+    bgMode: 'transparent',
+    transparentBg: true,
+    bgPresetId: 'none',
+    bgImageDataUrl: null,
+    bgPattern: 'none',
+    frameStyle: 'none',
+  };
+  await downloadQRAsPng(payload, panelOnlyStyle, filename);
+}
+

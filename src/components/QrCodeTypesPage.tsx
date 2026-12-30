@@ -2,24 +2,32 @@ import { Link } from 'react-router-dom';
 import {
   AlignLeft,
   ArrowRight,
+  Bookmark,
   Calendar,
+  ClipboardList,
   Coins,
   Contact,
   CreditCard,
   Facebook,
   FileUp,
+  Gamepad2,
   Ghost,
+  Github,
+  IdCard,
   IndianRupee,
   Instagram,
   Link as LinkIcon,
+  Link2,
   Linkedin,
   Mail,
   MapPin,
   MessageCircle,
   MessageSquare,
   Music2,
+  Navigation,
   Phone,
   QrCode,
+  Radio,
   Send,
   Share2,
   Smartphone,
@@ -64,7 +72,7 @@ const DEDICATED_TYPE_CARDS: TypeCardItem[] = [
   {
     id: 'wifi',
     name: 'Guest WiFi QR',
-    description: 'Let guests join WPA, WPA2, or WPA3 wireless networks in one scan without typing long passwords.',
+    description: 'Let guests join WPA, WPA2, WPA3, WEP, or Open wireless networks in one scan without typing passwords.',
     to: '/wifi-qr-code-generator',
     actionLabel: 'Open WiFi QR Guide & Tool',
     icon: Wifi,
@@ -96,6 +104,24 @@ const DEDICATED_TYPE_CARDS: TypeCardItem[] = [
     actionLabel: 'Open vCard QR Guide & Tool',
     icon: Contact,
     accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+  },
+  {
+    id: 'mecard',
+    name: 'MeCard Contact QR',
+    description: 'Compact contact format that generates simpler, easier-to-scan QR dots for small cards and badges.',
+    to: '/mecard-free-contact-qr-code-generator',
+    actionLabel: 'Open MeCard QR Guide & Tool',
+    icon: IdCard,
+    accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+  },
+  {
+    id: 'googleform',
+    name: 'Google Form QR',
+    description: 'Turn any Google Form or forms.gle link into a printable survey, RSVP, registration, or feedback QR.',
+    to: '/google-form-qr-code-generator',
+    actionLabel: 'Open Google Form QR Tool',
+    icon: ClipboardList,
+    accentClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
   },
   {
     id: 'email',
@@ -135,10 +161,10 @@ const DEDICATED_TYPE_CARDS: TypeCardItem[] = [
   },
   {
     id: 'googlemaps',
-    name: 'Google Review QR',
-    description: 'Route customers straight to your Google Business star-rating prompt via link or Place ID.',
+    name: 'Google Review & Place QR',
+    description: 'Route customers straight to your Google Business star-rating prompt or Google Maps place link.',
     to: '/google-review-qr-code-generator',
-    actionLabel: 'Open Google Review QR Guide & Tool',
+    actionLabel: 'Open Google Review QR Tool',
     icon: Star,
     accentClass: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
   },
@@ -192,7 +218,7 @@ const DEDICATED_TYPE_CARDS: TypeCardItem[] = [
     name: 'Zoom, Meet & Teams Video QR',
     description: 'Let attendees scan room posters or calendar handouts to launch virtual meetings quickly.',
     to: '/zoom-meeting-qr-code-generator',
-    actionLabel: 'Open Zoom & Meet QR Guide & Tool',
+    actionLabel: 'Open Zoom & Meet QR Tool',
     icon: Video,
     accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
   },
@@ -225,16 +251,43 @@ const DEDICATED_TYPE_CARDS: TypeCardItem[] = [
   },
   {
     id: 'socialmedia',
-    name: 'Social Media Channels Studio',
-    description: 'Switch between Instagram, YouTube, Facebook, TikTok, X, LinkedIn, and Snapchat in one workspace.',
+    name: 'Social Media & Link Studio',
+    description: 'Switch between 13 channels including Instagram, TikTok, Facebook, Pinterest, Spotify, Discord, Twitch, GitHub, and Link in Bio.',
     to: '/social-media-qr-code-generator',
-    actionLabel: 'Open Social Media QR Guide & Tool',
+    actionLabel: 'Open Social Media QR Studio',
     icon: Share2,
     accentClass: 'bg-pink-50 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400',
   },
 ];
 
-const SOCIAL_CHANNEL_SHORTCUTS: TypeCardItem[] = [
+const QUICK_FORMAT_SHORTCUTS: TypeCardItem[] = [
+  {
+    id: 'googlemapsplace' as QRType,
+    name: 'Google Maps Place Link QR',
+    description: 'Share any Google Maps place URL so visitors open store hours, photos, and directions.',
+    to: '/google-review-qr-code-generator?mode=place',
+    actionLabel: 'Open Place Link QR Tool',
+    icon: Navigation,
+    accentClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+  },
+  {
+    id: 'teams' as QRType,
+    name: 'Microsoft Teams Meeting QR',
+    description: 'Link conference room signs and agendas directly to a Microsoft Teams invite.',
+    to: '/zoom-meeting-qr-code-generator?platform=teams',
+    actionLabel: 'Open Teams QR Tool',
+    icon: Video,
+    accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+  },
+  {
+    id: 'gmeet' as QRType,
+    name: 'Google Meet Link QR',
+    description: 'Generate a scannable Google Meet join code for classrooms, slides, and webinars.',
+    to: '/zoom-meeting-qr-code-generator?platform=meet',
+    actionLabel: 'Open Google Meet QR Tool',
+    icon: Video,
+    accentClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+  },
   {
     id: 'facebook' as QRType,
     name: 'Facebook Page QR',
@@ -252,6 +305,60 @@ const SOCIAL_CHANNEL_SHORTCUTS: TypeCardItem[] = [
     actionLabel: 'Open TikTok in Social Studio',
     icon: Music2,
     accentClass: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
+  },
+  {
+    id: 'pinterest' as QRType,
+    name: 'Pinterest Board & Profile QR',
+    description: 'Direct craft fair guests, brides, and shoppers to your Pinterest inspiration boards.',
+    to: '/social-media-qr-code-generator?platform=pinterest',
+    actionLabel: 'Open Pinterest in Social Studio',
+    icon: Bookmark,
+    accentClass: 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400',
+  },
+  {
+    id: 'spotify' as QRType,
+    name: 'Spotify Playlist & Artist QR',
+    description: 'Share songs, podcasts, or store playlists from flyers, vinyl sleeves, and cafe tables.',
+    to: '/social-media-qr-code-generator?platform=spotify',
+    actionLabel: 'Open Spotify in Social Studio',
+    icon: Radio,
+    accentClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+  },
+  {
+    id: 'discord' as QRType,
+    name: 'Discord Invite QR',
+    description: 'Grow gaming, creator, or classroom communities with a scannable Discord server invite.',
+    to: '/social-media-qr-code-generator?platform=discord',
+    actionLabel: 'Open Discord in Social Studio',
+    icon: MessageSquare,
+    accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+  },
+  {
+    id: 'twitch' as QRType,
+    name: 'Twitch Channel QR',
+    description: 'Turn event badges and merch tags into live stream viewers on Twitch.',
+    to: '/social-media-qr-code-generator?platform=twitch',
+    actionLabel: 'Open Twitch in Social Studio',
+    icon: Gamepad2,
+    accentClass: 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400',
+  },
+  {
+    id: 'github' as QRType,
+    name: 'GitHub Profile & Repo QR',
+    description: 'Put your GitHub portfolio or open-source repository on resumes and conference slides.',
+    to: '/social-media-qr-code-generator?platform=github',
+    actionLabel: 'Open GitHub in Social Studio',
+    icon: Github,
+    accentClass: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
+  },
+  {
+    id: 'linkinbio' as QRType,
+    name: 'Link in Bio URL QR',
+    description: 'Bundle all your links behind one universal Link in Bio URL for posters and packaging.',
+    to: '/social-media-qr-code-generator?platform=linkinbio',
+    actionLabel: 'Open Link in Bio Studio',
+    icon: Link2,
+    accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
   },
   {
     id: 'twitter' as QRType,
@@ -301,7 +408,7 @@ export function QrCodeTypesPage() {
           </p>
         </div>
 
-        {/* Dedicated Generator Pages (21) */}
+        {/* Dedicated Generator Pages */}
         <section className="space-y-5">
           <div className="space-y-1">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
@@ -347,19 +454,19 @@ export function QrCodeTypesPage() {
           </div>
         </section>
 
-        {/* Additional Social Platform Shortcuts (5) */}
+        {/* Additional Social, Meeting & Link Shortcuts */}
         <section className="space-y-5">
           <div className="space-y-1">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Additional Channels in Social Media Studio
+              Additional Social, Meeting &amp; Place Shortcuts
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Open our dedicated Social Media QR studio pre-selected for Facebook, TikTok, X, LinkedIn, or Snapchat.
+              Open our studio pre-selected for Facebook, TikTok, Pinterest, Spotify, Discord, Twitch, GitHub, Link in Bio, X, LinkedIn, Snapchat, Google Maps Place Links, Microsoft Teams, or Google Meet.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {SOCIAL_CHANNEL_SHORTCUTS.map((card) => {
+            {QUICK_FORMAT_SHORTCUTS.map((card) => {
               const Icon = card.icon;
               return (
                 <div

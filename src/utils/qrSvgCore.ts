@@ -8,6 +8,7 @@ import {
   QRStyleConfig,
 } from '../types/qr';
 import { getStickerIconDataUrl } from './platformIcons';
+import { buildCardPresetSvg } from '../data/qrCardBackgrounds';
 
 export const DEFAULT_QR_STYLE: QRStyleConfig = {
   dotShape: 'rounded',
@@ -22,6 +23,11 @@ export const DEFAULT_QR_STYLE: QRStyleConfig = {
   bgPattern: 'none',
   bgCardRounded: false,
   bgCardPadding: 0,
+  bgPresetId: 'none',
+  bgImageDataUrl: null,
+  bgImageBlur: 0,
+  bgImageBrightness: 100,
+  qrPanelColor: '#FFFFFF',
   gradientMode: 'none',
   gradientColor2: '#1D4ED8',
   gradientAngle: 135,
@@ -44,6 +50,16 @@ export const DEFAULT_QR_STYLE: QRStyleConfig = {
   errorCorrection: 'M',
 };
 
+export function hasDecoratedCardOuter(style: QRStyleConfig): boolean {
+  if (style.bgMode === 'preset' && style.bgPresetId && style.bgPresetId !== 'none') {
+    return true;
+  }
+  if (style.bgMode === 'image' && Boolean(style.bgImageDataUrl)) {
+    return true;
+  }
+  return false;
+}
+
 export function normalizeQRStyle(raw?: Partial<QRStyleConfig> | null): QRStyleConfig {
   const merged: QRStyleConfig = {
     ...DEFAULT_QR_STYLE,
@@ -59,6 +75,12 @@ export function normalizeQRStyle(raw?: Partial<QRStyleConfig> | null): QRStyleCo
     merged.logoBgEnabled = raw.logoPadding;
   }
   merged.logoPadding = merged.logoBgEnabled;
+
+  if (!merged.qrPanelColor || !/^#[0-9a-fA-F]{6}$/.test(merged.qrPanelColor)) {
+    merged.qrPanelColor = '#FFFFFF';
+  }
+  merged.bgImageBlur = Math.max(0, Math.min(20, Number(merged.bgImageBlur) || 0));
+  merged.bgImageBrightness = Math.max(40, Math.min(160, Number(merged.bgImageBrightness) || 100));
 
   if (!merged.logoDataUrl && merged.stickerId) {
     merged.logoDataUrl = getStickerIconDataUrl(merged.stickerId);
@@ -221,10 +243,13 @@ export function getLayoutMetrics(baseSize: number, rawStyle: QRStyleConfig) {
       break;
   }
 
-  const totalWidth = baseSize + outerPad * 2 + sideExtra * 2;
-  const totalHeight = baseSize + outerPad * 2 + topSpace + bottomSpace;
-  const qrOriginX = outerPad + sideExtra;
-  const qrOriginY = outerPad + topSpace;
+  const cardActive = hasDecoratedCardOuter(style);
+  const cardOuterPad = cardActive ? Math.round(baseSize * 0.095) : 0;
+
+  const totalWidth = baseSize + outerPad * 2 + sideExtra * 2 + cardOuterPad * 2;
+  const totalHeight = baseSize + outerPad * 2 + topSpace + bottomSpace + cardOuterPad * 2;
+  const qrOriginX = outerPad + sideExtra + cardOuterPad;
+  const qrOriginY = outerPad + topSpace + cardOuterPad;
   const qrInnerSize = baseSize - pad * 2;
 
   return {
@@ -238,6 +263,7 @@ export function getLayoutMetrics(baseSize: number, rawStyle: QRStyleConfig) {
     sideExtra,
     topSpace,
     bottomSpace,
+    cardOuterPad,
   };
 }
 
@@ -789,9 +815,14 @@ export function buildQRSvg(
   }
 
   const isTransparent = style.bgMode === 'transparent' || style.transparentBg;
-  let qrCardFill = '#FFFFFF';
+  const cardActive = !isTransparent && hasDecoratedCardOuter(style);
+  const panelColor = style.qrPanelColor || '#FFFFFF';
+  let qrCardFill = panelColor;
   if (isTransparent) {
     qrCardFill = 'none';
+  } else if (cardActive) {
+    // Keep the inner QR surface on a crisp light-colored panel above decorated outer backgrounds
+    qrCardFill = panelColor;
   } else if (style.bgMode === 'gradient') {
     const bc = computeGradCoords(style.bgGradientAngle);
     defsParts.push(
@@ -805,7 +836,7 @@ export function buildQRSvg(
     qrCardFill = style.bgColor;
   }
 
-  const patternInfo = !isTransparent
+  const patternInfo = !isTransparent && !cardActive
     ? buildBackgroundPatternDef(style.bgPattern, renderSize, style.fgColor)
     : { def: '', patternId: null };
   if (patternInfo.def) {
@@ -1161,15 +1192,93 @@ export function buildQRSvg(
     }
   }
 
+  const rawDecorOffset = metrics.cardOuterPad || 0;
+  let cardBgLayer = '';
+  let contentWrapperStart = '';
+  let contentWrapperEnd = '';
+
+  if (cardActive) {
+    const outerRx = Math.round(totalWidth * 0.065);
+    if (style.bgMode === 'preset' && style.bgPresetId !== 'none') {
+      const presetSvg = buildCardPresetSvg(style.bgPresetId, totalWidth, totalHeight, outerRx);
+      defsParts.push(...presetSvg.defs);
+      cardBgLayer = presetSvg.body;
+    } else if (style.bgMode === 'image' && style.bgImageDataUrl) {
+      defsParts.push(
+        `<clipPath id="qrb-img-bg-clip"><rect width="${totalWidth}" height="${totalHeight}" rx="${outerRx}" /></clipPath>`
+      );
+      cardBgLayer = `<g clip-path="url(#qrb-img-bg-clip)"><image href="${escapeXml(style.bgImageDataUrl)}" x="0" y="0" width="${totalWidth}" height="${totalHeight}" preserveAspectRatio="xMidYMid slice" /></g>`;
+    }
+
+    // Wrap inner QR / frame content shifted by cardOuterPad, resting on a rounded light panel
+    const innerW = totalWidth - rawDecorOffset * 2;
+    const innerH = totalHeight - rawDecorOffset * 2;
+    const panelRx = Math.round(renderSize * 0.055);
+    const shadowPad = Math.max(2, Math.round(renderSize * 0.008));
+
+    if (style.frameStyle === 'none') {
+      frameBg = `<rect x="${rawDecorOffset}" y="${rawDecorOffset + shadowPad}" width="${innerW}" height="${innerH}" rx="${panelRx}" fill="#0F172A" fill-opacity="0.1" />`;
+      frameBg += `<rect x="${rawDecorOffset}" y="${rawDecorOffset}" width="${innerW}" height="${innerH}" rx="${panelRx}" fill="${panelColor}" stroke="#E2E8F0" stroke-opacity="0.65" stroke-width="1.5" />`;
+    } else {
+      const strokeW = Math.max(3, Math.round(renderSize * 0.015));
+      const isDashed = style.frameStyle === 'dashed-border';
+      const isFilledBottom =
+        style.frameStyle === 'bottom' ||
+        style.frameStyle === 'banner' ||
+        style.frameStyle === 'rounded-card' ||
+        style.frameStyle === 'badge' ||
+        style.frameStyle === 'phone-frame' ||
+        style.frameStyle === 'speech-bubble' ||
+        style.frameStyle === 'ticket' ||
+        style.frameStyle === 'ribbon-banner';
+      const dashAttr = isDashed
+        ? ` stroke-dasharray="${Math.round(renderSize * 0.036)} ${Math.round(renderSize * 0.024)}" stroke-linecap="round"`
+        : '';
+
+      cardBgLayer += `<rect x="${rawDecorOffset}" y="${rawDecorOffset + shadowPad}" width="${innerW}" height="${innerH}" rx="${panelRx}" fill="#0F172A" fill-opacity="0.14" />`;
+      frameBg = `<rect x="${rawDecorOffset}" y="${rawDecorOffset}" width="${innerW}" height="${innerH}" rx="${panelRx}" fill="${panelColor}" />`;
+      frameFg = `<rect x="${(rawDecorOffset + strokeW / 2).toFixed(1)}" y="${(rawDecorOffset + strokeW / 2).toFixed(1)}" width="${(innerW - strokeW).toFixed(1)}" height="${(innerH - strokeW).toFixed(1)}" rx="${Math.max(4, panelRx - strokeW / 2).toFixed(1)}" fill="none" stroke="${style.frameColor}" stroke-width="${strokeW}"${dashAttr} />`;
+
+      if (topSpace > 0) {
+        const topPillW = Math.round(renderSize * 0.44);
+        const topPillH = Math.round(topSpace * 0.62);
+        const topPillY = rawDecorOffset + outerPad * 0.55 + (topSpace - topPillH) * 0.5;
+        const topTag = style.frameStyle === 'badge' ? 'SCAN' : 'QR CODE';
+        frameFg += `<rect x="${((totalWidth - topPillW) / 2).toFixed(1)}" y="${topPillY.toFixed(1)}" width="${topPillW}" height="${topPillH}" rx="${(topPillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
+        frameFg += `<text x="${totalWidth / 2}" y="${(topPillY + topPillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.max(10, Math.round(topPillH * 0.46))}" letter-spacing="1.2" fill="${style.frameTextColor}">${topTag}</text>`;
+      }
+
+      if (rawLabel && bottomSpace > 0) {
+        if (isFilledBottom) {
+          const pillW = Math.round(renderSize * 0.78);
+          const pillH = Math.round(bottomSpace * 0.62);
+          const pillY = qrOriginY + renderSize + (bottomSpace + outerPad - pillH) * 0.48;
+          const labelFontSize = calcFont(pillH * 0.48);
+          frameFg += `<rect x="${((totalWidth - pillW) / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${(pillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
+          frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${labelFontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
+        } else {
+          const bottomLabelY = qrOriginY + renderSize + (bottomSpace + outerPad) * 0.5;
+          const labelFontSize = calcFont(Math.max(16, bottomSpace * 0.42));
+          const textFill =
+            style.frameTextColor === '#FFFFFF' ? style.frameColor : style.frameTextColor;
+          frameFg += `<text x="${totalWidth / 2}" y="${bottomLabelY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${labelFontSize}" fill="${textFill}">${labelText}</text>`;
+        }
+      }
+    }
+  }
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${totalHeight}" width="${totalWidth}" height="${totalHeight}">
   ${defsParts.length ? `<defs>${defsParts.join('\n  ')}</defs>` : ''}
+  ${cardBgLayer}
   ${frameBg}
+  ${contentWrapperStart}
   <g fill="${dotFill}">
     ${dotElements.join('\n    ')}
   </g>
   ${eyesSvg}
   ${logoSvg}
   ${frameFg}
+  ${contentWrapperEnd}
 </svg>`;
 }
 

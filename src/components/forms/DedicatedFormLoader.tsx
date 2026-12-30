@@ -66,6 +66,12 @@ const EventForm = lazyWithRetry(() =>
 const SocialMediaForm = lazyWithRetry(() =>
   import('./SocialMediaForm').then((m) => ({ default: m.SocialMediaForm }))
 );
+const GoogleFormForm = lazyWithRetry(() =>
+  import('./GoogleFormForm').then((m) => ({ default: m.GoogleFormForm }))
+);
+const MeCardForm = lazyWithRetry(() =>
+  import('./MeCardForm').then((m) => ({ default: m.MeCardForm }))
+);
 
 interface DedicatedFormLoaderProps {
   routePath: RoutePath;
@@ -162,6 +168,12 @@ export function DedicatedFormLoader({
           onTypeChange={onTypeChange}
         />
       );
+      break;
+    case '/google-form-qr-code-generator':
+      formNode = <GoogleFormForm {...sharedProps} />;
+      break;
+    case '/mecard-free-contact-qr-code-generator':
+      formNode = <MeCardForm {...sharedProps} />;
       break;
     default:
       formNode = <UrlForm {...sharedProps} />;

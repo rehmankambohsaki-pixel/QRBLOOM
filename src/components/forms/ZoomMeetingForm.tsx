@@ -1,6 +1,25 @@
+import { useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { DedicatedFormProps, SingleTypeFormShell } from './SingleTypeFormShell';
 
 export function ZoomMeetingForm({ inputs, onChange }: DedicatedFormProps) {
+  const [searchParams] = useSearchParams();
+  const platformParam = searchParams.get('platform');
+
+  useEffect(() => {
+    if (
+      (platformParam === 'zoom' || platformParam === 'meet' || platformParam === 'teams') &&
+      inputs.meeting.platform !== platformParam
+    ) {
+      onChange({
+        ...inputs,
+        meeting: { ...inputs.meeting, platform: platformParam },
+      });
+    }
+    // Sync platform tab from query param
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [platformParam]);
+
   return (
     <SingleTypeFormShell
       title="Zoom / Google Meet / Teams Link"
@@ -8,8 +27,13 @@ export function ZoomMeetingForm({ inputs, onChange }: DedicatedFormProps) {
         onChange({
           ...inputs,
           meeting: {
-            platform: 'zoom',
-            urlOrCode: 'https://zoom.us/j/84512904411',
+            platform: inputs.meeting.platform,
+            urlOrCode:
+              inputs.meeting.platform === 'meet'
+                ? 'https://meet.google.com/abc-defg-hij'
+                : inputs.meeting.platform === 'teams'
+                  ? 'https://teams.microsoft.com/l/meetup-join/example'
+                  : 'https://zoom.us/j/84512904411',
           },
         })
       }
@@ -75,9 +99,11 @@ export function ZoomMeetingForm({ inputs, onChange }: DedicatedFormProps) {
             placeholder={
               inputs.meeting.platform === 'meet'
                 ? 'https://meet.google.com/abc-defg-hij or abc-defg-hij'
-                : inputs.meeting.platform === 'zoom'
-                  ? 'https://zoom.us/j/1234567890 or 1234567890'
-                  : 'Paste full meeting URL'
+                : inputs.meeting.platform === 'teams'
+                  ? 'https://teams.microsoft.com/l/meetup-join/...'
+                  : inputs.meeting.platform === 'zoom'
+                    ? 'https://zoom.us/j/1234567890 or 1234567890'
+                    : 'Paste full meeting URL'
             }
             className="w-full px-4 py-3 text-sm sm:text-base text-slate-900 dark:text-slate-100 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-600"
           />

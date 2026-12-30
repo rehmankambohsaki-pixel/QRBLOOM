@@ -25,6 +25,10 @@ function escapeVcardField(value: string): string {
     .replace(/,/g, '\\,');
 }
 
+function escapeMeCardField(value: string): string {
+  return value.replace(/([\\;,:])/g, '\\$1').replace(/\r?\n/g, ' ').trim();
+}
+
 function escapeIcsField(value: string): string {
   return value
     .replace(/\\/g, '\\\\')
@@ -121,6 +125,20 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
       lines.push('END:VCARD');
       return lines.join('\n');
     }
+    case 'mecard': {
+      const m = data.mecard;
+      const fields: string[] = [];
+      fields.push(`N:${escapeMeCardField(m.name || 'Alex Morgan')}`);
+      if (m.phone.trim()) fields.push(`TEL:${m.phone.trim().replace(/[^\d+]/g, '')}`);
+      if (m.email.trim()) fields.push(`EMAIL:${escapeMeCardField(m.email)}`);
+      if (m.url.trim()) {
+        const safeUrl = normalizePublicHttpUrl(m.url);
+        if (safeUrl) fields.push(`URL:${safeUrl.replace(/;/g, '%3B')}`);
+      }
+      if (m.address.trim()) fields.push(`ADR:${escapeMeCardField(m.address)}`);
+      if (m.note.trim()) fields.push(`NOTE:${escapeMeCardField(m.note)}`);
+      return `MECARD:${fields.join(';')};;`;
+    }
     case 'upi': {
       const { vpa, name, amount, note } = data.upi;
       const params = new URLSearchParams();
@@ -149,6 +167,19 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
       if (/^https?:\/\//i.test(raw)) return raw;
       return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(raw)}`;
     }
+    case 'googlemapsplace': {
+      const raw = data.googlemapsplace.placeOrUrl.trim();
+      if (!raw) {
+        return 'https://www.google.com/maps/search/?api=1&query=Googleplex';
+      }
+      if (/^https?:\/\//i.test(raw)) return raw;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`;
+    }
+    case 'googleform': {
+      const raw = data.googleform.formUrl.trim();
+      if (!raw) return 'https://docs.google.com/forms/';
+      return normalizePublicHttpUrl(raw) || 'https://docs.google.com/forms/';
+    }
     case 'meeting': {
       const raw = data.meeting.urlOrCode.trim();
       if (!raw) {
@@ -168,6 +199,18 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
         return `https://teams.microsoft.com/l/meetup-join/${raw}`;
       }
       return `https://${raw}`;
+    }
+    case 'teams': {
+      const raw = data.teams.urlOrCode.trim();
+      if (!raw) return 'https://teams.microsoft.com/l/meetup-join/example';
+      if (/^https?:\/\//i.test(raw)) return raw;
+      return `https://teams.microsoft.com/l/meetup-join/${raw.replace(/^\//, '')}`;
+    }
+    case 'gmeet': {
+      const raw = data.gmeet.urlOrCode.trim();
+      if (!raw) return 'https://meet.google.com/abc-defg-hij';
+      if (/^https?:\/\//i.test(raw)) return raw;
+      return `https://meet.google.com/${raw.replace(/^\//, '')}`;
     }
     case 'paypal': {
       const raw = data.paypal.usernameOrUrl.trim();
@@ -225,6 +268,30 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
     }
     case 'snapchat':
       return buildSocialUrl(data.snapchat.handleOrUrl, 'https://www.snapchat.com/add/', 'qrbloom');
+    case 'pinterest':
+      return buildSocialUrl(data.pinterest.handleOrUrl, 'https://www.pinterest.com/', 'qrbloom');
+    case 'spotify': {
+      const raw = data.spotify.handleOrUrl.trim();
+      if (!raw) return 'https://open.spotify.com/';
+      if (/^https?:\/\//i.test(raw)) return raw;
+      return `https://open.spotify.com/${raw.replace(/^\//, '')}`;
+    }
+    case 'discord': {
+      const raw = data.discord.handleOrUrl.trim();
+      if (!raw) return 'https://discord.gg/example';
+      if (/^https?:\/\//i.test(raw)) return raw;
+      const clean = raw.replace(/^discord\.gg\//i, '').replace(/^\//, '');
+      return `https://discord.gg/${clean}`;
+    }
+    case 'twitch':
+      return buildSocialUrl(data.twitch.handleOrUrl, 'https://www.twitch.tv/', 'qrbloom');
+    case 'github':
+      return buildSocialUrl(data.github.handleOrUrl, 'https://github.com/', 'qrbloom');
+    case 'linkinbio': {
+      const raw = data.linkinbio.handleOrUrl.trim();
+      if (!raw) return 'https://qrbloom.online';
+      return normalizePublicHttpUrl(raw) || 'https://qrbloom.online';
+    }
     case 'appstore': {
       const { platform, appUrlOrId } = data.appstore;
       const raw = appUrlOrId.trim();
@@ -301,14 +368,28 @@ export function isUserInputEmpty(type: QRType, data: QRInputState): boolean {
         data.vcard.phone.trim().length === 0 &&
         data.vcard.email.trim().length === 0
       );
+    case 'mecard':
+      return (
+        data.mecard.name.trim().length === 0 &&
+        data.mecard.phone.trim().length === 0 &&
+        data.mecard.email.trim().length === 0
+      );
     case 'upi':
       return data.upi.vpa.trim().length === 0;
     case 'geo':
       return data.geo.latitude.trim().length === 0 || data.geo.longitude.trim().length === 0;
     case 'googlemaps':
       return data.googlemaps.placeOrUrl.trim().length === 0;
+    case 'googlemapsplace':
+      return data.googlemapsplace.placeOrUrl.trim().length === 0;
+    case 'googleform':
+      return data.googleform.formUrl.trim().length === 0;
     case 'meeting':
       return data.meeting.urlOrCode.trim().length === 0;
+    case 'teams':
+      return data.teams.urlOrCode.trim().length === 0;
+    case 'gmeet':
+      return data.gmeet.urlOrCode.trim().length === 0;
     case 'paypal':
       return data.paypal.usernameOrUrl.trim().length === 0;
     case 'crypto':
@@ -327,6 +408,18 @@ export function isUserInputEmpty(type: QRType, data: QRInputState): boolean {
       return data.linkedin.handleOrUrl.trim().length === 0;
     case 'snapchat':
       return data.snapchat.handleOrUrl.trim().length === 0;
+    case 'pinterest':
+      return data.pinterest.handleOrUrl.trim().length === 0;
+    case 'spotify':
+      return data.spotify.handleOrUrl.trim().length === 0;
+    case 'discord':
+      return data.discord.handleOrUrl.trim().length === 0;
+    case 'twitch':
+      return data.twitch.handleOrUrl.trim().length === 0;
+    case 'github':
+      return data.github.handleOrUrl.trim().length === 0;
+    case 'linkinbio':
+      return data.linkinbio.handleOrUrl.trim().length === 0;
     case 'appstore':
       return data.appstore.appUrlOrId.trim().length === 0;
     case 'pdfmenu':
@@ -374,6 +467,14 @@ export const INITIAL_QR_INPUTS: QRInputState = {
     website: '',
     address: '',
   },
+  mecard: {
+    name: '',
+    phone: '',
+    email: '',
+    url: '',
+    address: '',
+    note: '',
+  },
   upi: {
     vpa: '',
     name: '',
@@ -388,8 +489,22 @@ export const INITIAL_QR_INPUTS: QRInputState = {
   googlemaps: {
     placeOrUrl: '',
   },
+  googlemapsplace: {
+    placeOrUrl: '',
+  },
+  googleform: {
+    formUrl: '',
+  },
   meeting: {
     platform: 'zoom',
+    urlOrCode: '',
+  },
+  teams: {
+    platform: 'teams',
+    urlOrCode: '',
+  },
+  gmeet: {
+    platform: 'meet',
     urlOrCode: '',
   },
   paypal: {
@@ -409,6 +524,12 @@ export const INITIAL_QR_INPUTS: QRInputState = {
   twitter: { handleOrUrl: '', includeIcon: true },
   linkedin: { handleOrUrl: '', includeIcon: true },
   snapchat: { handleOrUrl: '', includeIcon: true },
+  pinterest: { handleOrUrl: '', includeIcon: true },
+  spotify: { handleOrUrl: '', includeIcon: true },
+  discord: { handleOrUrl: '', includeIcon: true },
+  twitch: { handleOrUrl: '', includeIcon: true },
+  github: { handleOrUrl: '', includeIcon: true },
+  linkinbio: { handleOrUrl: '', includeIcon: true },
   appstore: { platform: 'apple', appUrlOrId: '', includeIcon: true },
   pdfmenu: {
     fileName: '',

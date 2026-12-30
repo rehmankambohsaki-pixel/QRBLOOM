@@ -28,4 +28,6 @@ export const LANDING_ROUTE_LIST: LandingRouteEntry[] = [
   { path: '/upi-qr-code-generator', qrType: 'upi' },
   { path: '/vcard-qr-code-generator', qrType: 'vcard' },
   { path: '/url-qr-code-generator', qrType: 'url' },
+  { path: '/google-form-qr-code-generator', qrType: 'googleform' },
+  { path: '/mecard-free-contact-qr-code-generator', qrType: 'mecard' },
 ];

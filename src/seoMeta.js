@@ -100,7 +100,19 @@ const LANDING_META_ENTRIES = [
     path: '/social-media-qr-code-generator',
     title: 'Free Social Media QR Code Generator – All Channels | QRBloom',
     description:
-      'Create custom QR codes with center platform icons for Instagram, YouTube, Facebook, TikTok, X, LinkedIn, and Snapchat. Free PNG, SVG, PDF.',
+      'Create custom QR codes with center platform icons for Instagram, YouTube, Facebook, TikTok, Pinterest, Spotify, Discord, Twitch, GitHub, X, LinkedIn, and more.',
+  },
+  {
+    path: '/google-form-qr-code-generator',
+    title: 'Free Google Form QR Code Generator – Survey & RSVP | QRBloom',
+    description:
+      'Create a free Google Form QR code from any docs.google.com/forms or forms.gle link. Perfect for feedback forms, RSVPs, and classrooms. No login, no expiry.',
+  },
+  {
+    path: '/mecard-free-contact-qr-code-generator',
+    title: 'Free MeCard Contact QR Code Generator – Compact Card QR | QRBloom',
+    description:
+      'Create a free MeCard contact QR code that scans faster and uses simpler dots than bulky vCards. Share phone, email, URL, and address with zero login.',
   },
   {
     path: '/wifi-qr-code-generator',

@@ -2416,5 +2416,234 @@ export const NEW_QR_LANDING_DATA = [
       label: 'Read Guide: Social Media Profile QR Best Practices',
     },
   },
+  {
+    path: '/google-form-qr-code-generator',
+    qrType: 'googleform',
+    badge: 'Google Form QR',
+    shortLabel: 'Google Form QR',
+    h1: 'Free Google Form QR Code Generator',
+    subtitle:
+      'Turn any Google Form or short forms.gle link into a crisp, scannable QR code for surveys, event check-ins, classroom quizzes, and customer feedback. Export PNG, SVG, or PDF with zero login.',
+    seoTitle: 'Free Google Form QR Code Generator – Survey & RSVP | QRBloom',
+    metaDescription:
+      'Create a free Google Form QR code from any docs.google.com/forms or forms.gle link. Perfect for feedback forms, RSVPs, and classrooms. No login, no expiry.',
+    howTo: {
+      heading: 'How to Create a Google Form QR Code in Seconds',
+      intro:
+        'A static QR code pointing directly to your Google Form removes friction for anyone filling out a survey, registration sheet, or order request on their phone. Because QRBloom encodes your link locally inside your browser, there is no redirect middleman and no account sign-up required.',
+      steps: [
+        'Open your Google Form and click Send, then switch to the link icon. Copy either the full docs.google.com/forms URL or check "Shorten URL" to copy the cleaner forms.gle link.',
+        'Paste that copied URL into the Google Form URL field above. Make sure the form permissions allow anyone with the link to respond if it is intended for public guests or customers.',
+        'Customize the QR appearance with your brand colors, a rounded light card background, a center icon, or a clear label frame such as "Scan for Survey" or "Leave Feedback".',
+        'Verify strong contrast and test the live preview with your phone camera, then download a high-resolution PNG for slides and screens or a vector SVG/PDF for printed flyers and table tents.',
+      ],
+    },
+    whereToUse: {
+      heading: 'Where to Use a Google Form QR Code',
+      intro:
+        'Google Form QR codes save time anywhere people would otherwise struggle to type a long random URL on a tiny mobile keyboard. They work across retail counters, offices, schools, and community events.',
+      examples: [
+        {
+          title: 'Customer Feedback & Service Ratings',
+          description:
+            'Place a small laminated card at checkout desks, hotel rooms, or salon mirrors so customers can answer a 30-second satisfaction survey before leaving.',
+        },
+        {
+          title: 'Event Check-Ins, RSVPs & Registrations',
+          description:
+            'Print a bold QR poster at conference entrances or workshop doors so attendees register their name, email, and dietary preference directly into a linked Google Sheet.',
+        },
+        {
+          title: 'Classroom Quizzes & Attendance Sheets',
+          description:
+            'Teachers and lecturers can drop a Google Form QR on the final slide of a presentation to collect instant exit tickets, homework submissions, or daily attendance.',
+        },
+        {
+          title: 'Lead Capture & Custom Order Requests',
+          description:
+            'At trade shows, bakeries, or pop-up markets, let visitors scan once to submit quote requests, newsletter sign-ups, or custom product inquiries without paper clipboards.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Scannable Google Form QR Codes',
+      items: [
+        {
+          title: 'Use Short forms.gle Links for Simpler Dots',
+          description:
+            'Google’s built-in short URL produces a much shorter string, resulting in fewer QR modules and larger, easier-to-scan dots at small print sizes.',
+        },
+        {
+          title: 'Check Form Sharing Settings First',
+          description:
+            'Before printing posters, test your form inside an incognito browser window on mobile data to confirm respondents are not blocked by organization login walls.',
+        },
+        {
+          title: 'Pair With a Clear Action Label',
+          description:
+            'People scan far more often when a frame tells them what happens next, such as "Scan to RSVP", "Submit Feedback", or "2-Minute Survey".',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Copying the private /edit URL from the browser address bar instead of the public /viewform or forms.gle share link.',
+        'Leaving "Restrict to users in your organization" turned on when sharing a form with outside guests or shoppers.',
+        'Printing the QR code smaller than 2 cm wide on event lanyards or table tents where dim lighting slows camera focus.',
+        'Forgetting to close or update form instructions after an event date passes while keeping the same printed poster displayed.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'Does a Google Form QR code created on QRBloom expire?',
+        a: 'No. QRBloom builds a static QR code that encodes your Google Form URL directly inside the pattern. It keeps working as long as your Google Form stays published and accepting responses.',
+      },
+      {
+        q: 'Can I edit my Google Form questions after printing the QR code?',
+        a: 'Yes. Editing titles, questions, or images inside Google Forms keeps the exact same form link, so every QR code you already printed will automatically open your updated form.',
+      },
+      {
+        q: 'Should I use the full Google Form URL or the shortened forms.gle link?',
+        a: 'Both work reliably. Using the shortened forms.gle link creates a less dense QR pattern with bigger dots, which is helpful on smaller stickers, flyers, and business cards.',
+      },
+      {
+        q: 'Is my Google Form data sent to QRBloom servers?',
+        a: 'No. QRBloom generates the QR code 100% locally in your browser. Neither your form URL nor any responses submitted to Google ever pass through QRBloom.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/google-review-qr-code-generator', label: 'Google Review QR Tool' },
+      { to: '/event-qr-code-generator', label: 'Calendar Event QR Builder' },
+      { to: '/url-qr-code-generator', label: 'Custom URL QR Generator' },
+      { to: '/qr-code-scanner', label: 'Live Camera QR Scanner' },
+    ],
+    templatesCta: {
+      heading: 'Customize Your Survey Card',
+      description:
+        'Apply ready-made colors, rounded card backgrounds, and crisp frames designed for flyers and table tents.',
+      buttonLabel: 'Explore QR Design Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'qr-code-size-and-contrast-guide',
+      label: 'Read Guide: QR Code Size & Contrast Rules for Print',
+    },
+  },
+  {
+    path: '/mecard-free-contact-qr-code-generator',
+    qrType: 'mecard',
+    badge: 'MeCard Contact QR',
+    shortLabel: 'MeCard QR',
+    h1: 'Free MeCard Contact QR Code Generator',
+    subtitle:
+      'Generate a compact, fast-scanning MeCard QR code with your name, phone number, email, website, address, and note. Built privately in your browser with PNG, SVG, and PDF exports.',
+    seoTitle: 'Free MeCard Contact QR Code Generator – Compact Card QR | QRBloom',
+    metaDescription:
+      'Create a free MeCard contact QR code that scans faster and uses simpler dots than bulky vCards. Share phone, email, URL, and address with zero login.',
+    howTo: {
+      heading: 'How to Create a MeCard Contact QR Code',
+      intro:
+        'MeCard is a lightweight contact-sharing format originally introduced for mobile phones. Unlike verbose vCard blocks, a MeCard payload fits your essential contact fields into a compact single line—producing a cleaner QR code with larger modules that cameras lock onto quickly.',
+      steps: [
+        'Enter your full name in the Name field. Add only the details you want printed permanently, such as your primary phone number, email address, website, street address, or a short role note.',
+        'Review the live encoded MECARD string directly beneath the preview card to verify spelling, country code formatting, and capitalization.',
+        'Style the card with dark, high-contrast dots on a white or light panel. Keep any optional center logo small (18%–22%) with Error Correction set to Q or H.',
+        'Test scanning the preview with both Android and iPhone cameras to verify contact fields populate cleanly, then download PNG, SVG, or PDF for print.',
+      ],
+    },
+    whereToUse: {
+      heading: 'MeCard vs vCard: Where Compact MeCard Shines',
+      intro:
+        'Both MeCard and vCard let someone save your contact information with one scan without typing digits manually. Choose MeCard whenever space is tight and you need larger, simpler squares for reliable reading.',
+      examples: [
+        {
+          title: 'Compact Business Cards & Mini Cards',
+          description:
+            'Standard cards often reserve only 2 to 2.5 cm for a QR square. Because MeCard uses far fewer characters than vCard 3.0, the resulting dots stay larger and sharper.',
+        },
+        {
+          title: 'Conference Lanyards & Name Badges',
+          description:
+            'Attendees frequently scan badges from slightly farther away under mixed hall lighting. A less dense MeCard pattern locks into focus faster than a packed matrix.',
+        },
+        {
+          title: 'Equipment Stickers & Repair Tags',
+          description:
+            'Field technicians, installers, and real estate agents can place tiny durable MeCard decals on boilers, signs, and hardware so clients call or email the right person.',
+        },
+        {
+          title: 'Freelancer Portfolios & Invoices',
+          description:
+            'Embed a crisp MeCard badge beside your signature on printed estimates or portfolio handouts so prospects save your phone number and website immediately.',
+        },
+      ],
+    },
+    tips: {
+      heading: 'Tips for Reliable MeCard QR Codes',
+      items: [
+        {
+          title: 'Always Include Your International Dial Code',
+          description:
+            'Start phone numbers with + and your country code (for example +1, +44, or +92) so overseas clients can call or message you without editing digits.',
+        },
+        {
+          title: 'Keep Notes Concise',
+          description:
+            'Use a short job title or company label in the Note field rather than a paragraph so you preserve MeCard’s biggest advantage: low module density.',
+        },
+        {
+          title: 'Use Vector SVG for Professional Printing',
+          description:
+            'When sending business card artwork to a print shop, attach the SVG download so every square edge renders at full press resolution without blur.',
+        },
+      ],
+    },
+    mistakes: {
+      heading: 'Common Mistakes to Avoid',
+      items: [
+        'Filling in unnecessary extra text when a phone number, email, and website already cover what clients need.',
+        'Choosing pale pastel dots or low-contrast backgrounds that force phone cameras to struggle on matte paper stock.',
+        'Skipping a real-world test scan on printed proof cards before ordering hundreds of copies.',
+        'Confusing MeCard with dynamic digital cards—static MeCard QR codes cannot be edited after printing if your phone number changes.',
+      ],
+    },
+    faqs: [
+      {
+        q: 'What is the difference between a MeCard QR code and a vCard QR code?',
+        a: 'MeCard uses a much shorter syntax, which creates a simpler QR code with larger dots—great for small spaces. vCard 3.0 is slightly larger but supports separate first/last names, company, job title, and richer desktop CRM compatibility.',
+      },
+      {
+        q: 'Do iPhone and Android cameras both recognize MeCard QR codes?',
+        a: 'Yes. Modern iOS Camera and Android Google Lens/camera apps natively recognize standard MECARD: payloads and offer to save the contact directly to the address book.',
+      },
+      {
+        q: 'Are MeCard contact QR codes private and free?',
+        a: 'Yes. QRBloom encodes your personal details locally in your browser with zero server uploads, zero watermarks, and no account or subscription fee.',
+      },
+      {
+        q: 'Can I still use a center logo or custom card background with MeCard?',
+        a: 'Yes. Just keep the QR code on a light rounded panel with at least 4.5:1 contrast, keep the logo modest (around 18%–24%), and enable Error Correction Q or H.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/vcard-qr-code-generator', label: 'Full vCard QR Generator' },
+      { to: '/whatsapp-qr-code-generator', label: 'WhatsApp Chat QR Studio' },
+      { to: '/email-qr-code-generator', label: 'Email QR Code Builder' },
+      { to: '/phone-qr-code-generator', label: 'Phone Call QR Generator' },
+    ],
+    templatesCta: {
+      heading: 'Browse Business Card QR Templates',
+      description:
+        'Start with clean executive color palettes, crisp frames, and high-contrast panels built for contact cards.',
+      buttonLabel: 'Explore Business Card Templates',
+      to: '/templates',
+    },
+    relatedBlog: {
+      slug: 'vcard-qr-code-for-business-cards',
+      label: 'Read Guide: Digital Contact QR Codes for Business Cards',
+    },
+  },
 ];
+
 

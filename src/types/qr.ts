@@ -40,7 +40,9 @@ export type RoutePath =
   | '/paypal-qr-code-generator'
   | '/crypto-wallet-qr-code-generator'
   | '/event-qr-code-generator'
-  | '/social-media-qr-code-generator';
+  | '/social-media-qr-code-generator'
+  | '/google-form-qr-code-generator'
+  | '/mecard-free-contact-qr-code-generator';
 
 export type QRType =
   | 'url'
@@ -52,10 +54,15 @@ export type QRType =
   | 'email'
   | 'phone'
   | 'vcard'
+  | 'mecard'
   | 'upi'
   | 'geo'
   | 'googlemaps'
+  | 'googlemapsplace'
+  | 'googleform'
   | 'meeting'
+  | 'teams'
+  | 'gmeet'
   | 'paypal'
   | 'crypto'
   | 'instagram'
@@ -65,6 +72,12 @@ export type QRType =
   | 'twitter'
   | 'linkedin'
   | 'snapchat'
+  | 'pinterest'
+  | 'spotify'
+  | 'discord'
+  | 'twitch'
+  | 'github'
+  | 'linkinbio'
   | 'appstore'
   | 'pdfmenu'
   | 'event';
@@ -76,7 +89,13 @@ export type SocialPlatformType =
   | 'tiktok'
   | 'twitter'
   | 'linkedin'
-  | 'snapchat';
+  | 'snapchat'
+  | 'pinterest'
+  | 'spotify'
+  | 'discord'
+  | 'twitch'
+  | 'github'
+  | 'linkinbio';
 
 export type DotShape =
   | 'square'
@@ -153,8 +172,20 @@ export type StickerIconId =
   | 'upi'
   | 'star'
   | 'heart';
-export type BgMode = 'solid' | 'gradient' | 'transparent';
+export type BgMode = 'solid' | 'gradient' | 'preset' | 'image' | 'transparent';
 export type BgPattern = 'none' | 'dots' | 'grid' | 'waves';
+export type BgPresetId =
+  | 'none'
+  | 'mint-leaves'
+  | 'beige-waves'
+  | 'whatsapp-green'
+  | 'dark-navy'
+  | 'sunset-gradient'
+  | 'pastel-blobs'
+  | 'dotted-pattern'
+  | 'grid-pattern'
+  | 'soft-blue-abstract'
+  | 'minimal-cream';
 export type FrameFontSize = 'sm' | 'md' | 'lg';
 export type ErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H';
 export type LanguageCode = 'en' | 'hi' | 'ur' | 'ar';
@@ -266,6 +297,19 @@ export interface EventData {
   description: string;
 }
 
+export interface MeCardData {
+  name: string;
+  phone: string;
+  email: string;
+  url: string;
+  address: string;
+  note: string;
+}
+
+export interface GoogleFormData {
+  formUrl: string;
+}
+
 export interface QRInputState {
   url: string;
   text: string;
@@ -276,10 +320,15 @@ export interface QRInputState {
   email: EmailData;
   phone: PhoneData;
   vcard: VCardData;
+  mecard: MeCardData;
   upi: UpiData;
   geo: GeoData;
   googlemaps: GoogleMapsReviewData;
+  googlemapsplace: GoogleMapsReviewData;
+  googleform: GoogleFormData;
   meeting: MeetingData;
+  teams: MeetingData;
+  gmeet: MeetingData;
   paypal: PayPalData;
   crypto: CryptoData;
   instagram: SocialData;
@@ -289,6 +338,12 @@ export interface QRInputState {
   twitter: SocialData;
   linkedin: SocialData;
   snapchat: SocialData;
+  pinterest: SocialData;
+  spotify: SocialData;
+  discord: SocialData;
+  twitch: SocialData;
+  github: SocialData;
+  linkinbio: SocialData;
   appstore: AppStoreData;
   pdfmenu: PdfMenuData;
   event: EventData;
@@ -307,6 +362,11 @@ export interface QRStyleConfig {
   bgPattern: BgPattern;
   bgCardRounded: boolean;
   bgCardPadding: number;
+  bgPresetId: BgPresetId;
+  bgImageDataUrl: string | null;
+  bgImageBlur: number;
+  bgImageBrightness: number;
+  qrPanelColor: string;
   gradientMode: GradientMode;
   gradientColor2: string;
   gradientAngle: number;

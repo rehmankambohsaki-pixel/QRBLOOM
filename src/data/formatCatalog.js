@@ -8,10 +8,15 @@ export const MAIN_QR_TYPES = [
   'email',
   'phone',
   'vcard',
+  'mecard',
   'upi',
   'geo',
   'googlemaps',
+  'googlemapsplace',
+  'googleform',
   'meeting',
+  'teams',
+  'gmeet',
   'paypal',
   'crypto',
   'appstore',
@@ -27,6 +32,12 @@ export const SOCIAL_QR_TYPES = [
   'twitter',
   'linkedin',
   'snapchat',
+  'pinterest',
+  'spotify',
+  'discord',
+  'twitch',
+  'github',
+  'linkinbio',
 ];
 
 export const ALL_QR_TYPES = Array.from(

@@ -70,6 +70,17 @@ export function classifyScannedPayload(rawText: string): ScannedPayloadAnalysis 
       warnings: [],
     };
   }
+  if (/^MECARD:/i.test(trimmed)) {
+    return {
+      kind: 'vcard',
+      categoryLabel: 'Contact MeCard',
+      canOpenExternally: false,
+      blockedReason: null,
+      hostname: null,
+      protocol: null,
+      warnings: [],
+    };
+  }
   if (/^BEGIN:VCALENDAR/i.test(trimmed)) {
     return {
       kind: 'event',

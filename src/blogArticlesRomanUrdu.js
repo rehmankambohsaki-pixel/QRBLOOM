@@ -962,14 +962,14 @@ export const ROMAN_URDU_BLOG_ARTICLES = [
     },
     cta: {
       heading: 'Bina login aur bina expiry ke QR code banayein',
-      description: '25 QR formats, center logo upload aur crisp PNG, SVG ya PDF downloads bilkul muft.',
+      description: '36 QR formats, center logo upload aur crisp PNG, SVG ya PDF downloads bilkul muft.',
       buttonLabel: 'Free QR Generator Kholein',
       to: '/',
     },
     faqs: [
       {
         q: 'Kya QRBloom bilkul free QR code banane wali website hai?',
-        a: 'Haan. Yahan saare 25 QR formats, center logo customization, templates, bulk CSV ZIP generator aur PNG/SVG/PDF downloads 100% free hain.',
+        a: 'Haan. Yahan saare 36 QR formats, center logo customization, templates, bulk CSV ZIP generator aur PNG/SVG/PDF downloads 100% free hain.',
       },
       {
         q: 'Kya yahan banne wale QR codes par koi watermark aata hai?',
@@ -1018,7 +1018,7 @@ export const ROMAN_URDU_BLOG_ARTICLES = [
     intro:
       'Mobile se QR code banane ke liye aap ko Play Store ya App Store se koi bhari aur ads wali app download karne ki zaroorat nahi. Bas apne phone mein Chrome ya Safari par QRBloom kholein, link ya details likhein, aur seedha mobile gallery ya Files mein high-quality QR image save kar lein.',
     keyTakeaways: [
-      'Bina kisi mobile app ko install kiye Android Chrome aur iPhone Safari mein sabhi 25 QR formats asaani se chalte hain.',
+      'Bina kisi mobile app ko install kiye Android Chrome aur iPhone Safari mein sabhi 36 QR formats asaani se chalte hain.',
       'Mobile screen par input card ke bilkul neeche Preview aur Download buttons milte hain taake baar baar upar neeche scroll na karna pare.',
       'Phone se hi WhatsApp QR, Guest WiFi card, UPI shop payment code aur logo wale custom QR designs seconds mein download ho jate hain.',
       'Download ki hui PNG image ko seedha WhatsApp status, Instagram story, ya local print shop par share kiya ja sakta hai.',
