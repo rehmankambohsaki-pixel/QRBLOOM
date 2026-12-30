@@ -27,6 +27,8 @@ const EXCLUDED_HOSTS = [
   'analytics.google.com',
   'clarity.ms',
   '5gvci.com',
+  'quge5.com',
+  '3nbf4.com',
   'firebaseio.com',
   'firebaseapp.com',
   'firestore.googleapis.com',

