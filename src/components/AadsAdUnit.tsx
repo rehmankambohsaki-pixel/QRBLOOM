@@ -18,6 +18,7 @@ export function AadsAdUnit() {
       >
         <iframe
           title="A-Ads Advertisement"
+          loading="lazy"
           data-aa="2467698"
           src="//acceptable.a-ads.com/2467698/?size=Adaptive"
           style={{
@@ -79,6 +80,7 @@ export function AadsFooterAdUnit() {
       >
         <iframe
           title="A-Ads Footer Advertisement"
+          loading="lazy"
           data-aa="2467700"
           src="//acceptable.a-ads.com/2467700/?size=Adaptive"
           style={{

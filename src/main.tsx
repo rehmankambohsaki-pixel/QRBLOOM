@@ -34,7 +34,21 @@ window.requestAnimationFrame(() => {
 // Register PWA service worker in production only; unregister any leftover dev worker in dev
 if ('serviceWorker' in navigator) {
   if (import.meta.env.PROD) {
-    registerSW({ immediate: true });
+    const startSW = () => {
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        win.requestIdleCallback(() => registerSW({ immediate: true }), { timeout: 3500 });
+      } else {
+        window.setTimeout(() => registerSW({ immediate: true }), 1500);
+      }
+    };
+    if (document.readyState === 'complete') {
+      startSW();
+    } else {
+      window.addEventListener('load', startSW, { once: true });
+    }
   } else {
     navigator.serviceWorker
       .getRegistrations()
