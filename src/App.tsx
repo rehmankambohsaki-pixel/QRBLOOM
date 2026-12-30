@@ -58,6 +58,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AdBanner } from './components/AdBanner';
 import { AadsAdUnit } from './components/AadsAdUnit';
+import { MonetagDirectLink } from './components/MonetagDirectLink';
 import { PageSEO } from './components/PageSEO';
 import { QRGeneratorHome } from './components/QRGeneratorHome';
 import { AiAssistantWidget } from './components/AiAssistantWidget';
@@ -221,6 +222,25 @@ export default function App() {
       window.removeEventListener('online', goOnline);
       window.removeEventListener('offline', goOffline);
     };
+  }, []);
+
+  // Quietly prefetch most-visited navigation chunks during idle time
+  useEffect(() => {
+    const prefetch = () => {
+      void import('./components/TemplatesPage');
+      void import('./components/ToolsPage');
+      void import('./components/QrScannerPage');
+    };
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(prefetch, { timeout: 3000 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(prefetch, 1800);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const { isTapLoading, prefersReducedMotion, triggerPageTapTransition } =
@@ -514,6 +534,8 @@ export default function App() {
           </div>
         )}
 
+      <MonetagDirectLink variant="top" />
+
       <main className="flex-1 relative">
         {isTapLoading && !prefersReducedMotion && (
           <div
@@ -523,18 +545,7 @@ export default function App() {
             <div className="h-full w-1/3 bg-[#1D4ED8] opacity-90 transition-all duration-150" />
           </div>
         )}
-        <div
-          key={
-            hasNavigatedRef.current && !prefersReducedMotion
-              ? `${location.pathname}${location.search}`
-              : 'initial-view'
-          }
-          className={
-            hasNavigatedRef.current && !prefersReducedMotion
-              ? 'qrb-page-fade-in'
-              : undefined
-          }
-        >
+        <div>
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
               <Route

@@ -13,8 +13,8 @@ function removeInitialSplash() {
   }
 }
 
-// 6-second safety timeout guarantees splash never stays stuck
-window.setTimeout(removeInitialSplash, 6000);
+// 1.2-second safety timeout guarantees splash never stays stuck
+window.setTimeout(removeInitialSplash, 1200);
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
@@ -26,10 +26,8 @@ createRoot(document.getElementById('root')!).render(
   </ErrorBoundary>
 );
 
-// Remove initial CSS splash once React mounts the root tree
-window.requestAnimationFrame(() => {
-  removeInitialSplash();
-});
+// Remove initial CSS splash immediately after React mounts the root tree
+removeInitialSplash();
 
 // Register PWA service worker in production only; unregister any leftover dev worker in dev
 if ('serviceWorker' in navigator) {

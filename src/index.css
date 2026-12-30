@@ -174,8 +174,7 @@ html.dark .qrb-pill-tab[data-active='true'] {
   flex-shrink: 0;
   color: #64748b;
   background-color: #f1f5f9;
-  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms ease, color 160ms ease, box-shadow 200ms ease;
-  will-change: transform;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, color 120ms ease, box-shadow 140ms ease;
 }
 
 html.dark .qrb-pill-circle {
@@ -265,27 +264,23 @@ html.dark .qrb-dot--mid {
 
 /* Soft blue tap pulse on tabs and main buttons */
 .qrb-tab-pulse {
-  animation: qrb-tab-pulse 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: qrb-tab-pulse 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes qrb-tab-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.38);
-    transform: scale(0.98);
-  }
-  60% {
-    box-shadow: 0 0 0 6px rgba(29, 78, 216, 0.14);
-    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.35);
+    transform: scale(0.985);
   }
   100% {
-    box-shadow: 0 0 0 10px rgba(29, 78, 216, 0);
+    box-shadow: 0 0 0 8px rgba(29, 78, 216, 0);
     transform: scale(1);
   }
 }
 
 /* Subtle fade-in for newly navigated pages */
 .qrb-page-fade-in {
-  animation: qrb-page-fade-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: qrb-page-fade-in 0.14s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes qrb-page-fade-in {

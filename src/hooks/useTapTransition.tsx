@@ -62,12 +62,12 @@ export function TapTransitionProvider({ children }: { children: ReactNode }) {
     (element?: HTMLElement | null) => {
       if (prefersReducedMotion || !element) return;
       element.classList.remove('qrb-tab-pulse');
-      // Force reflow so rapid repeated taps replay the soft blue pulse
-      void element.offsetWidth;
-      element.classList.add('qrb-tab-pulse');
-      window.setTimeout(() => {
-        element.classList.remove('qrb-tab-pulse');
-      }, 320);
+      window.requestAnimationFrame(() => {
+        element.classList.add('qrb-tab-pulse');
+        window.setTimeout(() => {
+          element.classList.remove('qrb-tab-pulse');
+        }, 200);
+      });
     },
     [prefersReducedMotion]
   );
@@ -83,7 +83,7 @@ export function TapTransitionProvider({ children }: { children: ReactNode }) {
       loaderTimerRef.current = window.setTimeout(() => {
         setIsTapLoading(false);
         loaderTimerRef.current = null;
-      }, 300);
+      }, 160);
     },
     [prefersReducedMotion, triggerTapPulse]
   );

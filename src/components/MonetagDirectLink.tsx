@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react';
 export const MONETAG_DIRECT_LINK_URL = 'https://uplcm.com/4/12602549';
 
 interface MonetagDirectLinkProps {
-  variant?: 'strip' | 'card';
+  variant?: 'top' | 'strip' | 'card';
   className?: string;
 }
 
@@ -11,6 +11,36 @@ export function MonetagDirectLink({
   variant = 'strip',
   className = '',
 }: MonetagDirectLinkProps) {
+  if (variant === 'top') {
+    return (
+      <div
+        role="region"
+        aria-label="Advertisement"
+        className={`w-full border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/70 ${className}`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 min-h-[38px] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 shrink-0">
+              Ad
+            </span>
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+              Sponsored offer — helps keep QRBloom 100% free
+            </span>
+          </div>
+          <a
+            href={MONETAG_DIRECT_LINK_URL}
+            target="_blank"
+            rel="noopener noreferrer sponsored nofollow"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 border border-blue-200 dark:border-blue-800 rounded-md transition-colors whitespace-nowrap shrink-0"
+          >
+            <span>Open</span>
+            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   if (variant === 'card') {
     return (
       <aside
