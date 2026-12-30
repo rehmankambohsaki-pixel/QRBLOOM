@@ -30,6 +30,8 @@ const EXCLUDED_HOSTS = [
   'quge5.com',
   '3nbf4.com',
   'nap5k.com',
+  'a-ads.com',
+  'aads.com',
   'firebaseio.com',
   'firebaseapp.com',
   'firestore.googleapis.com',

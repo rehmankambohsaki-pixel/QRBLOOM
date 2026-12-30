@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, Copy, MessageCircle, Send, Share2, ShieldCheck } from 'lucide-react';
 import { TranslationDict } from '../utils/i18n';
 import { openCookieSettingsModal } from '../utils/cookieConsent';
+import { AadsFooterAdUnit } from './AadsAdUnit';
 
 interface FooterProps {
   supportEmail?: string;
@@ -294,6 +295,8 @@ export function Footer({
             </ul>
           </div>
         </div>
+
+        <AadsFooterAdUnit />
 
         <div className="mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <p>&copy; {new Date().getFullYear()} QRBloom. {t.footer.copyright}</p>
