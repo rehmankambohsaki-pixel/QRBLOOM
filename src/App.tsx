@@ -57,8 +57,6 @@ import { LANDING_ROUTE_LIST } from './data/landingRoutes';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AdBanner } from './components/AdBanner';
-import { AadsAdUnit } from './components/AadsAdUnit';
-import { MonetagDirectLink } from './components/MonetagDirectLink';
 import { PageSEO } from './components/PageSEO';
 import { QRGeneratorHome } from './components/QRGeneratorHome';
 import { AiAssistantWidget } from './components/AiAssistantWidget';
@@ -534,8 +532,6 @@ export default function App() {
           </div>
         )}
 
-      <MonetagDirectLink variant="top" />
-
       <main className="flex-1 relative">
         {isTapLoading && !prefersReducedMotion && (
           <div
@@ -747,8 +743,6 @@ export default function App() {
           </Suspense>
         </div>
       </main>
-
-      <AadsAdUnit />
 
       <Footer
         supportEmail={siteSettings.supportEmail}

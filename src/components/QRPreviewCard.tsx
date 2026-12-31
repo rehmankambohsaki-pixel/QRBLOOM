@@ -15,7 +15,7 @@ import {
   Share2,
   Smartphone,
 } from 'lucide-react';
-import { QRStyleConfig, QRType } from '../types/qr';
+import { QRInputState, QRStyleConfig, QRType } from '../types/qr';
 import {
   AutoScanResult,
   buildQRSvg,
@@ -31,6 +31,7 @@ import {
   svgToDataUrl,
 } from '../utils/qrRenderer';
 import { hasDecoratedCardOuter } from '../utils/qrSvgCore';
+import { validateQRInput } from '../utils/qrPayload';
 import { renderQRAsync } from '../utils/qrWorkerClient';
 import { TranslationDict } from '../utils/i18n';
 import { BouncingDotsLoader } from './SkeletonLoaders';
@@ -66,6 +67,7 @@ function getContrastRatio(fg: string, bg: string): number {
 
 interface QRPreviewCardProps {
   activeType: QRType;
+  inputs?: QRInputState;
   debouncedPayload: string;
   livePayload: string;
   isEmptyPlaceholder: boolean;
@@ -83,6 +85,7 @@ interface PreviewRenderState {
 
 export const QRPreviewCard = memo(function QRPreviewCard({
   activeType,
+  inputs,
   debouncedPayload,
   livePayload,
   isEmptyPlaceholder,
@@ -92,6 +95,10 @@ export const QRPreviewCard = memo(function QRPreviewCard({
   t,
 }: QRPreviewCardProps) {
   const normalizedStyle = useMemo(() => normalizeQRStyle(style), [style]);
+  const validationError = useMemo(
+    () => (inputs ? validateQRInput(activeType, inputs).error : null),
+    [activeType, inputs]
+  );
   const deferredPayload = useDeferredValue(debouncedPayload);
   const deferredStyle = useDeferredValue(normalizedStyle);
 
@@ -355,31 +362,31 @@ export const QRPreviewCard = memo(function QRPreviewCard({
   }, []);
 
   const handleDownloadPng = useCallback(async () => {
-    if (previewState.error) return;
+    if (validationError || previewState.error) return;
     await downloadQRAsPng(livePayload, normalizedStyle, `qrbloom-${activeType}.png`);
     onSaveHistorySnapshot(livePayload, normalizedStyle);
     onQrExported?.(activeType);
     showToast('PNG downloaded');
-  }, [previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
 
   const handleDownloadSvg = useCallback(() => {
-    if (previewState.error) return;
+    if (validationError || previewState.error) return;
     downloadQRAsSvg(livePayload, normalizedStyle, `qrbloom-${activeType}.svg`);
     onSaveHistorySnapshot(livePayload, normalizedStyle);
     onQrExported?.(activeType);
     showToast('SVG downloaded');
-  }, [previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
 
   const handleDownloadPdf = useCallback(async () => {
-    if (previewState.error) return;
+    if (validationError || previewState.error) return;
     await downloadQRAsPdf(livePayload, normalizedStyle, `qrbloom-${activeType}.pdf`);
     onSaveHistorySnapshot(livePayload, normalizedStyle);
     onQrExported?.(activeType);
     showToast('PDF downloaded');
-  }, [previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
 
   const handleDownloadTransparentPng = useCallback(async () => {
-    if (previewState.error) return;
+    if (validationError || previewState.error) return;
     await downloadQRAsTransparentPanelPng(
       livePayload,
       normalizedStyle,
@@ -388,16 +395,16 @@ export const QRPreviewCard = memo(function QRPreviewCard({
     onSaveHistorySnapshot(livePayload, normalizedStyle);
     onQrExported?.(activeType);
     showToast('Transparent PNG downloaded');
-  }, [previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
 
   const handleCopySvg = useCallback(async () => {
-    if (previewState.error) return;
+    if (validationError || previewState.error) return;
     const svg = buildQRSvg(livePayload, normalizedStyle, normalizedStyle.exportSize);
     await navigator.clipboard.writeText(svg);
     onQrExported?.(activeType);
     setCopiedType('svg');
     window.setTimeout(() => setCopiedType(null), 2000);
-  }, [previewState.error, livePayload, normalizedStyle, activeType, onQrExported]);
+  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType, onQrExported]);
 
   const handleCopyPayload = useCallback(async () => {
     await navigator.clipboard.writeText(livePayload);
@@ -406,7 +413,7 @@ export const QRPreviewCard = memo(function QRPreviewCard({
   }, [livePayload]);
 
   const handleNativeShare = useCallback(async () => {
-    if (previewState.error) return;
+    if (validationError || previewState.error) return;
     try {
       const canvas = await renderQRToCanvas(livePayload, normalizedStyle, 800);
       const blob = await new Promise<Blob | null>((resolve) =>
@@ -435,10 +442,10 @@ export const QRPreviewCard = memo(function QRPreviewCard({
     } catch {
       // User dismissed share sheet cleanly
     }
-  }, [previewState.error, livePayload, normalizedStyle, activeType]);
+  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType]);
 
   const handleCopyPngImage = useCallback(async () => {
-    if (previewState.error) return;
+    if (validationError || previewState.error) return;
     try {
       const canvas = await renderQRToCanvas(livePayload, normalizedStyle, 800);
       const blob = await new Promise<Blob | null>((resolve) =>
@@ -452,7 +459,7 @@ export const QRPreviewCard = memo(function QRPreviewCard({
     } catch {
       // Clipboard write unavailable
     }
-  }, [previewState.error, livePayload, normalizedStyle]);
+  }, [validationError, previewState.error, livePayload, normalizedStyle]);
 
   const handleSaveManualHistory = useCallback(() => {
     onSaveHistorySnapshot(livePayload, normalizedStyle);
@@ -460,7 +467,7 @@ export const QRPreviewCard = memo(function QRPreviewCard({
     showToast('Saved to History');
   }, [onSaveHistorySnapshot, livePayload, normalizedStyle, onQrExported, activeType, showToast]);
 
-  const renderError = previewState.error;
+  const renderError = validationError || previewState.error;
   const previewDataUrl = previewState.dataUrl;
   const contrastRatio = scannability.ratio;
   const lowContrast = scannability.contrastStatus === 'warn';
@@ -486,7 +493,7 @@ export const QRPreviewCard = memo(function QRPreviewCard({
         {renderError ? (
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 dark:text-red-400">
             <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-            <span>Limit exceeded</span>
+            <span>{validationError ? 'Check input' : 'Limit exceeded'}</span>
           </span>
         ) : scannability.rating === 'Risky' || (scanTestState.result && !scanTestState.result.matches) ? (
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">

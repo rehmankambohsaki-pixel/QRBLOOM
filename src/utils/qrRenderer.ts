@@ -23,7 +23,9 @@ export type { QRMatrix } from './qrSvgCore';
 async function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (!src.startsWith('data:')) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => resolve(img);
     img.onerror = (err) => reject(err);
     img.src = src;
@@ -92,8 +94,9 @@ export async function renderQRToCanvas(
 ): Promise<HTMLCanvasElement> {
   const style = normalizeQRStyle(rawStyle);
   const size = baseSize ?? style.exportSize;
+  const matrix = createQRMatrix(payload, style.errorCorrection);
   const svg = buildQRSvg(payload, style, size);
-  const metrics = getLayoutMetrics(size, style);
+  const metrics = getLayoutMetrics(size, style, matrix.size);
 
   const canvas = document.createElement('canvas');
   canvas.width = metrics.totalWidth;
@@ -106,8 +109,28 @@ export async function renderQRToCanvas(
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   } catch {
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Reliable fallback: draw the raw QR matrix directly so exports are never blank white
+    const isTrans = style.transparentBg || style.bgMode === 'transparent';
+    if (!isTrans) {
+      ctx.fillStyle = style.qrPanelColor || style.bgColor || '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    const cell = metrics.qrInnerSize / matrix.size;
+    const startX = metrics.qrOriginX + metrics.pad;
+    const startY = metrics.qrOriginY + metrics.pad;
+    ctx.fillStyle = style.fgColor || '#0F172A';
+    for (let r = 0; r < matrix.size; r++) {
+      for (let c = 0; c < matrix.size; c++) {
+        if (matrix.data[r * matrix.size + c]) {
+          ctx.fillRect(
+            startX + c * cell,
+            startY + r * cell,
+            Math.ceil(cell),
+            Math.ceil(cell)
+          );
+        }
+      }
+    }
   }
 
   return canvas;
@@ -187,7 +210,7 @@ export function downloadQRAsSvg(
   filename = 'qrbloom-code.svg'
 ) {
   const normalized = normalizeQRStyle(style);
-  const svg = buildQRSvg(payload, normalized, normalized.exportSize);
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>\n${buildQRSvg(payload, normalized, normalized.exportSize)}`;
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
   triggerBlobDownload(blob, filename);
 }

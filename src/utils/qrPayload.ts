@@ -64,7 +64,8 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
   switch (type) {
     case 'url': {
       const trimmed = data.url.trim();
-      return trimmed || 'https://qrbloom.online';
+      if (!trimmed) return 'https://qrbloom.online';
+      return normalizePublicHttpUrl(trimmed) || trimmed;
     }
     case 'text': {
       const trimmed = data.text.trim();
@@ -73,8 +74,14 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
     case 'wifi': {
       const { ssid, password, encryption, hidden } = data.wifi;
       const safeSsid = escapeWifiField(ssid.trim() || 'MyWiFiNetwork');
-      const safePass = encryption === 'nopass' ? '' : escapeWifiField(password);
-      return `WIFI:T:${encryption};S:${safeSsid};P:${safePass};H:${hidden ? 'true' : 'false'};;`;
+      const parts = [`T:${encryption}`, `S:${safeSsid}`];
+      if (encryption !== 'nopass') {
+        parts.push(`P:${escapeWifiField(password)}`);
+      }
+      if (hidden) {
+        parts.push('H:true');
+      }
+      return `WIFI:${parts.join(';')};;`;
     }
     case 'whatsapp': {
       const digits = data.whatsapp.phone.replace(/[^\d]/g, '') || '15551234567';
@@ -86,7 +93,7 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
     case 'telegram': {
       let raw = data.telegram.username.trim();
       if (!raw) return 'https://t.me/qrbloom';
-      raw = raw.replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '').replace(/^@/, '');
+      raw = raw.replace(/^https?:\/\/(?:www\.)?(t\.me|telegram\.me)\//i, '').replace(/^@/, '');
       return `https://t.me/${raw}`;
     }
     case 'sms': {
@@ -96,11 +103,14 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
     }
     case 'email': {
       const to = data.email.to.trim() || 'hello@example.com';
-      const params = new URLSearchParams();
-      if (data.email.subject.trim()) params.set('subject', data.email.subject.trim());
-      if (data.email.body.trim()) params.set('body', data.email.body.trim());
-      const query = params.toString();
-      return query ? `mailto:${to}?${query}` : `mailto:${to}`;
+      const queryParts: string[] = [];
+      if (data.email.subject.trim()) {
+        queryParts.push(`subject=${encodeURIComponent(data.email.subject.trim())}`);
+      }
+      if (data.email.body.trim()) {
+        queryParts.push(`body=${encodeURIComponent(data.email.body.trim())}`);
+      }
+      return queryParts.length > 0 ? `mailto:${to}?${queryParts.join('&')}` : `mailto:${to}`;
     }
     case 'phone': {
       const cleaned = data.phone.phone.replace(/[^\d+]/g, '') || '+15551234567';
@@ -108,27 +118,35 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
     }
     case 'vcard': {
       const v = data.vcard;
-      const first = escapeVcardField(v.firstName.trim() || 'Alex');
-      const last = escapeVcardField(v.lastName.trim() || 'Morgan');
+      const rawFirst = v.firstName.trim();
+      const rawLast = v.lastName.trim();
+      const hasName = Boolean(rawFirst || rawLast);
+      const first = hasName ? escapeVcardField(rawFirst) : 'Contact';
+      const last = hasName ? escapeVcardField(rawLast) : '';
+      const fullName = [first, last].filter(Boolean).join(' ').trim();
       const lines = [
         'BEGIN:VCARD',
         'VERSION:3.0',
         `N:${last};${first};;;`,
-        `FN:${first} ${last}`.trim(),
+        `FN:${fullName}`,
       ];
       if (v.company.trim()) lines.push(`ORG:${escapeVcardField(v.company.trim())}`);
       if (v.title.trim()) lines.push(`TITLE:${escapeVcardField(v.title.trim())}`);
-      if (v.phone.trim()) lines.push(`TEL;TYPE=CELL:${v.phone.trim().replace(/[\r\n]/g, '')}`);
+      if (v.phone.trim()) lines.push(`TEL;TYPE=CELL:${v.phone.trim().replace(/[^\d+]/g, '') || v.phone.trim().replace(/[\r\n]/g, '')}`);
       if (v.email.trim()) lines.push(`EMAIL:${v.email.trim().replace(/[\r\n]/g, '')}`);
-      if (v.website.trim()) lines.push(`URL:${v.website.trim().replace(/[\r\n]/g, '')}`);
+      if (v.website.trim()) {
+        const normalizedSite = normalizePublicHttpUrl(v.website.trim());
+        if (normalizedSite) lines.push(`URL:${normalizedSite.replace(/[\r\n]/g, '')}`);
+      }
       if (v.address.trim()) lines.push(`ADR;TYPE=WORK:;;${escapeVcardField(v.address.trim())};;;;`);
       lines.push('END:VCARD');
-      return lines.join('\n');
+      return lines.join('\r\n');
     }
     case 'mecard': {
       const m = data.mecard;
       const fields: string[] = [];
-      fields.push(`N:${escapeMeCardField(m.name || 'Alex Morgan')}`);
+      const meName = m.name.trim() || 'Contact';
+      fields.push(`N:${escapeMeCardField(meName)}`);
       if (m.phone.trim()) fields.push(`TEL:${m.phone.trim().replace(/[^\d+]/g, '')}`);
       if (m.email.trim()) fields.push(`EMAIL:${escapeMeCardField(m.email)}`);
       if (m.url.trim()) {
@@ -141,15 +159,20 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
     }
     case 'upi': {
       const { vpa, name, amount, note } = data.upi;
-      const params = new URLSearchParams();
-      params.set('pa', vpa.trim() || 'merchant@upi');
-      params.set('pn', name.trim() || 'QRBloom Merchant');
+      const cleanVpa = vpa.trim() || 'merchant@upi';
+      const safePa = encodeURIComponent(cleanVpa).replace(/%40/g, '@');
+      const parts = [
+        `pa=${safePa}`,
+        `pn=${encodeURIComponent(name.trim() || 'QRBloom Merchant')}`,
+      ];
       if (amount.trim() && !Number.isNaN(Number(amount)) && Number(amount) > 0) {
-        params.set('am', Number(amount).toFixed(2));
+        parts.push(`am=${Number(amount).toFixed(2)}`);
       }
-      params.set('cu', 'INR');
-      if (note.trim()) params.set('tn', note.trim());
-      return `upi://pay?${params.toString()}`;
+      parts.push('cu=INR');
+      if (note.trim()) {
+        parts.push(`tn=${encodeURIComponent(note.trim())}`);
+      }
+      return `upi://pay?${parts.join('&')}`;
     }
     case 'geo': {
       const lat = data.geo.latitude.trim() || '37.7749';
@@ -165,6 +188,9 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
         return 'https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4';
       }
       if (/^https?:\/\//i.test(raw)) return raw;
+      if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/.test(raw)) {
+        return normalizePublicHttpUrl(raw) || raw;
+      }
       return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(raw)}`;
     }
     case 'googlemapsplace': {
@@ -173,6 +199,9 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
         return 'https://www.google.com/maps/search/?api=1&query=Googleplex';
       }
       if (/^https?:\/\//i.test(raw)) return raw;
+      if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/.test(raw)) {
+        return normalizePublicHttpUrl(raw) || raw;
+      }
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`;
     }
     case 'googleform': {
@@ -215,7 +244,7 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
     case 'paypal': {
       const raw = data.paypal.usernameOrUrl.trim();
       if (/^https?:\/\//i.test(raw)) return raw;
-      const handle = (raw || 'qrbloom').replace(/^@/, '').replace(/^paypal\.me\//i, '');
+      const handle = (raw || 'qrbloom').replace(/^@/, '').replace(/^(?:www\.)?paypal\.me\//i, '');
       const amt = data.paypal.amount.trim();
       const cur = (data.paypal.currency || 'USD').toUpperCase();
       return amt && !Number.isNaN(Number(amt)) && Number(amt) > 0
@@ -325,8 +354,16 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
     }
     case 'event': {
       const { title, date, time, endTime, location, description } = data.event;
-      const dtStart = formatIcsDateTime(date, time);
-      const dtEnd = formatIcsDateTime(date, endTime || time || '11:00');
+      const startTime = time || '10:00';
+      let computedEnd = endTime;
+      if (!computedEnd) {
+        const [hRaw, mRaw] = startTime.split(':').map(Number);
+        const nextHour = Math.min(23, (Number.isFinite(hRaw) ? hRaw : 10) + 1);
+        const mins = Number.isFinite(mRaw) ? mRaw : 0;
+        computedEnd = `${String(nextHour).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+      }
+      const dtStart = formatIcsDateTime(date, startTime);
+      const dtEnd = formatIcsDateTime(date, computedEnd);
       const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
@@ -338,9 +375,151 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
       if (location.trim()) lines.push(`LOCATION:${escapeIcsField(location.trim())}`);
       if (description.trim()) lines.push(`DESCRIPTION:${escapeIcsField(description.trim())}`);
       lines.push('END:VEVENT', 'END:VCALENDAR');
-      return lines.join('\n');
+      return lines.join('\r\n');
     }
   }
+}
+
+export interface QRInputValidationResult {
+  valid: boolean;
+  error: string | null;
+}
+
+const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const UNSAFE_SCHEME_RE = /^(?:javascript|data|vbscript|blob|file):/i;
+
+export function validateQRInput(type: QRType, data: QRInputState): QRInputValidationResult {
+  if (isUserInputEmpty(type, data)) {
+    return { valid: true, error: null };
+  }
+
+  switch (type) {
+    case 'url': {
+      const raw = data.url.trim();
+      if (UNSAFE_SCHEME_RE.test(raw)) {
+        return { valid: false, error: 'Unsupported link scheme. Enter an https:// website URL.' };
+      }
+      const normalized = normalizePublicHttpUrl(raw);
+      try {
+        const parsed = new URL(normalized);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          return { valid: false, error: 'Enter a valid http:// or https:// website URL.' };
+        }
+        if (!parsed.hostname.includes('.')) {
+          return { valid: false, error: 'Enter a complete domain name (for example https://example.com).' };
+        }
+      } catch {
+        return { valid: false, error: 'Invalid website URL. Include a valid domain such as https://example.com.' };
+      }
+      break;
+    }
+    case 'googleform': {
+      const raw = data.googleform.formUrl.trim();
+      if (UNSAFE_SCHEME_RE.test(raw)) {
+        return { valid: false, error: 'Enter a valid Google Form https:// link.' };
+      }
+      break;
+    }
+    case 'email': {
+      if (!SIMPLE_EMAIL_RE.test(data.email.to.trim())) {
+        return { valid: false, error: 'Enter a valid recipient email address (for example name@example.com).' };
+      }
+      break;
+    }
+    case 'phone': {
+      const digits = data.phone.phone.replace(/\D/g, '');
+      if (digits.length < 3) {
+        return { valid: false, error: 'Enter a valid phone number with at least 3 digits.' };
+      }
+      break;
+    }
+    case 'sms': {
+      const digits = data.sms.phone.replace(/\D/g, '');
+      if (digits.length < 3) {
+        return { valid: false, error: 'Enter a valid SMS phone number with at least 3 digits.' };
+      }
+      break;
+    }
+    case 'whatsapp': {
+      const digits = data.whatsapp.phone.replace(/\D/g, '');
+      if (digits.length < 6) {
+        return { valid: false, error: 'Enter a WhatsApp number including country code (at least 6 digits).' };
+      }
+      break;
+    }
+    case 'wifi': {
+      if (data.wifi.encryption !== 'nopass' && data.wifi.password.length === 0) {
+        return { valid: false, error: 'Enter the WiFi password or switch Encryption to None / Open.' };
+      }
+      break;
+    }
+    case 'upi': {
+      const vpa = data.upi.vpa.trim();
+      if (!/^[^\s@]+@[^\s@]+$/.test(vpa)) {
+        return { valid: false, error: 'Enter a valid UPI ID containing @ (for example shop@okaxis).' };
+      }
+      const amt = data.upi.amount.trim();
+      if (amt && (Number.isNaN(Number(amt)) || Number(amt) <= 0)) {
+        return { valid: false, error: 'UPI amount must be a positive number.' };
+      }
+      break;
+    }
+    case 'geo': {
+      const lat = Number(data.geo.latitude.trim());
+      const lng = Number(data.geo.longitude.trim());
+      if (Number.isNaN(lat) || lat < -90 || lat > 90) {
+        return { valid: false, error: 'Latitude must be a number between -90 and 90.' };
+      }
+      if (Number.isNaN(lng) || lng < -180 || lng > 180) {
+        return { valid: false, error: 'Longitude must be a number between -180 and 180.' };
+      }
+      break;
+    }
+    case 'vcard': {
+      if (data.vcard.email.trim() && !SIMPLE_EMAIL_RE.test(data.vcard.email.trim())) {
+        return { valid: false, error: 'vCard email address looks invalid.' };
+      }
+      if (data.vcard.website.trim() && UNSAFE_SCHEME_RE.test(data.vcard.website.trim())) {
+        return { valid: false, error: 'vCard website must be a valid http:// or https:// URL.' };
+      }
+      break;
+    }
+    case 'mecard': {
+      if (data.mecard.email.trim() && !SIMPLE_EMAIL_RE.test(data.mecard.email.trim())) {
+        return { valid: false, error: 'MeCard email address looks invalid.' };
+      }
+      if (data.mecard.url.trim() && UNSAFE_SCHEME_RE.test(data.mecard.url.trim())) {
+        return { valid: false, error: 'MeCard website must be a valid http:// or https:// URL.' };
+      }
+      break;
+    }
+    case 'paypal': {
+      const amt = data.paypal.amount.trim();
+      if (amt && (Number.isNaN(Number(amt)) || Number(amt) <= 0)) {
+        return { valid: false, error: 'PayPal amount must be a positive number.' };
+      }
+      break;
+    }
+    case 'crypto': {
+      const amt = data.crypto.amount.trim();
+      if (amt && (Number.isNaN(Number(amt)) || Number(amt) <= 0)) {
+        return { valid: false, error: 'Crypto amount must be a positive number.' };
+      }
+      break;
+    }
+    default:
+      break;
+  }
+
+  const built = buildQRPayload(type, data);
+  if (built.length > QR_MAX_DIRECT_DATA_CHARS) {
+    return {
+      valid: false,
+      error: `Content is too long (${built.length} characters). Keep it under ${QR_MAX_DIRECT_DATA_CHARS} characters for reliable scanning.`,
+    };
+  }
+
+  return { valid: true, error: null };
 }
 
 export function isUserInputEmpty(type: QRType, data: QRInputState): boolean {

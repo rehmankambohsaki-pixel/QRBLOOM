@@ -4,8 +4,8 @@ declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null } | string>;
 };
 
-const ASSET_CACHE = 'qrbloom-assets-v3';
-const HTML_CACHE = 'qrbloom-html-v3';
+const ASSET_CACHE = 'qrbloom-assets-v4';
+const HTML_CACHE = 'qrbloom-html-v4';
 const OFFLINE_URL = '/offline.html';
 
 const EXCLUDED_EXACT_PATHS = new Set([
@@ -26,14 +26,6 @@ const EXCLUDED_HOSTS = [
   'google-analytics.com',
   'analytics.google.com',
   'clarity.ms',
-  '5gvci.com',
-  'quge5.com',
-  '3nbf4.com',
-  'nap5k.com',
-  'n6wxm.com',
-  'uplcm.com',
-  'a-ads.com',
-  'aads.com',
   'firebaseio.com',
   'firebaseapp.com',
   'firestore.googleapis.com',

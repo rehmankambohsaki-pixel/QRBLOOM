@@ -60,30 +60,6 @@ export default defineConfig(() => {
         },
         injectManifest: {
           rollupFormat: 'iife',
-          buildPlugins: {
-            vite: [
-              {
-                name: 'prepend-monetag-sw',
-                enforce: 'post',
-                generateBundle(_options, bundle) {
-                  for (const chunk of Object.values(bundle)) {
-                    if (chunk.type === 'chunk' && chunk.fileName === 'sw.js') {
-                      chunk.code =
-                        'self.options = {\n' +
-                        '    "domain": "3nbf4.com",\n' +
-                        '    "zoneId": 12603078\n' +
-                        '}\n' +
-                        'self.lary = ""\n' +
-                        'try {\n' +
-                        "    importScripts('https://3nbf4.com/act/files/service-worker.min.js?r=sw')\n" +
-                        '} catch (e) {}\n' +
-                        chunk.code;
-                    }
-                  }
-                },
-              },
-            ],
-          },
           globPatterns: [
             'assets/*.{js,css,woff2}',
             'fonts/*.woff2',

@@ -37,7 +37,7 @@ export const DEFAULT_QR_STYLE: QRStyleConfig = {
   logoDataUrl: null,
   stickerId: null,
   logoShape: 'rounded',
-  logoSizePercent: 22,
+  logoSizePercent: 20,
   logoPadding: true,
   logoPaddingPercent: 14,
   logoBgEnabled: true,
@@ -86,6 +86,11 @@ export function normalizeQRStyle(raw?: Partial<QRStyleConfig> | null): QRStyleCo
     merged.logoDataUrl = getStickerIconDataUrl(merged.stickerId);
   }
 
+  // Always enforce High (H) error correction when a center logo/sticker covers modules
+  if (merged.logoDataUrl && merged.errorCorrection !== 'H') {
+    merged.errorCorrection = 'H';
+  }
+
   return merged;
 }
 
@@ -126,11 +131,21 @@ function isDarkModule(matrix: QRMatrix, row: number, col: number): boolean {
   return Boolean(matrix.data[row * matrix.size + col]);
 }
 
-function getLogoBadgeDimensions(qrInnerSize: number, style: QRStyleConfig) {
-  const logoDim = qrInnerSize * (style.logoSizePercent / 100);
+function getLogoBadgeDimensions(
+  qrInnerSize: number,
+  style: QRStyleConfig,
+  matrixSize = 25
+) {
+  const requestedRatio = Math.max(0.08, Math.min(0.32, style.logoSizePercent / 100));
   const padRatio = style.logoBgEnabled
-    ? Math.max(0.02, style.logoPaddingPercent / 100)
-    : Math.max(0.04, (style.logoPaddingPercent / 100) * 0.75);
+    ? Math.max(0.02, Math.min(0.2, style.logoPaddingPercent / 100))
+    : Math.max(0.03, Math.min(0.15, (style.logoPaddingPercent / 100) * 0.75));
+  // Cap total badge width so center clearing stays recoverable under EC level H
+  // (tighter cap for compact 21x21 Version 1 matrices)
+  const maxBadgeRatio = matrixSize <= 21 ? 0.23 : matrixSize <= 25 ? 0.26 : 0.285;
+  const maxLogoRatio = maxBadgeRatio / (1 + padRatio * 2);
+  const safeLogoRatio = Math.min(requestedRatio, maxLogoRatio);
+  const logoDim = qrInnerSize * safeLogoRatio;
   const padPx = logoDim * padRatio;
   const badgeDim = logoDim + padPx * 2;
   return { logoDim, padPx, badgeDim };
@@ -146,8 +161,8 @@ function isInLogoClearZone(
   const effectiveLogo = getEffectiveLogoUrl(style);
   if (!effectiveLogo) return false;
 
-  const { badgeDim } = getLogoBadgeDimensions(qrInnerSize, style);
-  const halfM = (badgeDim / qrInnerSize) * count * 0.5 + 0.14;
+  const { badgeDim } = getLogoBadgeDimensions(qrInnerSize, style, count);
+  const halfM = (badgeDim / qrInnerSize) * count * 0.5 + 0.04;
   const cx = count / 2;
   const cy = count / 2;
 
@@ -189,11 +204,17 @@ function getFontSizeScale(size: FrameFontSize): number {
   return 1;
 }
 
-export function getLayoutMetrics(baseSize: number, rawStyle: QRStyleConfig) {
+export function getLayoutMetrics(
+  baseSize: number,
+  rawStyle: QRStyleConfig,
+  matrixSize = 25
+) {
   const style = normalizeQRStyle(rawStyle);
   const extraCardPad =
     style.bgCardPadding > 0 ? Math.round(baseSize * (style.bgCardPadding / 400)) : 0;
-  const pad = Math.round(baseSize * 0.058) + extraCardPad;
+  // ISO/IEC 18004 requires a quiet zone of at least 4 modules on every side.
+  const isoFourModulesPad = Math.ceil(baseSize * (4 / (Math.max(21, matrixSize) + 8)));
+  const pad = Math.max(isoFourModulesPad, Math.round(baseSize * 0.06)) + extraCardPad;
 
   let topSpace = 0;
   let bottomSpace = 0;
@@ -787,7 +808,7 @@ export function buildQRSvg(
 ): string {
   const style = normalizeQRStyle(rawStyle);
   const matrix = createQRMatrix(payload, style.errorCorrection);
-  const metrics = getLayoutMetrics(renderSize, style);
+  const metrics = getLayoutMetrics(renderSize, style, matrix.size);
   const cell = metrics.qrInnerSize / matrix.size;
   const qrStartX = metrics.qrOriginX + metrics.pad;
   const qrStartY = metrics.qrOriginY + metrics.pad;
@@ -883,7 +904,7 @@ export function buildQRSvg(
   let logoSvg = '';
   const effectiveLogo = getEffectiveLogoUrl(style);
   if (effectiveLogo) {
-    const { logoDim, badgeDim } = getLogoBadgeDimensions(metrics.qrInnerSize, style);
+    const { logoDim, badgeDim } = getLogoBadgeDimensions(metrics.qrInnerSize, style, matrix.size);
     const centerX = qrStartX + metrics.qrInnerSize / 2;
     const centerY = qrStartY + metrics.qrInnerSize / 2;
     const lx = centerX - logoDim / 2;

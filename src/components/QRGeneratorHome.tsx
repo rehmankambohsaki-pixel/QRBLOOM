@@ -40,7 +40,6 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { HomeCoreInputs } from './forms/HomeCoreInputs';
 import { QRPreviewCard } from './QRPreviewCard';
 import { AdBanner } from './AdBanner';
-import { MonetagDirectLink } from './MonetagDirectLink';
 import {
   CustomizationPanelSkeleton,
   HistorySectionSkeleton,
@@ -315,6 +314,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
             >
               <QRPreviewCard
                 activeType={activeType}
+                inputs={inputs}
                 debouncedPayload={debouncedPayload}
                 livePayload={payload}
                 isEmptyPlaceholder={isEmptyPlaceholder}
@@ -440,11 +440,6 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
           <AdBanner slotId="home-below-generator" placement="below-generator" enabled={adsenseEnabled} />
         </div>
       )}
-
-      {/* Sponsored Direct Link Strip (clearly labeled, never overlaps QR controls) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
-        <MonetagDirectLink variant="strip" />
-      </div>
 
       {/* QR History Section (Last 20) — lazy-loaded below the fold with exact height reservation */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
