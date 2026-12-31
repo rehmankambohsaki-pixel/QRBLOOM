@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { TapTransitionProvider } from './hooks/useTapTransition.tsx';
+import { AuthProvider } from './contexts/AuthContext.tsx';
 import './index.css';
 
 function removeInitialSplash() {
@@ -19,9 +20,11 @@ window.setTimeout(removeInitialSplash, 1200);
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
     <BrowserRouter>
-      <TapTransitionProvider>
-        <App />
-      </TapTransitionProvider>
+      <AuthProvider>
+        <TapTransitionProvider>
+          <App />
+        </TapTransitionProvider>
+      </AuthProvider>
     </BrowserRouter>
   </ErrorBoundary>
 );

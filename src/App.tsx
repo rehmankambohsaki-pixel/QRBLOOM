@@ -33,6 +33,19 @@ const AD_EXCLUDED_PATHS: ReadonlySet<string> = new Set([
   '/disclaimer',
   '/terms',
   '/contact',
+  '/login',
+  '/signup',
+  '/register',
+  '/forgot-password',
+  '/dashboard',
+  '/admin',
+]);
+
+const FULLSCREEN_AUTH_PATHS: ReadonlySet<string> = new Set([
+  '/login',
+  '/signup',
+  '/register',
+  '/forgot-password',
 ]);
 import { trackGa4PageView } from './utils/ga4';
 import {
@@ -132,6 +145,31 @@ const QrCodeTypesPage = lazyWithRetry(() =>
 const GuidesPage = lazyWithRetry(() =>
   import('./components/GuidesPage').then((m) => ({
     default: m.GuidesPage,
+  }))
+);
+const LoginPage = lazyWithRetry(() =>
+  import('./components/auth/LoginPage').then((m) => ({
+    default: m.LoginPage,
+  }))
+);
+const SignupPage = lazyWithRetry(() =>
+  import('./components/auth/SignupPage').then((m) => ({
+    default: m.SignupPage,
+  }))
+);
+const ForgotPasswordPage = lazyWithRetry(() =>
+  import('./components/auth/ForgotPasswordPage').then((m) => ({
+    default: m.ForgotPasswordPage,
+  }))
+);
+const DashboardPage = lazyWithRetry(() =>
+  import('./components/auth/DashboardPage').then((m) => ({
+    default: m.DashboardPage,
+  }))
+);
+const AdminDashboardPage = lazyWithRetry(() =>
+  import('./components/admin/AdminDashboardPage').then((m) => ({
+    default: m.AdminDashboardPage,
   }))
 );
 
@@ -737,6 +775,12 @@ export default function App() {
                 path="/terms"
                 element={<TermsPage supportEmail={siteSettings.supportEmail} />}
               />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/register" element={<SignupPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/dashboard" element={<DashboardPage history={history} />} />
+              <Route path="/admin" element={<AdminDashboardPage />} />
               <Route path="/site-map" element={<HtmlSitemapPage />} />
               <Route path="*" element={<NotFoundPage onNavigate={navigate} />} />
             </Routes>
@@ -744,13 +788,15 @@ export default function App() {
         </div>
       </main>
 
-      <Footer
-        supportEmail={siteSettings.supportEmail}
-        enableTemplates={siteSettings.enableTemplates}
-        enableTools={siteSettings.enableTools}
-        enableBlog={siteSettings.enableBlog}
-        t={t}
-      />
+      {!FULLSCREEN_AUTH_PATHS.has(location.pathname.replace(/\/+$/, '') || '/') && (
+        <Footer
+          supportEmail={siteSettings.supportEmail}
+          enableTemplates={siteSettings.enableTemplates}
+          enableTools={siteSettings.enableTools}
+          enableBlog={siteSettings.enableBlog}
+          t={t}
+        />
+      )}
 
       {/* Non-shifting bottom floating announcement notice */}
       {!announcementDismissed &&

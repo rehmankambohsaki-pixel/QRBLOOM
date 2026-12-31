@@ -110,6 +110,28 @@ export function ContactPage({ supportEmail = 'info@qrbloom.online' }: ContactPag
     }
 
     setSubmitting(true);
+    try {
+      const [{ db }, { doc, setDoc, serverTimestamp }] = await Promise.all([
+        import('../firebase'),
+        import('firebase/firestore'),
+      ]);
+      const randomPart =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID().replace(/-/g, '').slice(0, 20)
+          : `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      const messageId = `msg_${randomPart}`;
+      const formattedMessage = `[${category}] ${message.trim()}`.slice(0, 2000);
+      await setDoc(doc(db, 'contactMessages', messageId), {
+        messageId,
+        name: name.trim().slice(0, 100),
+        email: email.trim().slice(0, 160),
+        message: formattedMessage,
+        status: 'unread',
+        createdAt: serverTimestamp(),
+      });
+    } catch {
+      // Keep the existing mailto confirmation working cleanly even offline
+    }
     setSubmitted(true);
     setSubmitting(false);
   };

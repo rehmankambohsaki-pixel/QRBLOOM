@@ -42,7 +42,13 @@ export type RoutePath =
   | '/event-qr-code-generator'
   | '/social-media-qr-code-generator'
   | '/google-form-qr-code-generator'
-  | '/mecard-free-contact-qr-code-generator';
+  | '/mecard-free-contact-qr-code-generator'
+  | '/login'
+  | '/signup'
+  | '/register'
+  | '/forgot-password'
+  | '/dashboard'
+  | '/admin';
 
 export type QRType =
   | 'url'

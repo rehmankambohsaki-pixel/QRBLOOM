@@ -28,6 +28,75 @@
       },
       "required": ["uid", "email", "role", "createdAt"]
     },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated QRBloom user profile keyed by Firebase Auth UID. Plan and role are read-only for clients to prevent self-escalation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["password", "google", "mixed"]
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "pro"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"]
+        },
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "provider",
+        "plan",
+        "role",
+        "emailVerified",
+        "createdAt",
+        "updatedAt",
+        "lastLoginAt"
+      ]
+    },
     "VisitorSession": {
       "title": "VisitorSession",
       "description": "Privacy-safe anonymous visitor counter and device telemetry with zero PII.",
@@ -193,6 +262,10 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Admin directory used for RBAC verification."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles keyed by Firebase Auth UID."
     },
     "/visitors/{visitorId}": {
       "schema": { "$ref": "#/entities/VisitorSession" },

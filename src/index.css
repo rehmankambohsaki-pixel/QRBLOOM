@@ -294,6 +294,287 @@ html.dark .qrb-dot--mid {
   }
 }
 
+/* QRBloom Authentication — Video-matched Neon Cyan Diagonal Sweep Design */
+.qrb-auth-backdrop {
+  background-color: #10141f;
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(0, 212, 255, 0.09), transparent 56%),
+    linear-gradient(180deg, #131826 0%, #0b0e17 100%);
+}
+
+.qrb-auth-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 880px;
+  min-height: 560px;
+  background-color: #080d16;
+  border: 2px solid #00d4ff;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow:
+    0 0 25px rgba(0, 212, 255, 0.55),
+    0 0 65px rgba(0, 212, 255, 0.16),
+    0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+/* Mobile angled welcome banner */
+.qrb-auth-mobile-banner {
+  background: linear-gradient(135deg, #00d4ff 0%, #0b7b99 52%, #08232d 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 0 100%);
+  box-shadow: 0 4px 20px rgba(0, 212, 255, 0.25);
+}
+
+/* Desktop diagonal sweeping turquoise gradient layer */
+.qrb-auth-diagonal-bg {
+  position: absolute;
+  top: -120px;
+  right: -40px;
+  width: 960px;
+  height: 780px;
+  background: linear-gradient(45deg, #08131d 0%, #063d4d 38%, #00b8e6 78%, #00e5ff 100%);
+  border-bottom: 3px solid #00d4ff;
+  border-left: 3px solid #00d4ff;
+  box-shadow: 0 0 28px rgba(0, 212, 255, 0.45);
+  transform-origin: bottom right;
+  transform: rotate(10deg) skewY(40deg);
+  transition: transform 0.9s cubic-bezier(0.7, 0, 0.25, 1),
+    background 0.9s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.qrb-auth-wrapper[data-mode='signup'] .qrb-auth-diagonal-bg {
+  transform: rotate(0deg) skewY(0deg);
+  transition-delay: 0.15s;
+}
+
+.qrb-auth-diagonal-bg2 {
+  position: absolute;
+  top: 100%;
+  left: 250px;
+  width: 980px;
+  height: 820px;
+  background: #080d16;
+  border-top: 3px solid #00d4ff;
+  box-shadow: 0 0 24px rgba(0, 212, 255, 0.38);
+  transform-origin: bottom left;
+  transform: rotate(0deg) skewY(0deg);
+  transition: transform 0.9s cubic-bezier(0.7, 0, 0.25, 1);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.qrb-auth-wrapper[data-mode='signup'] .qrb-auth-diagonal-bg2 {
+  transform: rotate(-11deg) skewY(-41deg);
+  transition-delay: 0.35s;
+}
+
+/* Smooth sweeping wipe curtain visible mid-transition on desktop */
+.qrb-auth-sweep-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  background: linear-gradient(125deg, #07222c 0%, #055e75 45%, #00c8f5 100%);
+  border-left: 2px solid rgba(0, 229, 255, 0.85);
+  border-right: 2px solid rgba(0, 229, 255, 0.85);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(115%) skewX(-18deg);
+}
+
+.qrb-auth-sweep-layer[data-sweeping='to-signup'] {
+  animation: qrb-sweep-left 0.62s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.qrb-auth-sweep-layer[data-sweeping='to-login'] {
+  animation: qrb-sweep-right 0.62s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes qrb-sweep-left {
+  0% {
+    opacity: 0.95;
+    transform: translateX(112%) skewX(-16deg);
+  }
+  48% {
+    opacity: 0.96;
+    transform: translateX(0%) skewX(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-112%) skewX(-16deg);
+  }
+}
+
+@keyframes qrb-sweep-right {
+  0% {
+    opacity: 0.95;
+    transform: translateX(-112%) skewX(16deg);
+  }
+  48% {
+    opacity: 0.96;
+    transform: translateX(0%) skewX(8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(112%) skewX(16deg);
+  }
+}
+
+/* Video-matched Underline Inputs */
+.qrb-auth-underline-field {
+  position: relative;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.55);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.qrb-auth-underline-field:hover {
+  border-bottom-color: rgba(0, 212, 255, 0.72);
+}
+
+.qrb-auth-underline-field:focus-within {
+  border-bottom-color: #00d4ff;
+  box-shadow: 0 2px 10px -4px rgba(0, 212, 255, 0.75);
+}
+
+.qrb-auth-underline-field[data-invalid='true'] {
+  border-bottom-color: #fb7185;
+}
+
+.qrb-auth-underline-input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  padding: 0.45rem 2.25rem 0.5rem 0;
+  font-size: 0.92rem;
+  min-height: 38px;
+}
+
+.qrb-auth-underline-input::placeholder {
+  color: rgba(148, 163, 184, 0.65);
+}
+
+.qrb-auth-underline-input:focus {
+  outline: none;
+}
+
+/* Keep browser autofill clean on dark navy */
+.qrb-auth-underline-input:-webkit-autofill,
+.qrb-auth-underline-input:-webkit-autofill:hover,
+.qrb-auth-underline-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 40px #080d16 inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Video-matched Pill Cyan Gradient Primary Button */
+.qrb-auth-pill-btn {
+  background: linear-gradient(180deg, #00b8e6 0%, #06738c 55%, #053847 100%);
+  border: 1.5px solid #00d4ff;
+  color: #ffffff;
+  border-radius: 9999px;
+  box-shadow: 0 0 18px rgba(0, 212, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.qrb-auth-pill-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+  box-shadow: 0 0 26px rgba(0, 212, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.qrb-auth-pill-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Matching clean forgot-password input styling */
+.qrb-auth-input {
+  background-color: #0b1830;
+  border: 1px solid rgba(71, 85, 105, 0.72);
+  color: #f8fafc;
+  transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.qrb-auth-input:focus {
+  outline: none;
+  border-color: #00d4ff;
+  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.22);
+}
+
+.qrb-auth-primary-btn {
+  background: linear-gradient(180deg, #00b8e6 0%, #06738c 55%, #053847 100%);
+  border: 1.5px solid #00d4ff;
+  color: #ffffff;
+  border-radius: 9999px;
+  box-shadow: 0 0 18px rgba(0, 212, 255, 0.35);
+}
+
+.qrb-auth-card {
+  background-color: #080d16;
+  border: 2px solid #00d4ff;
+  border-radius: 6px;
+  box-shadow: 0 0 25px rgba(0, 212, 255, 0.55), 0 0 65px rgba(0, 212, 255, 0.16);
+}
+
+.qrb-auth-welcome-left {
+  background: linear-gradient(145deg, #00d4ff 0%, #077b96 52%, #07222c 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 0 100%);
+}
+
+.qrb-auth-welcome-right {
+  background: linear-gradient(215deg, #00d4ff 0%, #077b96 52%, #07222c 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 0 100%);
+}
+
+.qrb-auth-edge-left,
+.qrb-auth-edge-right {
+  background: #00d4ff;
+  clip-path: polygon(0 0, 100% 0, 100% 83.2%, 0 100%);
+}
+
+@media (min-width: 768px) {
+  .qrb-auth-welcome-left {
+    clip-path: polygon(0 0, 100% 0, 74% 100%, 0 100%);
+  }
+
+  .qrb-auth-edge-left {
+    clip-path: polygon(0 0, 100% 0, 75% 100%, 0 100%);
+  }
+
+  .qrb-auth-welcome-right {
+    clip-path: polygon(26% 0, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .qrb-auth-edge-right {
+    clip-path: polygon(25% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+/* Sharp diagonal split helper for desktop AuthExperience */
+.qrb-split-panel-login {
+  background: linear-gradient(135deg, #08232d 0%, #055e75 45%, #00d4ff 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 34% 100%);
+}
+
+.qrb-split-edge-login {
+  background: linear-gradient(180deg, #00e5ff 0%, #00a8cc 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 33.4% 100%);
+}
+
+.qrb-split-panel-signup {
+  background: linear-gradient(225deg, #08232d 0%, #055e75 45%, #00d4ff 100%);
+  clip-path: polygon(0 0, 100% 0, 66% 100%, 0 100%);
+}
+
+.qrb-split-edge-signup {
+  background: linear-gradient(180deg, #00e5ff 0%, #00a8cc 100%);
+  clip-path: polygon(0 0, 100% 0, 66.6% 100%, 0 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

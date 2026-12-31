@@ -82,6 +82,12 @@ export default defineConfig(() => {
             '**/LegalPages-*.js',
             '**/qrTypeLandingData-*.js',
             '**/seoData-*.js',
+            '**/firebase-vendor-*.js',
+            '**/LoginPage-*.js',
+            '**/SignupPage-*.js',
+            '**/ForgotPasswordPage-*.js',
+            '**/DashboardPage-*.js',
+            '**/AdminDashboardPage-*.js',
           ],
         },
         devOptions: {
@@ -140,7 +146,7 @@ export default defineConfig(() => {
         resolveDependencies(_filename, deps) {
           return deps.filter(
             (dep) =>
-              !/(QRCustomizationPanel|csvParser|jspdf|html2canvas|jsqr|jszip|ToolsPage|ToolsScannerTab|ToolsBulkTab|ToolsBarcodeTab|QrScannerPage|BulkQrPage|BarcodeGeneratorPage|BlogPage|TemplatesPage|AboutPage|FaqPage|ContactPage|LegalPages|HtmlSitemapPage|LandingGeneratorPage|UtmBuilderPage|QrSizeCalculatorPage|NotFoundPage|barcodeRenderer|purify)/i.test(
+              !/(QRCustomizationPanel|csvParser|jspdf|html2canvas|jsqr|jszip|ToolsPage|ToolsScannerTab|ToolsBulkTab|ToolsBarcodeTab|QrScannerPage|BulkQrPage|BarcodeGeneratorPage|BlogPage|TemplatesPage|AboutPage|FaqPage|ContactPage|LegalPages|HtmlSitemapPage|LandingGeneratorPage|UtmBuilderPage|QrSizeCalculatorPage|NotFoundPage|barcodeRenderer|purify|firebase-vendor|LoginPage|SignupPage|ForgotPasswordPage|DashboardPage|AdminDashboardPage)/i.test(
                 dep
               )
           );
@@ -159,6 +165,9 @@ export default defineConfig(() => {
             }
             if (id.includes('node_modules/qrcode') || id.includes('node_modules/lucide-react')) {
               return 'qr-core';
+            }
+            if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
+              return 'firebase-vendor';
             }
             return undefined;
           },

@@ -1,0 +1,523 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import type { User } from 'firebase/auth';
+import {
+  buildFirestoreErrorInfo,
+  OperationType,
+} from '../utils/authFirestoreTypes';
+import { sanitizePhotoUrl } from '../utils/authHelpers';
+
+export type AccountPlan = 'guest' | 'free' | 'pro';
+export type AccountRole = 'user' | 'admin';
+export type AuthProviderKind = 'password' | 'google' | 'mixed';
+
+export interface UserProfile {
+  uid: string;
+  displayName: string;
+  email: string;
+  photoURL: string;
+  provider: AuthProviderKind;
+  plan: 'free' | 'pro';
+  role: AccountRole;
+  emailVerified: boolean;
+  createdAt?: Date | null;
+  updatedAt?: Date | null;
+  lastLoginAt?: Date | null;
+}
+
+interface AuthActionResult {
+  user: User;
+  profile: UserProfile | null;
+  isNewUser: boolean;
+}
+
+interface AuthContextValue {
+  user: User | null;
+  profile: UserProfile | null;
+  authReady: boolean;
+  isAdmin: boolean;
+  plan: AccountPlan;
+  emailVerified: boolean;
+  ensureInitialized: () => Promise<void>;
+  signUpWithEmail: (
+    displayName: string,
+    email: string,
+    password: string
+  ) => Promise<AuthActionResult>;
+  signInWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
+  signInWithGoogle: () => Promise<AuthActionResult>;
+  sendResetEmail: (email: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
+  refreshUser: () => Promise<void>;
+  updateDisplayName: (nextName: string) => Promise<void>;
+  signOutUser: () => Promise<void>;
+}
+
+const SESSION_HINT_KEY = 'qrbloom_has_session';
+const OWNER_ADMIN_EMAIL = 'rehmankambohsaki@gmail.com';
+const AUTH_ROUTES = new Set([
+  '/login',
+  '/signup',
+  '/register',
+  '/forgot-password',
+  '/dashboard',
+  '/admin',
+]);
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+function setSessionHint(active: boolean): void {
+  try {
+    if (active) {
+      localStorage.setItem(SESSION_HINT_KEY, '1');
+    } else {
+      localStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+function hasSessionHint(): boolean {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function inferProviderKind(firebaseUser: User, existingProvider?: AuthProviderKind): AuthProviderKind {
+  const providerIds = new Set(
+    (firebaseUser.providerData || []).map((p) => p.providerId)
+  );
+  const hasGoogle = providerIds.has('google.com');
+  const hasPassword = providerIds.has('password');
+  if ((hasGoogle && hasPassword) || (existingProvider === 'google' && hasPassword) || (existingProvider === 'password' && hasGoogle) || existingProvider === 'mixed') {
+    return 'mixed';
+  }
+  if (hasGoogle) return 'google';
+  return 'password';
+}
+
+function normalizeDisplayName(rawName: string | null | undefined, email: string | null | undefined): string {
+  const candidate = (rawName || '').trim();
+  if (candidate.length >= 1) {
+    return candidate.slice(0, 80);
+  }
+  const emailPrefix = (email || '').split('@')[0]?.trim();
+  if (emailPrefix) {
+    return emailPrefix.slice(0, 80);
+  }
+  return 'QRBloom User';
+}
+
+function toJsDate(value: unknown): Date | null {
+  if (value && typeof value === 'object' && 'toDate' in value && typeof (value as { toDate?: unknown }).toDate === 'function') {
+    return (value as { toDate: () => Date }).toDate();
+  }
+  return null;
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isAdminDoc, setIsAdminDoc] = useState(false);
+
+  const initPromiseRef = useRef<Promise<void> | null>(null);
+  const unsubscribeRef = useRef<(() => void) | null>(null);
+
+  const syncUserProfile = useCallback(
+    async (
+      firebaseUser: User,
+      preferredName?: string
+    ): Promise<{ profile: UserProfile | null; isNewUser: boolean }> => {
+      const { db, auth } = await import('../firebase');
+      const { doc, getDoc, setDoc, updateDoc, serverTimestamp } = await import(
+        'firebase/firestore'
+      );
+
+      const userPath = `users/${firebaseUser.uid}`;
+      const userRef = doc(db, 'users', firebaseUser.uid);
+
+      try {
+        const snap = await getDoc(userRef);
+
+        if (!snap.exists()) {
+          const newProfileData = {
+            uid: firebaseUser.uid,
+            displayName: normalizeDisplayName(
+              preferredName || firebaseUser.displayName,
+              firebaseUser.email
+            ),
+            email: (firebaseUser.email || '').trim().slice(0, 160),
+            photoURL: sanitizePhotoUrl(firebaseUser.photoURL),
+            provider: inferProviderKind(firebaseUser),
+            // New users always start on Free tier; never auto-grant Pro or Admin
+            plan: 'free' as const,
+            role: 'user' as const,
+            emailVerified: Boolean(firebaseUser.emailVerified),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            lastLoginAt: serverTimestamp(),
+          };
+          await setDoc(userRef, newProfileData);
+          return {
+            profile: {
+              ...newProfileData,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+              lastLoginAt: new Date(),
+            },
+            isNewUser: true,
+          };
+        }
+
+        const existing = snap.data() as Record<string, unknown>;
+        const existingProvider =
+          existing.provider === 'google' ||
+          existing.provider === 'password' ||
+          existing.provider === 'mixed'
+            ? existing.provider
+            : undefined;
+        const existingPlan = existing.plan === 'pro' ? 'pro' : 'free';
+        const existingRole = existing.role === 'admin' ? 'admin' : 'user';
+        const resolvedName = normalizeDisplayName(
+          preferredName || (typeof existing.displayName === 'string' && existing.displayName.trim() ? existing.displayName : firebaseUser.displayName),
+          firebaseUser.email
+        );
+        const resolvedPhoto =
+          sanitizePhotoUrl(firebaseUser.photoURL) ||
+          (typeof existing.photoURL === 'string' ? sanitizePhotoUrl(existing.photoURL) : '');
+        const resolvedProvider = inferProviderKind(firebaseUser, existingProvider);
+        const verified = Boolean(firebaseUser.emailVerified);
+
+        // Preserve plan, role, createdAt, email; update only safe fields
+        await updateDoc(userRef, {
+          displayName: resolvedName,
+          photoURL: resolvedPhoto,
+          provider: resolvedProvider,
+          emailVerified: verified,
+          updatedAt: serverTimestamp(),
+          lastLoginAt: serverTimestamp(),
+        });
+
+        return {
+          profile: {
+            uid: firebaseUser.uid,
+            displayName: resolvedName,
+            email:
+              typeof existing.email === 'string' && existing.email
+                ? existing.email
+                : (firebaseUser.email || '').trim(),
+            photoURL: resolvedPhoto,
+            provider: resolvedProvider,
+            plan: existingPlan,
+            role: existingRole,
+            emailVerified: verified,
+            createdAt: toJsDate(existing.createdAt),
+            updatedAt: new Date(),
+            lastLoginAt: new Date(),
+          },
+          isNewUser: false,
+        };
+      } catch (error) {
+        const info = buildFirestoreErrorInfo(
+          auth.currentUser,
+          error,
+          OperationType.WRITE,
+          userPath
+        );
+        console.error('Firestore Profile Sync Error:', JSON.stringify(info));
+        return { profile: null, isNewUser: false };
+      }
+    },
+    []
+  );
+
+  const checkAdminAccess = useCallback(async (firebaseUser: User | null) => {
+    if (!firebaseUser) {
+      setIsAdminDoc(false);
+      return;
+    }
+    const isVerifiedOwner =
+      firebaseUser.email?.toLowerCase() === OWNER_ADMIN_EMAIL &&
+      Boolean(firebaseUser.emailVerified);
+    if (isVerifiedOwner) {
+      setIsAdminDoc(true);
+      return;
+    }
+    try {
+      const { db } = await import('../firebase');
+      const { doc, getDoc } = await import('firebase/firestore');
+      const adminSnap = await getDoc(doc(db, 'admins', firebaseUser.uid));
+      setIsAdminDoc(adminSnap.exists());
+    } catch {
+      setIsAdminDoc(false);
+    }
+  }, []);
+
+  const ensureInitialized = useCallback(async () => {
+    if (initPromiseRef.current) {
+      return initPromiseRef.current;
+    }
+    initPromiseRef.current = (async () => {
+      const [{ auth, testFirestoreConnection }, authModule] = await Promise.all([
+        import('../firebase'),
+        import('firebase/auth'),
+      ]);
+
+      // Check redirect result gracefully in case mobile browser completed OAuth redirect
+      try {
+        const redirectResult = await authModule.getRedirectResult(auth);
+        if (redirectResult?.user) {
+          setSessionHint(true);
+          const synced = await syncUserProfile(redirectResult.user);
+          setProfile(synced.profile);
+        }
+      } catch {
+        // Redirect result error is non-fatal on initial load
+      }
+
+      void testFirestoreConnection();
+
+      await new Promise<void>((resolve) => {
+        let resolved = false;
+        unsubscribeRef.current = authModule.onAuthStateChanged(
+          auth,
+          async (firebaseUser) => {
+            setUser(firebaseUser);
+            setSessionHint(Boolean(firebaseUser));
+
+            if (firebaseUser) {
+              const [{ profile: syncedProfile }] = await Promise.all([
+                syncUserProfile(firebaseUser),
+                checkAdminAccess(firebaseUser),
+              ]);
+              setProfile(syncedProfile);
+            } else {
+              setProfile(null);
+              setIsAdminDoc(false);
+            }
+
+            if (!resolved) {
+              resolved = true;
+              setAuthReady(true);
+              resolve();
+            }
+          }
+        );
+      });
+    })();
+    return initPromiseRef.current;
+  }, [checkAdminAccess, syncUserProfile]);
+
+  // Eagerly initialize on auth/admin routes or if a session hint exists; keep public guest routes Firebase-free
+  useEffect(() => {
+    const pathname =
+      typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/';
+    const shouldInitNow = AUTH_ROUTES.has(pathname) || hasSessionHint();
+
+    if (shouldInitNow) {
+      void ensureInitialized();
+      return () => {
+        unsubscribeRef.current?.();
+        unsubscribeRef.current = null;
+      };
+    }
+
+    setAuthReady(true);
+    return () => {
+      unsubscribeRef.current?.();
+      unsubscribeRef.current = null;
+    };
+  }, [ensureInitialized]);
+
+  const signUpWithEmail = useCallback(
+    async (displayName: string, email: string, password: string): Promise<AuthActionResult> => {
+      await ensureInitialized();
+      const [{ auth }, { createUserWithEmailAndPassword, updateProfile, sendEmailVerification }] =
+        await Promise.all([import('../firebase'), import('firebase/auth')]);
+
+      const cleanName = displayName.trim().slice(0, 80);
+      const cleanEmail = email.trim();
+      const credential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+
+      if (cleanName) {
+        await updateProfile(credential.user, { displayName: cleanName });
+      }
+
+      // Send email verification link (non-blocking if email rate limit is hit)
+      try {
+        await sendEmailVerification(credential.user);
+      } catch {
+        // User can resend verification from Dashboard or Login notice
+      }
+
+      setSessionHint(true);
+      setUser(credential.user);
+      const { profile: createdProfile, isNewUser } = await syncUserProfile(
+        credential.user,
+        cleanName
+      );
+      setProfile(createdProfile);
+      await checkAdminAccess(credential.user);
+      return { user: credential.user, profile: createdProfile, isNewUser };
+    },
+    [checkAdminAccess, ensureInitialized, syncUserProfile]
+  );
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string): Promise<AuthActionResult> => {
+      await ensureInitialized();
+      const [{ auth }, { signInWithEmailAndPassword }] = await Promise.all([
+        import('../firebase'),
+        import('firebase/auth'),
+      ]);
+
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      setSessionHint(true);
+      setUser(credential.user);
+      const { profile: loadedProfile, isNewUser } = await syncUserProfile(credential.user);
+      setProfile(loadedProfile);
+      await checkAdminAccess(credential.user);
+      return { user: credential.user, profile: loadedProfile, isNewUser };
+    },
+    [checkAdminAccess, ensureInitialized, syncUserProfile]
+  );
+
+  const signInWithGoogle = useCallback(async (): Promise<AuthActionResult> => {
+    await ensureInitialized();
+    const [{ auth, googleProvider }, { signInWithPopup }] = await Promise.all([
+      import('../firebase'),
+      import('firebase/auth'),
+    ]);
+
+    const credential = await signInWithPopup(auth, googleProvider);
+    setSessionHint(true);
+    setUser(credential.user);
+    const { profile: syncedProfile, isNewUser } = await syncUserProfile(credential.user);
+    setProfile(syncedProfile);
+    await checkAdminAccess(credential.user);
+    return { user: credential.user, profile: syncedProfile, isNewUser };
+  }, [checkAdminAccess, ensureInitialized, syncUserProfile]);
+
+  const sendResetEmail = useCallback(
+    async (email: string) => {
+      await ensureInitialized();
+      const [{ auth }, { sendPasswordResetEmail }] = await Promise.all([
+        import('../firebase'),
+        import('firebase/auth'),
+      ]);
+      await sendPasswordResetEmail(auth, email.trim());
+    },
+    [ensureInitialized]
+  );
+
+  const resendVerificationEmail = useCallback(async () => {
+    await ensureInitialized();
+    const [{ auth }, { sendEmailVerification }] = await Promise.all([
+      import('../firebase'),
+      import('firebase/auth'),
+    ]);
+    if (!auth.currentUser) {
+      throw new Error('Please sign in first to resend the verification email.');
+    }
+    await sendEmailVerification(auth.currentUser);
+  }, [ensureInitialized]);
+
+  const refreshUser = useCallback(async () => {
+    await ensureInitialized();
+    const { auth } = await import('../firebase');
+    if (!auth.currentUser) return;
+    await auth.currentUser.reload();
+    // Force refresh ID token so Firestore rules see updated email_verified claim
+    await auth.currentUser.getIdToken(true);
+    const updatedUser = auth.currentUser;
+    setUser(updatedUser);
+    const [{ profile: syncedProfile }] = await Promise.all([
+      syncUserProfile(updatedUser),
+      checkAdminAccess(updatedUser),
+    ]);
+    setProfile(syncedProfile);
+  }, [checkAdminAccess, ensureInitialized, syncUserProfile]);
+
+  const updateDisplayName = useCallback(
+    async (nextName: string) => {
+      const cleanName = nextName.trim().slice(0, 80);
+      if (!cleanName) {
+        throw new Error('Display name cannot be empty.');
+      }
+      await ensureInitialized();
+      const [{ auth }, { updateProfile }] = await Promise.all([
+        import('../firebase'),
+        import('firebase/auth'),
+      ]);
+      if (!auth.currentUser) {
+        throw new Error('Please sign in first.');
+      }
+      await updateProfile(auth.currentUser, { displayName: cleanName });
+      const { profile: updatedProfile } = await syncUserProfile(auth.currentUser, cleanName);
+      setProfile(updatedProfile);
+    },
+    [ensureInitialized, syncUserProfile]
+  );
+
+  const signOutUser = useCallback(async () => {
+    await ensureInitialized();
+    const [{ auth }, { signOut }] = await Promise.all([
+      import('../firebase'),
+      import('firebase/auth'),
+    ]);
+    await signOut(auth);
+    setSessionHint(false);
+    setUser(null);
+    setProfile(null);
+    setIsAdminDoc(false);
+  }, [ensureInitialized]);
+
+  const plan: AccountPlan = user ? (profile?.plan === 'pro' ? 'pro' : 'free') : 'guest';
+  const isAdmin =
+    Boolean(user) &&
+    (isAdminDoc ||
+      (user?.email?.toLowerCase() === OWNER_ADMIN_EMAIL && Boolean(user?.emailVerified)));
+  const emailVerified = Boolean(user?.emailVerified);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        authReady,
+        isAdmin,
+        plan,
+        emailVerified,
+        ensureInitialized,
+        signUpWithEmail,
+        signInWithEmail,
+        signInWithGoogle,
+        sendResetEmail,
+        resendVerificationEmail,
+        refreshUser,
+        updateDisplayName,
+        signOutUser,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside an AuthProvider');
+  }
+  return ctx;
+}

@@ -24,6 +24,8 @@ import {
   LayoutTemplate,
   Link as LinkIcon,
   Link2,
+  LogIn,
+  LogOut,
   Mail,
   MapPin,
   Menu,
@@ -40,6 +42,8 @@ import {
   Smartphone,
   Star,
   Sun,
+  User as UserIcon,
+  UserPlus,
   Video,
   Wifi,
   X,
@@ -49,6 +53,8 @@ import { LanguageCode, RoutePath, ThemeMode } from '../types/qr';
 import { LANGUAGES, TranslationDict } from '../utils/i18n';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useTapTransition } from '../hooks/useTapTransition';
+import { useAuth } from '../contexts/AuthContext';
+import { getUserInitials } from '../utils/authHelpers';
 
 interface NavbarProps {
   currentRoute: RoutePath;
@@ -92,6 +98,7 @@ export function Navbar({
   const [menuOpen, setMenuOpen] = useState(false);
   const { canInstall, promptInstall } = usePWAInstall();
   const { triggerTapPulse, triggerPageTapTransition } = useTapTransition();
+  const { user, profile, isAdmin, signOutUser } = useAuth();
 
   const headerRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -396,8 +403,47 @@ export function Navbar({
       ],
     });
 
+    list.push({
+      id: 'account',
+      title: 'Account',
+      icon: UserIcon,
+      items: user
+        ? [
+            {
+              label: 'Dashboard',
+              to: '/dashboard',
+              icon: UserIcon,
+              match: (r) => r === '/dashboard',
+            },
+            ...(isAdmin
+              ? [
+                  {
+                    label: 'Admin Panel',
+                    to: '/admin',
+                    icon: ShieldCheck,
+                    match: (r: RoutePath) => r === '/admin',
+                  },
+                ]
+              : []),
+          ]
+        : [
+            {
+              label: 'Login',
+              to: '/login',
+              icon: LogIn,
+              match: (r) => r === '/login',
+            },
+            {
+              label: 'Sign Up',
+              to: '/signup',
+              icon: UserPlus,
+              match: (r) => r === '/signup' || r === '/register',
+            },
+          ],
+    });
+
     return list;
-  }, [enableTemplates, enableTools, enableBlog]);
+  }, [enableTemplates, enableTools, enableBlog, user, isAdmin]);
 
   const matchedSectionId = useMemo(() => {
     for (const sec of sections) {
@@ -589,6 +635,33 @@ export function Navbar({
               )}
             </button>
 
+            {user ? (
+              <Link
+                to="/dashboard"
+                aria-label="Open account dashboard"
+                title="Account dashboard"
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg bg-gradient-to-r from-[#0891b2] to-[#0f766e] hover:brightness-110 text-white text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-white/15 text-[10px] font-bold leading-none"
+                >
+                  {getUserInitials(profile?.displayName || user.displayName, user.email)}
+                </span>
+                <span className="hidden sm:inline">Account</span>
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                aria-label="Login"
+                title="Login"
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg bg-gradient-to-r from-[#0891b2] to-[#0f766e] hover:brightness-110 text-white text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              >
+                <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">Login</span>
+              </Link>
+            )}
+
             <button
               ref={triggerRef}
               type="button"
@@ -724,6 +797,25 @@ export function Navbar({
                       </Link>
                     );
                   })}
+                  {section.id === 'account' && user && (
+                    <button
+                      type="button"
+                      tabIndex={menuOpen && isSectionVisible ? 0 : -1}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        void signOutUser();
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-rose-600 dark:text-rose-400 font-medium hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400"
+                      >
+                        <LogOut className="w-4 h-4" />
+                      </span>
+                      <span className="truncate">Log out</span>
+                    </button>
+                  )}
                 </div>
               );
             })}

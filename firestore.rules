@@ -138,6 +138,47 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'provider',
+          'plan',
+          'role',
+          'emailVerified',
+          'createdAt',
+          'updatedAt',
+          'lastLoginAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'provider',
+          'plan',
+          'role',
+          'emailVerified',
+          'createdAt',
+          'updatedAt',
+          'lastLoginAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && (data.photoURL == '' || data.photoURL.matches('^https://.*'))
+        && data.provider in ['password', 'google', 'mixed']
+        && data.plan in ['free', 'pro']
+        && data.role in ['user', 'admin']
+        && data.emailVerified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.lastLoginAt is timestamp;
+    }
+
     // Collection: /admins/{adminId}
     match /admins/{adminId} {
       allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedOwnerEmail() && request.auth.uid == adminId));
@@ -151,6 +192,50 @@ service cloud.firestore {
         && incoming().role == 'admin'
         && incoming().createdAt == request.time;
       allow update, delete: if false;
+    }
+
+    // Collection: /users/{userId} (PII strictly isolated to owner or Admin; plan & role immutable by user)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isSignedIn()
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().email == request.auth.token.email
+        && incoming().plan == 'free'
+        && incoming().role == 'user'
+        && incoming().emailVerified == (request.auth.token.email_verified == true)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastLoginAt == request.time;
+      allow update: if isValidId(userId)
+        && isSignedIn()
+        && isValidUserProfile(incoming())
+        && (
+          (
+            request.auth.uid == userId
+            && incoming().uid == existing().uid
+            && incoming().email == existing().email
+            && incoming().plan == existing().plan
+            && incoming().role == existing().role
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().lastLoginAt == request.time
+            && incoming().emailVerified == (request.auth.token.email_verified == true)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'photoURL',
+              'provider',
+              'emailVerified',
+              'updatedAt',
+              'lastLoginAt'
+            ])
+          )
+          || isAdmin()
+        );
+      allow delete: if isAdmin();
     }
 
     // Collection: /visitors/{visitorId} (Zero-PII telemetry; only Admin can read)

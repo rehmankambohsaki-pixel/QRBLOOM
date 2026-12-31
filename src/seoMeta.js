@@ -503,6 +503,54 @@ const CORE_META_PAGES = {
       'Browse the complete directory of QRBloom QR code generators, templates, bulk and scanner tools, English and Roman Urdu tutorials, and trust pages.',
     ogType: 'website',
   },
+  '/login': {
+    path: '/login',
+    title: 'Login – QRBloom Account',
+    description:
+      'Sign in to your QRBloom account using email and password or Google to access your dashboard and profile settings.',
+    ogType: 'website',
+    robots: 'noindex, follow',
+  },
+  '/signup': {
+    path: '/signup',
+    title: 'Create Your Account – QRBloom',
+    description:
+      'Register a free QRBloom account with email or Google to manage your workspace and access QRBloom tools.',
+    ogType: 'website',
+    robots: 'noindex, follow',
+  },
+  '/register': {
+    path: '/signup',
+    title: 'Create Your Account – QRBloom',
+    description:
+      'Register a free QRBloom account with email or Google to manage your workspace and access QRBloom tools.',
+    ogType: 'website',
+    robots: 'noindex, follow',
+  },
+  '/forgot-password': {
+    path: '/forgot-password',
+    title: 'Forgot Password – QRBloom Account',
+    description:
+      'Reset your QRBloom account password securely via email verification link.',
+    ogType: 'website',
+    robots: 'noindex, follow',
+  },
+  '/dashboard': {
+    path: '/dashboard',
+    title: 'Dashboard – QRBloom Account',
+    description:
+      'Manage your QRBloom account profile, email verification status, plan tier, and quick QR workspace tools.',
+    ogType: 'website',
+    robots: 'noindex, follow',
+  },
+  '/admin': {
+    path: '/admin',
+    title: 'Admin Dashboard – QRBloom',
+    description:
+      'Administrator workspace for managing QRBloom users, inquiries, analytics, site settings, and security.',
+    ogType: 'website',
+    robots: 'noindex, follow',
+  },
 };
 
 export const NOT_FOUND_SEO_META = {
