@@ -282,6 +282,11 @@ export function Footer({
                 </Link>
               </li>
               <li>
+                <Link to="/refund-policy" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                  Refund &amp; Cancellation Policy
+                </Link>
+              </li>
+              <li>
                 <Link to="/site-map" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
                   HTML Sitemap
                 </Link>

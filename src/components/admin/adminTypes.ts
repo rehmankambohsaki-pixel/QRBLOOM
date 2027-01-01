@@ -1,8 +1,14 @@
 import type { SiteSettings } from '../../utils/siteSettings';
 import type { PlanTier } from '../../config/plans';
+import type {
+  SubscriptionNotice,
+  SubscriptionStatus,
+  UserBillingCycle,
+} from '../../utils/manualSalesService';
 
 export type AdminTabId =
   | 'overview'
+  | 'subscriptions'
   | 'users'
   | 'inbox'
   | 'analytics'
@@ -22,6 +28,13 @@ export interface AdminUserRecord {
   createdAt: Date | null;
   updatedAt: Date | null;
   lastLoginAt: Date | null;
+  subscriptionStatus?: SubscriptionStatus;
+  billingCycle?: UserBillingCycle;
+  subscriptionActivatedAt?: Date | null;
+  subscriptionExpiresAt?: Date | null;
+  subscriptionNote?: string;
+  subscriptionNotice?: SubscriptionNotice;
+  subscriptionNoticeAt?: Date | null;
 }
 
 export interface VisitorRecord {

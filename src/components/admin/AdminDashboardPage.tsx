@@ -4,6 +4,7 @@ import {
   AlertCircle,
   BarChart3,
   CheckCircle2,
+  CreditCard,
   Inbox,
   LayoutDashboard,
   Loader2,
@@ -17,11 +18,28 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { normalizePlanTier, PlanTier } from '../../config/plans';
 import { DEFAULT_SITE_SETTINGS, SiteSettings } from '../../utils/siteSettings';
+import {
+  activateUserSubscription,
+  BillingCycle,
+  deactivateUserSubscription,
+  fetchSalesContactConfig,
+  listAllSubscriptionRequests,
+  listSubscriptionAuditLogs,
+  recordPlanChangeAudit,
+  RequestStatus,
+  SalesContactConfig,
+  saveSalesContactConfig,
+  SubscriptionAuditLogRecord,
+  SubscriptionRequestRecord,
+  syncExpiredSubscriptions,
+  updateSubscriptionRequestStatus,
+} from '../../utils/manualSalesService';
 import { AdminAnalyticsTab } from './AdminAnalyticsTab';
 import { AdminCatalogTab, AdminSecurityTab } from './AdminCatalogSecurityTab';
 import { AdminInboxTab } from './AdminInboxTab';
 import { AdminOverviewTab } from './AdminOverviewTab';
 import { AdminSettingsTab } from './AdminSettingsTab';
+import { AdminSubscriptionRequestsTab } from './AdminSubscriptionRequestsTab';
 import {
   AdminDirRecord,
   AdminSiteSettingsRecord,
@@ -50,6 +68,7 @@ const NAV_ITEMS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'subscriptions', label: 'Subscription Requests', icon: CreditCard },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'inbox', label: 'Inbox', icon: Inbox },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
@@ -72,6 +91,13 @@ export function AdminDashboardPage() {
   const [messages, setMessages] = useState<ContactMessageRecord[]>([]);
   const [admins, setAdmins] = useState<AdminDirRecord[]>([]);
   const [siteSettings, setSiteSettings] = useState<AdminSiteSettingsRecord | null>(null);
+  const [subRequests, setSubRequests] = useState<SubscriptionRequestRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<SubscriptionAuditLogRecord[]>([]);
+  const [salesConfig, setSalesConfig] = useState<SalesContactConfig>({
+    whatsappNumber: '',
+    telegramContact: '',
+    salesNotice: '',
+  });
 
   const showToast = useCallback((kind: 'ok' | 'err', text: string) => {
     setToast({ kind, text });
@@ -98,16 +124,33 @@ export function AdminDashboardPage() {
       const [{ db }, { collection, doc, getDoc, getDocs, limit, query }] =
         await Promise.all([import('../../firebase'), import('firebase/firestore')]);
 
-      const [usersRes, visitorsRes, messagesRes, adminsRes, settingsRes] =
+      const [usersRes, visitorsRes, messagesRes, adminsRes, settingsRes, subReqRes, auditRes, salesCfgRes] =
         await Promise.allSettled([
           getDocs(query(collection(db, 'users'), limit(200))),
           getDocs(query(collection(db, 'visitors'), limit(200))),
           getDocs(query(collection(db, 'contactMessages'), limit(200))),
           getDocs(query(collection(db, 'admins'), limit(50))),
           getDoc(doc(db, 'siteSettings', 'global')),
+          listAllSubscriptionRequests(),
+          listSubscriptionAuditLogs(),
+          fetchSalesContactConfig(),
         ]);
 
       const errors: string[] = [];
+
+      if (subReqRes.status === 'fulfilled') {
+        setSubRequests(subReqRes.value);
+      } else {
+        errors.push('subscriptionRequests');
+      }
+      if (auditRes.status === 'fulfilled') {
+        setAuditLogs(auditRes.value);
+      } else {
+        errors.push('subscriptionAuditLogs');
+      }
+      if (salesCfgRes.status === 'fulfilled') {
+        setSalesConfig(salesCfgRes.value);
+      }
 
       if (usersRes.status === 'fulfilled') {
         setUsers(
@@ -126,6 +169,29 @@ export function AdminDashboardPage() {
               createdAt: toDateOrNull(d.createdAt),
               updatedAt: toDateOrNull(d.updatedAt),
               lastLoginAt: toDateOrNull(d.lastLoginAt),
+              subscriptionStatus:
+                d.subscriptionStatus === 'active' ||
+                d.subscriptionStatus === 'expired' ||
+                d.subscriptionStatus === 'deactivated' ||
+                d.subscriptionStatus === 'rejected'
+                  ? d.subscriptionStatus
+                  : 'free',
+              billingCycle:
+                d.billingCycle === 'monthly' || d.billingCycle === 'yearly'
+                  ? d.billingCycle
+                  : 'none',
+              subscriptionActivatedAt: toDateOrNull(d.subscriptionActivatedAt),
+              subscriptionExpiresAt: toDateOrNull(d.subscriptionExpiresAt),
+              subscriptionNote:
+                typeof d.subscriptionNote === 'string' ? d.subscriptionNote : '',
+              subscriptionNotice:
+                d.subscriptionNotice === 'activated' ||
+                d.subscriptionNotice === 'rejected' ||
+                d.subscriptionNotice === 'expired' ||
+                d.subscriptionNotice === 'deactivated'
+                  ? d.subscriptionNotice
+                  : 'none',
+              subscriptionNoticeAt: toDateOrNull(d.subscriptionNoticeAt),
             };
           })
         );
@@ -274,6 +340,7 @@ export function AdminDashboardPage() {
 
   // Mutation handlers
   const handleUpdateUserPlan = async (uid: string, nextPlan: PlanTier) => {
+    const targetUser = users.find((u) => u.uid === uid);
     try {
       const [{ db }, { doc, serverTimestamp, updateDoc }] = await Promise.all([
         import('../../firebase'),
@@ -283,12 +350,167 @@ export function AdminDashboardPage() {
         plan: nextPlan,
         updatedAt: serverTimestamp(),
       });
+      if (user && user.email && targetUser) {
+        await recordPlanChangeAudit(
+          { uid: user.uid, email: user.email },
+          {
+            uid,
+            email: targetUser.email,
+            previousPlan: targetUser.plan,
+            nextPlan,
+          }
+        );
+      }
       setUsers((prev) =>
         prev.map((u) => (u.uid === uid ? { ...u, plan: nextPlan, updatedAt: new Date() } : u))
       );
       showToast('ok', `Updated account plan to ${nextPlan.toUpperCase()}.`);
+      void listSubscriptionAuditLogs().then(setAuditLogs).catch(() => {});
     } catch (err) {
       showToast('err', err instanceof Error ? err.message : 'Failed to update user plan.');
+    }
+  };
+
+  const handleSaveSalesConfig = async (next: {
+    whatsappNumber: string;
+    telegramContact: string;
+    salesNotice: string;
+  }) => {
+    if (!user || !user.email) return;
+    try {
+      const saved = await saveSalesContactConfig({ uid: user.uid, email: user.email }, next);
+      setSalesConfig(saved);
+      showToast('ok', 'Sales contact settings saved to Firestore.');
+      void listSubscriptionAuditLogs().then(setAuditLogs).catch(() => {});
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to save sales contact settings.');
+    }
+  };
+
+  const handleUpdateRequestStatus = async (
+    req: SubscriptionRequestRecord,
+    nextStatus: RequestStatus,
+    adminNote: string
+  ) => {
+    if (!user || !user.email) return;
+    try {
+      const updated = await updateSubscriptionRequestStatus(
+        { uid: user.uid, email: user.email },
+        req,
+        nextStatus,
+        adminNote
+      );
+      setSubRequests((prev) => prev.map((r) => (r.requestId === req.requestId ? updated : r)));
+      showToast('ok', `Request marked as ${nextStatus.replace('_', ' ')}.`);
+      void listSubscriptionAuditLogs().then(setAuditLogs).catch(() => {});
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to update request status.');
+    }
+  };
+
+  const handleActivateSubscription = async (params: {
+    targetUser: AdminUserRecord;
+    nextPlan: Exclude<PlanTier, 'free'>;
+    billingCycle: BillingCycle;
+    activatedAt: Date;
+    expiresAt: Date;
+    note: string;
+    linkedRequestId?: string;
+  }) => {
+    if (!user || !user.email) return;
+    const log = await activateUserSubscription(
+      { uid: user.uid, email: user.email },
+      {
+        targetUid: params.targetUser.uid,
+        targetEmail: params.targetUser.email,
+        previousPlan: params.targetUser.plan,
+        nextPlan: params.nextPlan,
+        billingCycle: params.billingCycle,
+        activatedAt: params.activatedAt,
+        expiresAt: params.expiresAt,
+        note: params.note,
+        linkedRequestId: params.linkedRequestId,
+      }
+    );
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.uid === params.targetUser.uid
+          ? {
+              ...u,
+              plan: params.nextPlan,
+              subscriptionStatus: 'active',
+              billingCycle: params.billingCycle,
+              subscriptionActivatedAt: params.activatedAt,
+              subscriptionExpiresAt: params.expiresAt,
+              subscriptionNote: params.note,
+              subscriptionNotice: 'activated',
+              subscriptionNoticeAt: new Date(),
+              updatedAt: new Date(),
+            }
+          : u
+      )
+    );
+    if (params.linkedRequestId) {
+      setSubRequests((prev) =>
+        prev.map((r) =>
+          r.requestId === params.linkedRequestId
+            ? {
+                ...r,
+                status: 'activated',
+                requestedPlan: params.nextPlan,
+                billingCycle: params.billingCycle,
+                adminNote: params.note,
+                reviewedBy: user.uid,
+                updatedAt: new Date(),
+              }
+            : r
+        )
+      );
+    }
+    setAuditLogs((prev) => [log, ...prev]);
+    showToast('ok', `Activated ${params.nextPlan.toUpperCase()} for ${params.targetUser.email}.`);
+  };
+
+  const handleDeactivateSubscription = async (targetUser: AdminUserRecord, note: string) => {
+    if (!user || !user.email) return;
+    const log = await deactivateUserSubscription(
+      { uid: user.uid, email: user.email },
+      { uid: targetUser.uid, email: targetUser.email, plan: targetUser.plan },
+      note
+    );
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.uid === targetUser.uid
+          ? {
+              ...u,
+              plan: 'free',
+              subscriptionStatus: 'deactivated',
+              billingCycle: 'none',
+              subscriptionExpiresAt: null,
+              subscriptionNote: note,
+              subscriptionNotice: 'deactivated',
+              subscriptionNoticeAt: new Date(),
+              updatedAt: new Date(),
+            }
+          : u
+      )
+    );
+    setAuditLogs((prev) => [log, ...prev]);
+    showToast('ok', `Deactivated ${targetUser.email} back to Free plan.`);
+  };
+
+  const handleSyncExpired = async () => {
+    if (!user || !user.email) return;
+    try {
+      const count = await syncExpiredSubscriptions({ uid: user.uid, email: user.email }, users);
+      if (count > 0) {
+        showToast('ok', `Reverted ${count} expired account(s) back to Free.`);
+        await loadAllData();
+      } else {
+        showToast('ok', 'No expired paid subscriptions found.');
+      }
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to sync expired accounts.');
     }
   };
 
@@ -477,6 +699,7 @@ export function AdminDashboardPage() {
   }
 
   const unreadCount = messages.filter((m) => m.status === 'unread').length;
+  const pendingSubCount = subRequests.filter((r) => r.status === 'pending').length;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
@@ -567,6 +790,17 @@ export function AdminDashboardPage() {
                   <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
                 </span>
+                {item.id === 'subscriptions' && pendingSubCount > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums leading-none ${
+                      active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                    }`}
+                  >
+                    {pendingSubCount}
+                  </span>
+                )}
                 {item.id === 'inbox' && unreadCount > 0 && (
                   <span
                     className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums leading-none ${
@@ -597,6 +831,19 @@ export function AdminDashboardPage() {
                   visitors={visitors}
                   messages={messages}
                   onNavigateTab={setActiveTab}
+                />
+              )}
+              {activeTab === 'subscriptions' && (
+                <AdminSubscriptionRequestsTab
+                  users={users}
+                  requests={subRequests}
+                  auditLogs={auditLogs}
+                  salesConfig={salesConfig}
+                  onSaveSalesConfig={handleSaveSalesConfig}
+                  onUpdateRequestStatus={handleUpdateRequestStatus}
+                  onActivateSubscription={handleActivateSubscription}
+                  onDeactivateSubscription={handleDeactivateSubscription}
+                  onSyncExpired={handleSyncExpired}
                 />
               )}
               {activeTab === 'users' && (

@@ -18,6 +18,7 @@ export type RoutePath =
   | '/cookie-policy'
   | '/disclaimer'
   | '/terms'
+  | '/refund-policy'
   | '/site-map'
   | '/qr-code-types'
   | '/wifi-qr-code-generator'

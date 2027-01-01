@@ -385,10 +385,19 @@ function renderTermsFallbackHtml() {
   return `<section aria-label="Terms and Conditions Sections" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Free Personal &amp; Commercial License</h2>
     <p>QRBloom grants you a worldwide, royalty-free license to generate, customize, download, print, and distribute static QR codes and 1D barcodes created on our platform for lawful personal, educational, or commercial use with zero watermarks.</p>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Acceptable Use &amp; Print Verification</h2>
-    <p>You retain full ownership and responsibility for the URLs, contact cards, WiFi credentials, and brand logos you encode, and must test-scan exported PNG, SVG, or PDF files before bulk printing.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Paid Subscriptions &amp; Manual Activation</h2>
+    <p>Pro ($1/month or $10/year) and Premium ($3/month or $30/year) plans are arranged via Contact Sales (WhatsApp or Telegram) and manually activated after payment confirmation. See our <a href="/refund-policy" class="text-blue-700 underline">Refund &amp; Cancellation Policy</a>.</p>
     <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">3. Updates &amp; Contact</h2>
     <p>Questions about these Terms and Conditions may be sent to <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" class="text-blue-700 underline">QRBloom Support (${escapeHtml(SUPPORT_EMAIL)})</a>.</p>
+  </section>`;
+}
+
+function renderRefundFallbackHtml() {
+  return `<section aria-label="Refund and Cancellation Policy Sections" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">1. Manual Subscription Activation</h2>
+    <p>QRBloom paid plans (Pro at $1/month or $10/year, Premium at $3/month or $30/year) are activated manually after payment confirmation via WhatsApp or Telegram. There is no automatic recurring card charge.</p>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">2. Expiry Fallback &amp; 14-Day Refund Window</h2>
+    <p>When a paid period expires, your account automatically returns to the Free plan without deleting your account or QR codes. You may request a refund within 14 days of manual activation through our Pricing page Contact Sales flow or <a href="/contact" class="text-blue-700 underline">Contact Support</a>.</p>
   </section>`;
 }
 
@@ -769,6 +778,8 @@ function renderFallbackHtml(page, canonicalUrl) {
     extraSection = `\n${renderDisclaimerFallbackHtml()}`;
   } else if (page.path === '/terms') {
     extraSection = `\n${renderTermsFallbackHtml()}`;
+  } else if (page.path === '/refund-policy') {
+    extraSection = `\n${renderRefundFallbackHtml()}`;
   } else if (page.path === '/contact') {
     extraSection = `\n${renderContactFallbackHtml()}`;
   } else if (page.path === '/site-map') {
@@ -819,6 +830,7 @@ function renderFallbackHtml(page, canonicalUrl) {
             <a href="/cookie-policy">Cookie Policy</a>
             <a href="/disclaimer">Website Disclaimer</a>
             <a href="/terms">Terms and Conditions</a>
+            <a href="/refund-policy">Refund &amp; Cancellation Policy</a>
             <a href="/site-map">HTML Sitemap</a>
             <a href="/contact">Contact Support</a>
             <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}">${escapeHtml(SUPPORT_EMAIL)}</a>

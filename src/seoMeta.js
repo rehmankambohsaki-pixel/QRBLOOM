@@ -479,7 +479,14 @@ const CORE_META_PAGES = {
     path: '/terms',
     title: 'Terms and Conditions – Commercial QR Use | QRBloom',
     description:
-      'Review the QRBloom Terms and Conditions covering free commercial QR code usage, acceptable use, print verification, and service disclaimers.',
+      'Review the QRBloom Terms and Conditions covering free commercial QR code usage, manual Pro and Premium subscriptions, acceptable use, and print verification.',
+    ogType: 'website',
+  },
+  '/refund-policy': {
+    path: '/refund-policy',
+    title: 'Refund & Cancellation Policy | QRBloom',
+    description:
+      'Read QRBloom’s subscription expiry fallback and 14-day refund policy for manually activated Pro and Premium plans.',
     ogType: 'website',
   },
   '/cookie-policy': {

@@ -367,11 +367,21 @@ export const CORE_SEO_PAGES = {
     path: '/terms',
     title: 'Terms and Conditions – Commercial QR Use | QRBloom',
     description:
-      'Review the QRBloom Terms and Conditions covering free commercial QR code usage, acceptable use, print verification, and service disclaimers.',
+      'Review the QRBloom Terms and Conditions covering free commercial QR code usage, manual Pro and Premium subscriptions, acceptable use, and print verification.',
     ogType: 'website',
     h1: 'Terms and Conditions',
     intro:
-      'Review the QRBloom Terms and Conditions covering your free royalty-free license for personal and commercial QR codes, static encoding ownership, acceptable use rules, and print testing guidelines.',
+      'Review the QRBloom Terms and Conditions covering your free royalty-free license for static QR codes, optional accounts, manually activated Pro and Premium plans, acceptable use rules, and print testing guidelines.',
+  },
+  '/refund-policy': {
+    path: '/refund-policy',
+    title: 'Refund & Cancellation Policy | QRBloom',
+    description:
+      'Read QRBloom’s subscription expiry fallback and 14-day refund policy for manually activated Pro and Premium plans.',
+    ogType: 'website',
+    h1: 'Refund & Cancellation Policy',
+    intro:
+      'Learn how QRBloom manually activated Pro and Premium plans work, how expiry automatically falls back to Free without deleting QR codes, and how to request a refund within 14 days.',
   },
   '/cookie-policy': {
     path: '/cookie-policy',
@@ -453,6 +463,7 @@ export const PRERENDER_ROUTES = [
   '/cookie-policy',
   '/disclaimer',
   '/terms',
+  '/refund-policy',
   '/site-map',
   ...BLOG_SEO_ENTRIES.map((post) => `/blog/${post.slug}`),
 ];

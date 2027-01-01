@@ -32,6 +32,7 @@ const AD_EXCLUDED_PATHS: ReadonlySet<string> = new Set([
   '/cookie-policy',
   '/disclaimer',
   '/terms',
+  '/refund-policy',
   '/contact',
   '/login',
   '/signup',
@@ -116,6 +117,9 @@ const DisclaimerPage = lazyWithRetry(() =>
 );
 const TermsPage = lazyWithRetry(() =>
   import('./components/LegalPages').then((m) => ({ default: m.TermsPage }))
+);
+const RefundPolicyPage = lazyWithRetry(() =>
+  import('./components/LegalPages').then((m) => ({ default: m.RefundPolicyPage }))
 );
 const HtmlSitemapPage = lazyWithRetry(() =>
   import('./components/HtmlSitemapPage').then((m) => ({ default: m.HtmlSitemapPage }))
@@ -798,6 +802,10 @@ export default function App() {
               <Route
                 path="/terms"
                 element={<TermsPage supportEmail={siteSettings.supportEmail} />}
+              />
+              <Route
+                path="/refund-policy"
+                element={<RefundPolicyPage supportEmail={siteSettings.supportEmail} />}
               />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />

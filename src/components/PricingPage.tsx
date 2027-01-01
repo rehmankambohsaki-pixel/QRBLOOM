@@ -1,17 +1,21 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
-  BarChart3,
   Check,
   CheckCircle2,
   ChevronDown,
+  Copy,
   Crown,
+  ExternalLink,
   Loader2,
+  MessageCircle,
   Minus,
+  Send,
   ShieldCheck,
   Sparkles,
+  UserCheck,
   X,
   Zap,
 } from 'lucide-react';
@@ -27,12 +31,17 @@ import {
   PlanTier,
 } from '../config/plans';
 import {
-  fetchPaddleConfig,
-  getClientPaddleToken,
-  loadPaddleJs,
-  PublicPaddleConfig,
-  requestPaddleCheckout,
-} from '../utils/paddleClient';
+  buildSalesRequestMessage,
+  buildTelegramUrl,
+  buildWhatsappUrl,
+  fetchSalesContactConfig,
+  listUserSubscriptionRequests,
+  OPEN_REQUEST_STATUSES,
+  REQUEST_STATUS_LABELS,
+  SalesContactConfig,
+  submitSubscriptionRequest,
+  SubscriptionRequestRecord,
+} from '../utils/manualSalesService';
 
 interface ComparisonRow {
   category: string;
@@ -139,16 +148,16 @@ const PRICING_FAQS = [
     a: 'All new Email and Google signups automatically start on the Free plan ($0/month), which includes 3 active Dynamic QR codes, 500 tracked scans per month, 7-day scan history, and Basic Statistics (without QR Canvas).',
   },
   {
-    q: 'How are Pro and Premium payments processed?',
-    a: 'Subscriptions are handled via Paddle Billing (Merchant of Record), which supports international payments and currencies including India while handling applicable local taxes. QRBloom never collects or stores your card number or CVV.',
+    q: 'How do I upgrade to Pro or Premium?',
+    a: 'Click "Contact Sales" on either Pro or Premium, submit your request with your registered account email, and message our team on WhatsApp or Telegram. Your plan is activated manually after payment is confirmed.',
   },
   {
-    q: 'Are live production payments active right now?',
-    a: 'No. Paddle is currently configured in Sandbox mode only while merchant verification and domain approval are completed. Paid access activates only after the server verifies a signed Paddle webhook event—never from a browser redirect alone.',
+    q: 'Will my account be auto-charged when my plan expires?',
+    a: 'No. QRBloom does not store credit cards or run automatic recurring charges. When a Monthly (1 month) or Yearly (12 months) period expires, your account automatically returns to Free without deleting your account or QR codes.',
   },
   {
-    q: 'Can I cancel my subscription anytime?',
-    a: 'Yes. Subscribers can cancel directly from the Billing tab in their Dashboard. Your static QR codes continue working forever even if you cancel or return to the Free plan.',
+    q: 'Does submitting the form activate Pro or Premium right away?',
+    a: 'No. Submitting a request or opening WhatsApp/Telegram creates a pending request only. An authorized administrator confirms payment and activates your plan, which immediately appears in your Dashboard.',
   },
 ];
 
@@ -173,102 +182,156 @@ function CellValue({ value }: { value: boolean | string }) {
 }
 
 export function PricingPage() {
-  const { user, plan } = useAuth();
+  const { user, profile, plan } = useAuth();
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [paddleConfig, setPaddleConfig] = useState<PublicPaddleConfig | null>(null);
-  const [selectedTier, setSelectedTier] = useState<Exclude<PlanTier, 'free'> | null>(null);
-  const [checkoutBusy, setCheckoutBusy] = useState(false);
-  const [checkoutMessage, setCheckoutMessage] = useState<{
-    kind: 'ok' | 'info' | 'err';
-    text: string;
-  } | null>(null);
+
+  // Admin-configurable sales contact details (WhatsApp & Telegram ONLY)
+  const [salesConfig, setSalesConfig] = useState<SalesContactConfig>({
+    whatsappNumber: '',
+    telegramContact: '',
+    salesNotice: '',
+  });
+  const [loadingConfig, setLoadingConfig] = useState(true);
+
+  // Existing user requests (used for duplicate protection + follow-up links)
+  const [existingRequests, setExistingRequests] = useState<SubscriptionRequestRecord[]>([]);
+
+  // Contact Sales Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [formPlan, setFormPlan] = useState<Exclude<PlanTier, 'free'>>('pro');
+  const [formCycle, setFormCycle] = useState<BillingInterval>('monthly');
+  const [formFullName, setFormFullName] = useState('');
+  const [formMessage, setFormMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submittedRequest, setSubmittedRequest] = useState<SubscriptionRequestRecord | null>(null);
+  const [copiedMessage, setCopiedMessage] = useState(false);
 
   useEffect(() => {
-    void fetchPaddleConfig().then((cfg) => {
-      if (cfg) setPaddleConfig(cfg);
+    let active = true;
+    void fetchSalesContactConfig().then((cfg) => {
+      if (active) {
+        setSalesConfig(cfg);
+        setLoadingConfig(false);
+      }
     });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const selectedTierInfo = selectedTier ? PLAN_ENTITLEMENTS[selectedTier] : null;
-  const selectedPriceUsd = selectedTier ? getPlanPrice(selectedTier, billingInterval) : 0;
-  const envLabel = paddleConfig?.environment === 'production' && paddleConfig?.livePaymentsEnabled
-    ? 'Live'
-    : 'Sandbox (Live payments disabled)';
+  useEffect(() => {
+    if (!user) {
+      setExistingRequests([]);
+      return;
+    }
+    let active = true;
+    void listUserSubscriptionRequests(user.uid)
+      .then((rows) => {
+        if (active) setExistingRequests(rows);
+      })
+      .catch(() => {
+        // Non-blocking on Pricing page
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
-  const handleOpenConfirm = (tierId: Exclude<PlanTier, 'free'>) => {
-    setCheckoutMessage(null);
-    setSelectedTier(tierId);
+  const openContactSales = (tierId: Exclude<PlanTier, 'free'>) => {
+    setFormPlan(tierId);
+    setFormCycle(billingInterval);
+    setFormFullName(profile?.displayName || user?.displayName || '');
+    setFormMessage('');
+    setFormError(null);
+    setCopiedMessage(false);
+
+    // Pre-surface existing open request for this plan so user can follow up directly
+    const existingOpen = existingRequests.find(
+      (r) => r.requestedPlan === tierId && OPEN_REQUEST_STATUSES.has(r.status)
+    );
+    setSubmittedRequest(existingOpen ?? null);
+    setModalOpen(true);
   };
 
-  const handleConfirmCheckout = async () => {
-    if (!selectedTier || !user) return;
-    setCheckoutBusy(true);
-    setCheckoutMessage(null);
+  const activeOpenRequestForPlan = useMemo(
+    () =>
+      existingRequests.find(
+        (r) => r.requestedPlan === formPlan && OPEN_REQUEST_STATUSES.has(r.status)
+      ) ?? null,
+    [existingRequests, formPlan]
+  );
 
+  const displayRequest = submittedRequest ?? activeOpenRequestForPlan;
+
+  const salesMessage = useMemo(() => {
+    const name = displayRequest?.fullName || formFullName || profile?.displayName || user?.displayName || '';
+    const email = displayRequest?.accountEmail || user?.email || '';
+    const targetPlan = displayRequest?.requestedPlan || formPlan;
+    const targetCycle = displayRequest?.billingCycle || formCycle;
+    const extraMsg = displayRequest ? displayRequest.message : formMessage;
+
+    return buildSalesRequestMessage({
+      requestId: displayRequest?.requestId,
+      fullName: name,
+      accountEmail: email,
+      plan: targetPlan,
+      billingCycle: targetCycle,
+      message: extraMsg,
+    });
+  }, [displayRequest, formFullName, profile?.displayName, user?.displayName, user?.email, formPlan, formCycle, formMessage]);
+
+  const whatsappUrl = useMemo(
+    () => buildWhatsappUrl(salesConfig.whatsappNumber, salesMessage),
+    [salesConfig.whatsappNumber, salesMessage]
+  );
+
+  const telegramInfo = useMemo(
+    () => buildTelegramUrl(salesConfig.telegramContact, salesMessage),
+    [salesConfig.telegramContact, salesMessage]
+  );
+
+  const handleCopyMessage = async () => {
     try {
-      const idToken = await user.getIdToken();
-      const sessionRes = await requestPaddleCheckout(idToken, selectedTier, billingInterval);
-
-      if (!sessionRes.ok) {
-        setCheckoutMessage({ kind: 'info', text: sessionRes.error });
-        setCheckoutBusy(false);
-        return;
-      }
-
-      const clientToken = getClientPaddleToken();
-      if (!clientToken) {
-        setCheckoutMessage({
-          kind: 'info',
-          text: 'Paddle Sandbox checkout is waiting for VITE_PADDLE_CLIENT_TOKEN configuration. No payment has been charged.',
-        });
-        setCheckoutBusy(false);
-        return;
-      }
-
-      const paddle = await loadPaddleJs(sessionRes.data.environment, clientToken, (eventName) => {
-        if (eventName === 'checkout.completed') {
-          setCheckoutMessage({
-            kind: 'ok',
-            text: 'Checkout submitted in Sandbox mode. Paid access activates automatically once our server verifies the signed Paddle webhook event.',
-          });
-        } else if (eventName === 'checkout.closed') {
-          setCheckoutMessage({
-            kind: 'info',
-            text: 'Checkout closed. No plan change was applied unless a verified payment webhook is received.',
-          });
-        }
-      });
-
-      if (!paddle?.Checkout) {
-        setCheckoutMessage({
-          kind: 'err',
-          text: 'Unable to load Paddle Checkout right now. Please try again later. No payment has been charged.',
-        });
-        setCheckoutBusy(false);
-        return;
-      }
-
-      paddle.Checkout.open({
-        items: [{ priceId: sessionRes.data.priceId, quantity: 1 }],
-        customData: { userId: sessionRes.data.customData.userId },
-        customer: sessionRes.data.customerEmail
-          ? { email: sessionRes.data.customerEmail }
-          : undefined,
-        settings: {
-          displayMode: 'overlay',
-          theme: 'dark',
-        },
-      });
+      await navigator.clipboard.writeText(salesMessage);
+      setCopiedMessage(true);
+      window.setTimeout(() => setCopiedMessage(false), 2500);
     } catch {
-      setCheckoutMessage({
-        kind: 'err',
-        text: 'Could not initialize checkout. No payment has been charged.',
-      });
-    } finally {
-      setCheckoutBusy(false);
+      setCopiedMessage(false);
     }
   };
+
+  const handleSubmitRequest = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!user || !user.email) {
+      setFormError('Please sign in first so we can link the request to your registered account email.');
+      return;
+    }
+
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      const created = await submitSubscriptionRequest(
+        { uid: user.uid, email: user.email },
+        {
+          fullName: formFullName,
+          accountEmail: user.email,
+          requestedPlan: formPlan,
+          billingCycle: formCycle,
+          message: formMessage,
+        }
+      );
+      setSubmittedRequest(created);
+      setExistingRequests((prev) => [created, ...prev]);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to submit your request right now.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const selectedPriceUsd = getPlanPrice(formPlan, formCycle);
 
   return (
     <div className="min-h-screen bg-[#060d1f] text-slate-100 relative overflow-hidden">
@@ -282,7 +345,7 @@ export function PricingPage() {
         <header className="text-center max-w-3xl mx-auto space-y-5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 text-cyan-300 text-xs font-semibold tracking-wide">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>QRBloom Pricing · {envLabel}</span>
+            <span>QRBloom Pricing · Manual Activation via Sales</span>
           </div>
 
           <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
@@ -293,7 +356,7 @@ export function PricingPage() {
           </h1>
 
           <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Static QR generation is free forever. Upgrade to Pro or Premium for Dynamic QR capacity, full QR Canvas customization, vector exports, and long-term analytics via Paddle Billing.
+            Static QR generation is free forever. Upgrade to Pro or Premium for Dynamic QR capacity, full QR Canvas customization, vector exports, and long-term analytics by contacting our sales team directly on WhatsApp or Telegram.
           </p>
 
           {/* Working Monthly / Yearly Selector */}
@@ -329,7 +392,7 @@ export function PricingPage() {
               </button>
             </div>
             <p className="text-[11px] text-slate-400">
-              All amounts shown in USD. Paddle handles international payments &amp; local taxes (including India). Live production billing is disabled until Sandbox verification is complete.
+              All amounts shown in USD. No auto-charge or stored card data — paid plans are activated after payment confirmation on WhatsApp or Telegram.
             </p>
           </div>
         </header>
@@ -412,8 +475,8 @@ export function PricingPage() {
                     {tierId === 'free'
                       ? 'Free forever · Default for new accounts'
                       : billingInterval === 'yearly'
-                        ? `Billed ${formatUsd(priceUsd)} USD annually · Save ${formatUsd(annualSavings)}/yr`
-                        : `Billed ${formatUsd(priceUsd)} USD monthly · Or ${formatUsd(tier.yearlyPriceUsd)}/year`}
+                        ? `${formatUsd(priceUsd)} USD for 12 months · Save ${formatUsd(annualSavings)}/yr`
+                        : `${formatUsd(priceUsd)} USD per month · Or ${formatUsd(tier.yearlyPriceUsd)}/year`}
                   </p>
                 </div>
 
@@ -443,19 +506,17 @@ export function PricingPage() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => handleOpenConfirm(tierId)}
+                      onClick={() => openContactSales(tierId)}
                       className={`w-full inline-flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
                         isPro
                           ? 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-white shadow-lg shadow-cyan-900/40'
                           : 'bg-blue-600/90 hover:bg-blue-500 border border-blue-400/50 text-white'
                       }`}
                     >
+                      <MessageCircle className="w-4 h-4" aria-hidden="true" />
                       <span>
-                        {isCurrent
-                          ? `Current: ${tier.label}`
-                          : `Upgrade to ${tier.label} — ${formatUsd(priceUsd)}/${billingInterval === 'yearly' ? 'yr' : 'mo'}`}
+                        {isCurrent ? `Contact Sales (${tier.label})` : 'Contact Sales'}
                       </span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -514,23 +575,23 @@ export function PricingPage() {
           </div>
         </section>
 
-        {/* Billing Safety Guarantees */}
+        {/* Manual Activation Process (WhatsApp & Telegram Only) */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {[
             {
+              icon: MessageCircle,
+              title: '1. Submit Upgrade Request',
+              body: 'Select Pro or Premium, pick Monthly or Yearly billing, and submit your request tied to your registered account email.',
+            },
+            {
+              icon: Send,
+              title: '2. Message Sales Directly',
+              body: 'Reach our team exclusively via WhatsApp or Telegram with your pre-filled plan details and Request ID.',
+            },
+            {
               icon: ShieldCheck,
-              title: 'Zero Card Storage',
-              body: 'QRBloom never collects or stores credit card numbers or CVVs. All checkouts run securely through Paddle Billing.',
-            },
-            {
-              icon: BarChart3,
-              title: 'Verified Webhook Activation',
-              body: 'Paid entitlements activate strictly after our server verifies Paddle’s HMAC-SHA256 webhook signature—never from browser redirects.',
-            },
-            {
-              icon: Sparkles,
-              title: 'Sandbox First Safety',
-              body: 'Live production payments remain disabled until merchant verification, domain approval, and live credentials are explicitly enabled.',
+              title: '3. Manual Verification & Activation',
+              body: 'Once payment is confirmed, our administrator activates your plan with clear start and expiry dates. No auto-charges ever.',
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -591,110 +652,337 @@ export function PricingPage() {
         </section>
       </div>
 
-      {/* Explicit Pre-Checkout Confirmation Modal */}
-      {selectedTier && selectedTierInfo && (
+      {/* Contact Sales Modal (WhatsApp & Telegram Only — No Email Contact Method) */}
+      {modalOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Confirm ${selectedTierInfo.label} checkout`}
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          aria-label="Contact Sales to upgrade plan"
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
         >
-          <div className="w-full max-w-md rounded-2xl border border-cyan-500/40 bg-[#0a1628] p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-lg rounded-2xl border border-cyan-500/40 bg-[#0a1628] p-6 space-y-5 shadow-2xl my-auto">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-display text-lg font-bold text-white">
-                  Confirm QRBloom {selectedTierInfo.label}
+                  Contact Sales — QRBloom {formPlan === 'premium' ? 'Premium' : 'Pro'}
                 </h3>
                 <p className="text-xs text-cyan-300 mt-0.5">
-                  Paddle Billing · {envLabel}
+                  Manual activation via WhatsApp or Telegram
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedTier(null)}
-                aria-label="Close checkout confirmation"
+                onClick={() => setModalOpen(false)}
+                aria-label="Close Contact Sales dialog"
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#060d1f] p-4 space-y-2 text-xs sm:text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Selected Plan</span>
-                <span className="font-semibold text-white">{selectedTierInfo.label}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Billing Period</span>
-                <span className="font-semibold text-white capitalize">{billingInterval}</span>
-              </div>
-              <div className="flex items-center justify-between pt-2 border-t border-slate-800">
-                <span className="text-slate-200 font-semibold">Amount (USD)</span>
-                <span className="font-display text-lg font-bold text-cyan-300">
-                  {formatUsd(selectedPriceUsd)} / {billingInterval === 'yearly' ? 'year' : 'month'}
-                </span>
-              </div>
-            </div>
-
-            <div className="text-xs text-slate-300 leading-relaxed space-y-1.5">
-              <p>
-                <strong>Recurring billing terms:</strong> Your subscription renews automatically each {billingInterval === 'yearly' ? 'year' : 'month'} until canceled. Cancel anytime from your Dashboard Billing tab.
-              </p>
-              <p>
-                <strong>International currencies &amp; taxes:</strong> Paddle supports global customers (including India) and calculates applicable taxes before final confirmation.
-              </p>
-              <p className="text-amber-300">
-                <strong>Sandbox notice:</strong> Live production payments are currently disabled. Plan activation occurs only after server-side webhook verification.
-              </p>
-            </div>
-
-            {checkoutMessage && (
-              <div
-                role="status"
-                className={`rounded-xl border px-3.5 py-2.5 text-xs flex items-start gap-2 ${
-                  checkoutMessage.kind === 'ok'
-                    ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-200'
-                    : checkoutMessage.kind === 'err'
-                      ? 'border-rose-500/40 bg-rose-950/50 text-rose-200'
-                      : 'border-cyan-500/30 bg-cyan-950/40 text-cyan-100'
-                }`}
-              >
-                {checkoutMessage.kind === 'ok' ? (
-                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                ) : (
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                )}
-                <span>{checkoutMessage.text}</span>
+            {salesConfig.salesNotice && (
+              <div className="rounded-xl border border-cyan-500/25 bg-cyan-950/40 px-3.5 py-2.5 text-xs text-cyan-100">
+                {salesConfig.salesNotice}
               </div>
             )}
 
-            <div className="flex flex-wrap justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setSelectedTier(null)}
-                className="px-4 py-2 rounded-xl border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 hover:bg-white/5 cursor-pointer"
-              >
-                Cancel
-              </button>
-              {user ? (
-                <button
-                  type="button"
-                  disabled={checkoutBusy}
-                  onClick={() => void handleConfirmCheckout()}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-white text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-60"
-                >
-                  {checkoutBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-                  <span>Continue to Paddle Sandbox</span>
-                </button>
-              ) : (
-                <Link
-                  to="/login?next=%2Fpricing"
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-white text-xs sm:text-sm font-semibold"
-                >
-                  Sign In to Continue
-                </Link>
-              )}
-            </div>
+            {!user ? (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-slate-800 bg-[#060d1f] p-4 space-y-2 text-xs sm:text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">Selected Plan</span>
+                    <span className="font-semibold text-white">
+                      {formPlan === 'premium' ? 'Premium' : 'Pro'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">Billing Cycle</span>
+                    <span className="font-semibold text-white capitalize">{formCycle}</span>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+                    <span className="text-slate-200 font-semibold">Price (USD)</span>
+                    <span className="font-display text-lg font-bold text-cyan-300">
+                      {formatUsd(selectedPriceUsd)} / {formCycle === 'yearly' ? 'year' : 'month'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-950/30 p-3.5 text-xs text-amber-200">
+                  <UserCheck className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Sign in first so your registered account email is linked automatically for identification when our team activates your subscription.
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Link
+                    to="/signup?next=%2Fpricing"
+                    className="px-4 py-2 rounded-xl border border-slate-600 text-xs sm:text-sm font-semibold text-white hover:bg-white/5"
+                  >
+                    Create Free Account
+                  </Link>
+                  <Link
+                    to="/login?next=%2Fpricing"
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-white text-xs sm:text-sm font-semibold"
+                  >
+                    Sign In to Continue
+                  </Link>
+                </div>
+              </div>
+            ) : displayRequest ? (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/40 p-4 space-y-1.5 text-xs text-emerald-100">
+                  <p className="flex items-center gap-2 font-bold text-emerald-300 text-sm">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      {submittedRequest && submittedRequest.requestId === displayRequest.requestId
+                        ? 'Upgrade Request Submitted'
+                        : 'Active Request Found'}
+                    </span>
+                  </p>
+                  <p>
+                    Request ID:{' '}
+                    <code className="font-mono text-white">{displayRequest.requestId}</code> · Status:{' '}
+                    <strong className="text-white">
+                      {REQUEST_STATUS_LABELS[displayRequest.status]}
+                    </strong>
+                  </p>
+                  <p className="text-emerald-200/85">
+                    Your plan stays on <strong>{plan.toUpperCase()}</strong> until an administrator confirms payment and activates your upgrade.
+                  </p>
+                </div>
+
+                {/* WhatsApp & Telegram ONLY */}
+                <div className="space-y-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    Contact Sales Now (WhatsApp or Telegram)
+                  </p>
+
+                  {loadingConfig ? (
+                    <div className="flex items-center gap-2 text-xs text-slate-400 py-2">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      <span>Loading contact channels...</span>
+                    </div>
+                  ) : !whatsappUrl && !telegramInfo ? (
+                    <div className="rounded-xl border border-amber-500/35 bg-amber-950/35 p-3.5 text-xs text-amber-200 leading-relaxed">
+                      Sales WhatsApp and Telegram details have not been configured by the administrator yet. Your request ID is saved in your Dashboard — check back shortly once contact details are added in Admin Settings.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {whatsappUrl && (
+                        <a
+                          href={whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors"
+                        >
+                          <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>WhatsApp Sales</span>
+                          <ExternalLink className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
+                        </a>
+                      )}
+                      {telegramInfo && (
+                        <a
+                          href={telegramInfo.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition-colors"
+                        >
+                          <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>Telegram Sales</span>
+                          <ExternalLink className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {telegramInfo && !telegramInfo.supportsPrefill && (
+                    <p className="text-[11px] text-slate-400">
+                      Telegram links opened by phone number ({telegramInfo.displayLabel}) do not auto-fill drafts on all apps. Copy your request message below and paste it into the chat.
+                    </p>
+                  )}
+                </div>
+
+                {/* Copyable Request Summary */}
+                <div className="rounded-xl border border-slate-800 bg-[#060d1f] p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                      Request Details Message
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyMessage()}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-700 text-[11px] font-semibold text-cyan-300 hover:bg-white/5 cursor-pointer"
+                    >
+                      {copiedMessage ? (
+                        <>
+                          <Check className="w-3 h-3" aria-hidden="true" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" aria-hidden="true" />
+                          <span>Copy Message</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <pre className="text-xs text-slate-200 whitespace-pre-wrap font-mono leading-relaxed break-words">
+                    {salesMessage}
+                  </pre>
+                </div>
+
+                <div className="flex flex-wrap justify-between items-center gap-2 pt-1">
+                  <Link
+                    to="/dashboard?tab=billing"
+                    className="text-xs font-semibold text-cyan-300 hover:underline"
+                  >
+                    View Request in Dashboard →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 hover:bg-white/5 cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitRequest} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="sales-plan"
+                      className="block text-xs font-semibold text-slate-300 mb-1"
+                    >
+                      Selected Plan
+                    </label>
+                    <select
+                      id="sales-plan"
+                      value={formPlan}
+                      onChange={(e) => setFormPlan(e.target.value === 'premium' ? 'premium' : 'pro')}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-700 bg-[#060d1f] text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    >
+                      <option value="pro">Pro ({formatUsd(getPlanPrice('pro', formCycle))}/{formCycle === 'yearly' ? 'yr' : 'mo'})</option>
+                      <option value="premium">Premium ({formatUsd(getPlanPrice('premium', formCycle))}/{formCycle === 'yearly' ? 'yr' : 'mo'})</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="sales-cycle"
+                      className="block text-xs font-semibold text-slate-300 mb-1"
+                    >
+                      Billing Cycle
+                    </label>
+                    <select
+                      id="sales-cycle"
+                      value={formCycle}
+                      onChange={(e) => setFormCycle(e.target.value === 'yearly' ? 'yearly' : 'monthly')}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-700 bg-[#060d1f] text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    >
+                      <option value="monthly">Monthly ({formatUsd(getPlanPrice(formPlan, 'monthly'))}/mo)</option>
+                      <option value="yearly">Yearly ({formatUsd(getPlanPrice(formPlan, 'yearly'))}/yr)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="sales-full-name"
+                    className="block text-xs font-semibold text-slate-300 mb-1"
+                  >
+                    Full Name
+                  </label>
+                  <input
+                    id="sales-full-name"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    value={formFullName}
+                    onChange={(e) => setFormFullName(e.target.value)}
+                    placeholder="Your full name"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-700 bg-[#060d1f] text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="sales-account-email"
+                    className="block text-xs font-semibold text-slate-300 mb-1"
+                  >
+                    Registered Account Email{' '}
+                    <span className="font-normal text-slate-400">(for identification only)</span>
+                  </label>
+                  <input
+                    id="sales-account-email"
+                    type="email"
+                    readOnly
+                    value={user.email || ''}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-800 bg-slate-900/70 text-sm text-slate-300 cursor-not-allowed"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="sales-message"
+                    className="block text-xs font-semibold text-slate-300 mb-1"
+                  >
+                    Message <span className="font-normal text-slate-400">(optional)</span>
+                  </label>
+                  <textarea
+                    id="sales-message"
+                    rows={3}
+                    maxLength={1000}
+                    value={formMessage}
+                    onChange={(e) => setFormMessage(e.target.value)}
+                    placeholder="Preferred payment method or questions for our sales team..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-[#060d1f] text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 resize-y"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-slate-800 bg-[#060d1f] px-3.5 py-2.5 text-xs text-slate-300 flex items-center justify-between gap-2">
+                  <span>Selected Total (USD)</span>
+                  <strong className="font-display text-base text-cyan-300">
+                    {formatUsd(selectedPriceUsd)} / {formCycle === 'yearly' ? 'year' : 'month'}
+                  </strong>
+                </div>
+
+                {formError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-2.5 text-xs text-rose-200 flex items-start gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{formError}</span>
+                  </div>
+                )}
+
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  After submitting, you&apos;ll see our WhatsApp and Telegram buttons with a ready-to-send message. Your plan is activated manually only after payment confirmation.
+                </p>
+
+                <div className="flex flex-wrap justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 hover:bg-white/5 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-white text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                    <span>Submit Request &amp; Continue</span>
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

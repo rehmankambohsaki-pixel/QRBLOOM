@@ -81,6 +81,35 @@
         "lastLoginAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["free", "active", "expired", "deactivated", "rejected"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["none", "monthly", "yearly"]
+        },
+        "subscriptionActivatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "subscriptionExpiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "subscriptionNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "subscriptionNotice": {
+          "type": "string",
+          "enum": ["none", "activated", "rejected", "expired", "deactivated"]
+        },
+        "subscriptionNoticeAt": {
+          "type": "string",
+          "format": "date-time"
         }
       },
       "required": [
@@ -440,6 +469,221 @@
         "visitorHash",
         "scannedAt"
       ]
+    },
+    "SalesContactConfig": {
+      "title": "SalesContactConfig",
+      "description": "Admin-configurable WhatsApp and Telegram sales contact details stored at siteSettings/sales.",
+      "type": "object",
+      "properties": {
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "pattern": "^$|^[+0-9][0-9\\s\\-()]{5,30}$"
+        },
+        "telegramContact": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "salesNotice": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["whatsappNumber", "telegramContact", "salesNotice", "updatedAt", "updatedBy"]
+    },
+    "SubscriptionRequest": {
+      "title": "SubscriptionRequest",
+      "description": "Customer request for manual Pro or Premium subscription activation via WhatsApp or Telegram sales.",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "accountEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "requestedPlan": {
+          "type": "string",
+          "enum": ["pro", "premium"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["monthly", "yearly"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "contactChannel": {
+          "type": "string",
+          "enum": ["pending", "whatsapp", "telegram", "both"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "payment_confirmed", "activated"]
+        },
+        "adminNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "requestId",
+        "userUid",
+        "fullName",
+        "accountEmail",
+        "requestedPlan",
+        "billingCycle",
+        "message",
+        "contactChannel",
+        "status",
+        "adminNote",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SubscriptionAuditLog": {
+      "title": "SubscriptionAuditLog",
+      "description": "Immutable append-only audit trail of admin subscription request and plan activation changes.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "request_approved",
+            "request_rejected",
+            "payment_confirmed",
+            "subscription_activated",
+            "subscription_deactivated",
+            "subscription_expired",
+            "plan_changed",
+            "sales_config_updated"
+          ]
+        },
+        "previousPlan": {
+          "type": "string",
+          "enum": ["free", "pro", "premium"]
+        },
+        "nextPlan": {
+          "type": "string",
+          "enum": ["free", "pro", "premium"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["none", "monthly", "yearly"]
+        },
+        "activatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "logId",
+        "adminUid",
+        "adminEmail",
+        "targetUid",
+        "targetEmail",
+        "requestId",
+        "action",
+        "previousPlan",
+        "nextPlan",
+        "billingCycle",
+        "note",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -469,11 +713,19 @@
     },
     "/siteSettings/{settingId}": {
       "schema": { "$ref": "#/entities/SiteSettings" },
-      "description": "Global site configuration document ('global')."
+      "description": "Global site configuration document ('global') and sales contact configuration document ('sales')."
     },
     "/contactMessages/{messageId}": {
       "schema": { "$ref": "#/entities/ContactMessage" },
       "description": "Contact form inquiries readable and manageable only by Admin."
+    },
+    "/subscriptionRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRequest" },
+      "description": "Manual subscription requests submitted by signed-in users and managed strictly by Admin."
+    },
+    "/subscriptionAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SubscriptionAuditLog" },
+      "description": "Immutable append-only audit log of admin subscription changes."
     }
   }
 }

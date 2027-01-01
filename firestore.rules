@@ -163,7 +163,14 @@ service cloud.firestore {
           'emailVerified',
           'createdAt',
           'updatedAt',
-          'lastLoginAt'
+          'lastLoginAt',
+          'subscriptionStatus',
+          'billingCycle',
+          'subscriptionActivatedAt',
+          'subscriptionExpiresAt',
+          'subscriptionNote',
+          'subscriptionNotice',
+          'subscriptionNoticeAt'
         ])
         && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
@@ -176,7 +183,129 @@ service cloud.firestore {
         && data.emailVerified is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
-        && data.lastLoginAt is timestamp;
+        && data.lastLoginAt is timestamp
+        && (!('subscriptionStatus' in data) || data.subscriptionStatus in ['free', 'active', 'expired', 'deactivated', 'rejected'])
+        && (!('billingCycle' in data) || data.billingCycle in ['none', 'monthly', 'yearly'])
+        && (!('subscriptionActivatedAt' in data) || data.subscriptionActivatedAt == null || data.subscriptionActivatedAt is timestamp)
+        && (!('subscriptionExpiresAt' in data) || data.subscriptionExpiresAt == null || data.subscriptionExpiresAt is timestamp)
+        && (!('subscriptionNote' in data) || (data.subscriptionNote is string && data.subscriptionNote.size() <= 500))
+        && (!('subscriptionNotice' in data) || data.subscriptionNotice in ['none', 'activated', 'rejected', 'expired', 'deactivated'])
+        && (!('subscriptionNoticeAt' in data) || data.subscriptionNoticeAt == null || data.subscriptionNoticeAt is timestamp);
+    }
+
+    function isValidSalesContactConfig(data) {
+      return data.keys().hasAll(['whatsappNumber', 'telegramContact', 'salesNotice', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['whatsappNumber', 'telegramContact', 'salesNotice', 'updatedAt', 'updatedBy'])
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 32
+        && (data.whatsappNumber == '' || data.whatsappNumber.matches('^[+0-9][0-9\\s\\-()]{5,30}$'))
+        && data.telegramContact is string && data.telegramContact.size() <= 160
+        && data.salesNotice is string && data.salesNotice.size() <= 240
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedBy);
+    }
+
+    function isValidSubscriptionRequest(data) {
+      return data.keys().hasAll([
+          'requestId',
+          'userUid',
+          'fullName',
+          'accountEmail',
+          'requestedPlan',
+          'billingCycle',
+          'message',
+          'contactChannel',
+          'status',
+          'adminNote',
+          'reviewedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestId',
+          'userUid',
+          'fullName',
+          'accountEmail',
+          'requestedPlan',
+          'billingCycle',
+          'message',
+          'contactChannel',
+          'status',
+          'adminNote',
+          'reviewedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.requestId) && data.requestId.size() >= 8 && data.requestId.size() <= 64
+        && isValidId(data.userUid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.accountEmail is string && data.accountEmail.size() >= 3 && data.accountEmail.size() <= 160
+        && data.requestedPlan in ['pro', 'premium']
+        && data.billingCycle in ['monthly', 'yearly']
+        && data.message is string && data.message.size() <= 1000
+        && data.contactChannel in ['pending', 'whatsapp', 'telegram', 'both']
+        && data.status in ['pending', 'approved', 'rejected', 'payment_confirmed', 'activated']
+        && data.adminNote is string && data.adminNote.size() <= 1000
+        && data.reviewedBy is string && data.reviewedBy.size() <= 128
+        && (data.reviewedBy == '' || isValidId(data.reviewedBy))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriptionAuditLog(data) {
+      return data.keys().hasAll([
+          'logId',
+          'adminUid',
+          'adminEmail',
+          'targetUid',
+          'targetEmail',
+          'requestId',
+          'action',
+          'previousPlan',
+          'nextPlan',
+          'billingCycle',
+          'note',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'logId',
+          'adminUid',
+          'adminEmail',
+          'targetUid',
+          'targetEmail',
+          'requestId',
+          'action',
+          'previousPlan',
+          'nextPlan',
+          'billingCycle',
+          'activatedAt',
+          'expiresAt',
+          'note',
+          'createdAt'
+        ])
+        && isValidId(data.logId) && data.logId.size() >= 8 && data.logId.size() <= 64
+        && isValidId(data.adminUid)
+        && data.adminEmail is string && data.adminEmail.size() >= 3 && data.adminEmail.size() <= 160
+        && isValidId(data.targetUid)
+        && data.targetEmail is string && data.targetEmail.size() <= 160
+        && data.requestId is string && data.requestId.size() <= 64
+        && (data.requestId == '' || isValidId(data.requestId))
+        && data.action in [
+          'request_approved',
+          'request_rejected',
+          'payment_confirmed',
+          'subscription_activated',
+          'subscription_deactivated',
+          'subscription_expired',
+          'plan_changed',
+          'sales_config_updated'
+        ]
+        && data.previousPlan in ['free', 'pro', 'premium']
+        && data.nextPlan in ['free', 'pro', 'premium']
+        && data.billingCycle in ['none', 'monthly', 'yearly']
+        && (!('activatedAt' in data) || data.activatedAt == null || data.activatedAt is timestamp)
+        && (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp)
+        && data.note is string && data.note.size() <= 1000
+        && data.createdAt is timestamp;
     }
 
     function isValidShortId(id) {
@@ -461,16 +590,18 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Collection: /siteSettings/{settingId} (Global config readable publicly, writable only by Admin)
+    // Collection: /siteSettings/{settingId} (Global & Sales config readable publicly, writable only by Admin)
     match /siteSettings/{settingId} {
-      allow get: if isValidId(settingId) && (settingId == 'global' || isAdmin());
+      allow get: if isValidId(settingId) && (settingId == 'global' || settingId == 'sales' || isAdmin());
       allow list: if isAdmin();
       allow create, update: if isValidId(settingId)
-        && settingId == 'global'
         && isAdmin()
-        && isValidSiteSettings(incoming())
         && incoming().updatedAt == request.time
-        && incoming().updatedBy == request.auth.uid;
+        && incoming().updatedBy == request.auth.uid
+        && (
+          (settingId == 'global' && isValidSiteSettings(incoming())) ||
+          (settingId == 'sales' && isValidSalesContactConfig(incoming()))
+        );
       allow delete: if false;
     }
 
@@ -490,6 +621,59 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
       allow delete: if isAdmin();
+    }
+
+    // Collection: /subscriptionRequests/{requestId} (Users submit pending own requests; only Admin approves/activates/deletes)
+    match /subscriptionRequests/{requestId} {
+      allow get: if isValidId(requestId)
+        && isSignedIn()
+        && (resource.data.userUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(requestId)
+        && requestId.size() >= 8 && requestId.size() <= 64
+        && isSignedIn()
+        && isValidSubscriptionRequest(incoming())
+        && incoming().requestId == requestId
+        && incoming().userUid == request.auth.uid
+        && incoming().accountEmail == request.auth.token.email
+        && incoming().status == 'pending'
+        && incoming().adminNote == ''
+        && incoming().reviewedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isAdmin()
+        && isValidSubscriptionRequest(incoming())
+        && incoming().requestId == existing().requestId
+        && incoming().userUid == existing().userUid
+        && incoming().accountEmail == existing().accountEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().reviewedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'adminNote',
+          'contactChannel',
+          'requestedPlan',
+          'billingCycle',
+          'reviewedBy',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // Collection: /subscriptionAuditLogs/{logId} (Immutable append-only audit trail for Admin)
+    match /subscriptionAuditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(logId)
+        && logId.size() >= 8 && logId.size() <= 64
+        && isAdmin()
+        && isValidSubscriptionAuditLog(incoming())
+        && incoming().logId == logId
+        && incoming().adminUid == request.auth.uid
+        && incoming().adminEmail == request.auth.token.email
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
     }
   }
 }

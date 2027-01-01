@@ -19,6 +19,12 @@ import {
   PlanEntitlements,
   PlanTier,
 } from '../config/plans';
+import {
+  resolveEffectiveSubscription,
+  SubscriptionNotice,
+  SubscriptionStatus,
+  UserBillingCycle,
+} from '../utils/manualSalesService';
 
 export type { AccountPlan, PlanTier };
 export type AccountRole = 'user' | 'admin';
@@ -36,6 +42,13 @@ export interface UserProfile {
   createdAt?: Date | null;
   updatedAt?: Date | null;
   lastLoginAt?: Date | null;
+  subscriptionStatus?: SubscriptionStatus;
+  billingCycle?: UserBillingCycle;
+  subscriptionActivatedAt?: Date | null;
+  subscriptionExpiresAt?: Date | null;
+  subscriptionNote?: string;
+  subscriptionNotice?: SubscriptionNotice;
+  subscriptionNoticeAt?: Date | null;
 }
 
 interface AuthActionResult {
@@ -50,6 +63,8 @@ interface AuthContextValue {
   authReady: boolean;
   isAdmin: boolean;
   plan: AccountPlan;
+  effectiveSubscriptionStatus: SubscriptionStatus;
+  isSubscriptionExpired: boolean;
   entitlements: PlanEntitlements;
   emailVerified: boolean;
   ensureInitialized: () => Promise<void>;
@@ -216,6 +231,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           lastLoginAt: serverTimestamp(),
         });
 
+        const existingSubscriptionStatus: SubscriptionStatus =
+          existing.subscriptionStatus === 'active' ||
+          existing.subscriptionStatus === 'expired' ||
+          existing.subscriptionStatus === 'deactivated' ||
+          existing.subscriptionStatus === 'rejected'
+            ? existing.subscriptionStatus
+            : 'free';
+        const existingBillingCycle: UserBillingCycle =
+          existing.billingCycle === 'monthly' || existing.billingCycle === 'yearly'
+            ? existing.billingCycle
+            : 'none';
+        const existingNotice: SubscriptionNotice =
+          existing.subscriptionNotice === 'activated' ||
+          existing.subscriptionNotice === 'rejected' ||
+          existing.subscriptionNotice === 'expired' ||
+          existing.subscriptionNotice === 'deactivated'
+            ? existing.subscriptionNotice
+            : 'none';
+
         return {
           profile: {
             uid: firebaseUser.uid,
@@ -232,6 +266,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             createdAt: toJsDate(existing.createdAt),
             updatedAt: new Date(),
             lastLoginAt: new Date(),
+            subscriptionStatus: existingSubscriptionStatus,
+            billingCycle: existingBillingCycle,
+            subscriptionActivatedAt: toJsDate(existing.subscriptionActivatedAt),
+            subscriptionExpiresAt: toJsDate(existing.subscriptionExpiresAt),
+            subscriptionNote:
+              typeof existing.subscriptionNote === 'string' ? existing.subscriptionNote : '',
+            subscriptionNotice: existingNotice,
+            subscriptionNoticeAt: toJsDate(existing.subscriptionNoticeAt),
           },
           isNewUser: false,
         };
@@ -490,7 +532,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsAdminDoc(false);
   }, [ensureInitialized]);
 
-  const plan: AccountPlan = user ? normalizePlanTier(profile?.plan) : 'guest';
+  const rawPlan: PlanTier = normalizePlanTier(profile?.plan);
+  const resolvedSub = resolveEffectiveSubscription(
+    rawPlan,
+    profile?.subscriptionStatus,
+    profile?.subscriptionExpiresAt
+  );
+  const plan: AccountPlan = user ? resolvedSub.effectivePlan : 'guest';
+  const effectiveSubscriptionStatus: SubscriptionStatus = user
+    ? resolvedSub.effectiveStatus
+    : 'free';
+  const isSubscriptionExpired = Boolean(user) && resolvedSub.expired;
   const entitlements = getEntitlements(plan);
   const isAdmin =
     Boolean(user) &&
@@ -506,6 +558,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authReady,
         isAdmin,
         plan,
+        effectiveSubscriptionStatus,
+        isSubscriptionExpired,
         entitlements,
         emailVerified,
         ensureInitialized,

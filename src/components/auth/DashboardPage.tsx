@@ -50,11 +50,10 @@ import {
   updateDynamicQr,
 } from '../../utils/qrAccountService';
 import {
-  fetchServerSubscription,
-  requestPaddleCancellation,
-  ServerPaymentRecord,
-  ServerSubscriptionRecord,
-} from '../../utils/paddleClient';
+  listUserSubscriptionRequests,
+  REQUEST_STATUS_LABELS,
+  SubscriptionRequestRecord,
+} from '../../utils/manualSalesService';
 import { QrAnalyticsPanel } from './QrAnalyticsPanel';
 
 interface DashboardPageProps {
@@ -70,6 +69,8 @@ export function DashboardPage({ history }: DashboardPageProps) {
     authReady,
     isAdmin,
     plan,
+    effectiveSubscriptionStatus,
+    isSubscriptionExpired,
     entitlements,
     emailVerified,
     ensureInitialized,
@@ -121,15 +122,10 @@ export function DashboardPage({ history }: DashboardPageProps) {
   const [editDynUrl, setEditDynUrl] = useState('');
   const [savingDynEdit, setSavingDynEdit] = useState(false);
 
-  // Server-verified Paddle Billing & Subscription state
-  const [serverSub, setServerSub] = useState<ServerSubscriptionRecord | null>(null);
-  const [serverPayments, setServerPayments] = useState<ServerPaymentRecord[]>([]);
-  const [billingEnv, setBillingEnv] = useState<'sandbox' | 'production'>('sandbox');
-  const [livePaymentsEnabled, setLivePaymentsEnabled] = useState(false);
-  const [loadingBilling, setLoadingBilling] = useState(false);
-  const [billingError, setBillingError] = useState<string | null>(null);
-  const [cancelModalOpen, setCancelModalOpen] = useState(false);
-  const [cancelingSub, setCancelingSub] = useState(false);
+  // Manual Subscription Requests state
+  const [subRequests, setSubRequests] = useState<SubscriptionRequestRecord[]>([]);
+  const [loadingSubRequests, setLoadingSubRequests] = useState(false);
+  const [subRequestsError, setSubRequestsError] = useState<string | null>(null);
 
   const showToast = useCallback((kind: 'ok' | 'err', text: string) => {
     setToast({ kind, text });
@@ -188,34 +184,26 @@ export function DashboardPage({ history }: DashboardPageProps) {
     }
   }, [user, entitlements.savedQrLimit, entitlements.dynamicQrLimit]);
 
-  const loadBillingState = useCallback(async () => {
+  const loadSubscriptionRequests = useCallback(async () => {
     if (!user) return;
-    setLoadingBilling(true);
-    setBillingError(null);
+    setLoadingSubRequests(true);
+    setSubRequestsError(null);
     try {
-      const idToken = await user.getIdToken();
-      const result = await fetchServerSubscription(idToken);
-      if (!result) {
-        setBillingError('Billing service status could not be loaded right now.');
-        return;
-      }
-      setServerSub(result.subscription);
-      setServerPayments(result.payments);
-      setBillingEnv(result.environment);
-      setLivePaymentsEnabled(result.livePaymentsEnabled);
+      const rows = await listUserSubscriptionRequests(user.uid);
+      setSubRequests(rows);
     } catch {
-      setBillingError('Unable to reach billing service.');
+      setSubRequestsError('Could not load your subscription requests right now.');
     } finally {
-      setLoadingBilling(false);
+      setLoadingSubRequests(false);
     }
   }, [user]);
 
   useEffect(() => {
     if (authReady && user) {
       void loadCloudData();
-      void loadBillingState();
+      void loadSubscriptionRequests();
     }
-  }, [authReady, user, loadCloudData, loadBillingState]);
+  }, [authReady, user, loadCloudData, loadSubscriptionRequests]);
 
   const resolvedName = useMemo(() => {
     if (profile?.displayName) return profile.displayName;
@@ -393,26 +381,7 @@ export function DashboardPage({ history }: DashboardPageProps) {
     }
   };
 
-  const handleCancelSubscription = async () => {
-    if (!user) return;
-    setCancelingSub(true);
-    try {
-      const idToken = await user.getIdToken();
-      const result = await requestPaddleCancellation(idToken);
-      setCancelModalOpen(false);
-      if (result.ok) {
-        showToast('ok', result.message);
-        await loadBillingState();
-      } else {
-        showToast('err', result.message);
-      }
-    } catch {
-      setCancelModalOpen(false);
-      showToast('err', 'Could not request cancellation right now.');
-    } finally {
-      setCancelingSub(false);
-    }
-  };
+
 
   const handleStartEditName = () => {
     setNameInput(resolvedName);
@@ -512,7 +481,7 @@ export function DashboardPage({ history }: DashboardPageProps) {
     { id: 'saved', label: 'Saved QRs', icon: Bookmark, count: savedQrs.length },
     { id: 'dynamic', label: 'Dynamic QRs', icon: Link2, count: dynamicQrs.length },
     { id: 'analytics', label: 'Statistics', icon: BarChart3 },
-    { id: 'billing', label: 'Billing', icon: CreditCard },
+    { id: 'billing', label: 'Subscription', icon: CreditCard },
   ];
 
   return (
@@ -1152,30 +1121,72 @@ export function DashboardPage({ history }: DashboardPageProps) {
         <QrAnalyticsPanel plan={plan} dynamicQrs={dynamicQrs} />
       )}
 
-      {/* BILLING & SUBSCRIPTION TAB */}
+      {/* SUBSCRIPTION TAB */}
       {activeTab === 'billing' && (
         <div className="space-y-6">
-          {/* Sandbox / Live Safety Notice */}
-          <div className="rounded-2xl border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/80 dark:bg-amber-950/30 p-4 flex items-start gap-3">
-            <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="min-w-0 space-y-0.5">
-              <p className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-100">
-                {billingEnv === 'sandbox' || !livePaymentsEnabled
-                  ? 'Sandbox Mode — Live Payments Disabled'
-                  : 'Verified Paddle Billing Active'}
-              </p>
-              <p className="text-xs text-amber-900/90 dark:text-amber-200/85 leading-relaxed">
-                Paid plans are activated strictly after verified server-side Paddle webhooks. QRBloom never collects or stores credit card numbers or CVV codes.
-              </p>
+          {/* Subscription Lifecycle Notifications */}
+          {(isSubscriptionExpired || profile?.subscriptionNotice === 'expired') && (
+            <div role="status" className="rounded-2xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/35 p-4 flex items-start gap-3">
+              <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <p className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-100">
+                  Subscription Expired — Reverted to Free Plan
+                </p>
+                <p className="text-xs text-amber-900/90 dark:text-amber-200/85 leading-relaxed">
+                  Your paid plan term ended, so your account automatically fell back to the Free plan ($0/month). Your account and all saved or static QR codes are completely preserved.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
-          {billingError && (
+          {!isSubscriptionExpired && profile?.subscriptionNotice === 'activated' && effectiveSubscriptionStatus === 'active' && (
+            <div role="status" className="rounded-2xl border border-emerald-300 dark:border-emerald-700/70 bg-emerald-50 dark:bg-emerald-950/35 p-4 flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <p className="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
+                  Plan Activated: {entitlements.label}
+                </p>
+                <p className="text-xs text-emerald-900/90 dark:text-emerald-200/85 leading-relaxed">
+                  {profile.subscriptionNote || 'Your subscription was verified and manually activated by our team.'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {profile?.subscriptionNotice === 'rejected' && (
+            <div role="status" className="rounded-2xl border border-rose-300 dark:border-rose-700/70 bg-rose-50 dark:bg-rose-950/35 p-4 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <p className="text-xs sm:text-sm font-bold text-rose-950 dark:text-rose-100">
+                  Subscription Request Not Approved
+                </p>
+                <p className="text-xs text-rose-900/90 dark:text-rose-200/85 leading-relaxed">
+                  {profile.subscriptionNote || 'Your recent subscription request was rejected. You can contact sales on WhatsApp or Telegram from the Pricing page to follow up.'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {profile?.subscriptionNotice === 'deactivated' && (
+            <div role="status" className="rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-4 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-slate-600 dark:text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Subscription Deactivated — Returned to Free Plan
+                </p>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {profile.subscriptionNote || 'Your paid plan was deactivated and returned to Free. All your QR codes remain preserved.'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {subRequestsError && (
             <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2">
-              <span>{billingError}</span>
+              <span>{subRequestsError}</span>
               <button
                 type="button"
-                onClick={() => void loadBillingState()}
+                onClick={() => void loadSubscriptionRequests()}
                 className="font-semibold underline cursor-pointer shrink-0"
               >
                 Retry
@@ -1193,62 +1204,52 @@ export function DashboardPage({ history }: DashboardPageProps) {
                   </h2>
                   <span
                     className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${
-                      serverSub?.status === 'active' || serverSub?.status === 'trialing'
+                      effectiveSubscriptionStatus === 'active'
                         ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                        : serverSub?.status === 'past_due'
+                        : effectiveSubscriptionStatus === 'expired'
                           ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-                          : serverSub?.status === 'canceled' || serverSub?.status === 'paused'
+                          : effectiveSubscriptionStatus === 'rejected' || effectiveSubscriptionStatus === 'deactivated'
                             ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    {serverSub?.status || 'free'}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-cyan-50 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300">
-                    {billingEnv}
+                    {effectiveSubscriptionStatus}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Account tier:{' '}
+                  Active plan:{' '}
                   <strong className="text-slate-900 dark:text-white uppercase">
-                    {serverSub?.plan || plan}
+                    {entitlements.label}
                   </strong>
-                  {serverSub?.interval ? ` · Billed ${serverSub.interval}` : ' · Free Forever tier'}
+                  {plan !== 'free' && profile?.billingCycle && profile.billingCycle !== 'none'
+                    ? ` · ${profile.billingCycle === 'yearly' ? 'Yearly' : 'Monthly'} term`
+                    : ' · Free tier ($0/month)'}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => void loadBillingState()}
-                  disabled={loadingBilling}
+                  onClick={() => {
+                    void refreshUser();
+                    void loadSubscriptionRequests();
+                  }}
+                  disabled={loadingSubRequests}
                   className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-60"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${loadingBilling ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingSubRequests ? 'animate-spin' : ''}`} aria-hidden="true" />
                   <span>Refresh</span>
                 </button>
                 <Link
                   to="/pricing"
                   className="inline-flex items-center justify-center min-h-[38px] px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#0891b2] to-[#2563eb] hover:brightness-110 text-white text-xs font-semibold whitespace-nowrap"
                 >
-                  {plan === 'free' ? 'Upgrade Plan' : 'Change Plan'}
+                  {plan === 'free' ? 'Contact Sales to Upgrade' : 'Renew / Change Plan'}
                 </Link>
-                {serverSub?.paddleSubscriptionId &&
-                  (serverSub.status === 'active' ||
-                    serverSub.status === 'trialing' ||
-                    serverSub.status === 'past_due') && (
-                    <button
-                      type="button"
-                      onClick={() => setCancelModalOpen(true)}
-                      className="inline-flex items-center justify-center min-h-[38px] px-3.5 py-1.5 rounded-xl border border-rose-300 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer whitespace-nowrap"
-                    >
-                      Cancel Subscription
-                    </button>
-                  )}
               </div>
             </div>
 
-            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
               <div>
                 <dt className="text-slate-500 dark:text-slate-400">Active Dynamic QR Limit</dt>
                 <dd className="mt-1 text-sm font-bold tabular-nums text-slate-900 dark:text-white">
@@ -1262,22 +1263,16 @@ export function DashboardPage({ history }: DashboardPageProps) {
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500 dark:text-slate-400">Scan History Retention</dt>
-                <dd className="mt-1 text-sm font-bold tabular-nums text-slate-900 dark:text-white">
-                  {entitlements.analyticsRetentionDays} days
-                </dd>
-              </div>
-              <div>
                 <dt className="text-slate-500 dark:text-slate-400">QR Canvas Access</dt>
                 <dd className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
                   {entitlements.features.qrCanvas ? 'Included' : 'Not included (Pro+)'}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500 dark:text-slate-400">Billing Cycle Ends</dt>
+                <dt className="text-slate-500 dark:text-slate-400">Activation Date</dt>
                 <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
-                  {serverSub?.currentPeriodEnd
-                    ? new Date(serverSub.currentPeriodEnd).toLocaleDateString(undefined, {
+                  {profile?.subscriptionActivatedAt
+                    ? profile.subscriptionActivatedAt.toLocaleDateString(undefined, {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric',
@@ -1286,10 +1281,10 @@ export function DashboardPage({ history }: DashboardPageProps) {
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500 dark:text-slate-400">Cancellation Date</dt>
+                <dt className="text-slate-500 dark:text-slate-400">Expiry Date</dt>
                 <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
-                  {serverSub?.canceledAt
-                    ? new Date(serverSub.canceledAt).toLocaleDateString(undefined, {
+                  {profile?.subscriptionExpiresAt
+                    ? profile.subscriptionExpiresAt.toLocaleDateString(undefined, {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric',
@@ -1297,28 +1292,34 @@ export function DashboardPage({ history }: DashboardPageProps) {
                     : '—'}
                 </dd>
               </div>
-              <div className="sm:col-span-2">
-                <dt className="text-slate-500 dark:text-slate-400">Paddle Subscription ID</dt>
-                <dd className="mt-1 font-mono text-xs text-slate-700 dark:text-slate-300 break-all">
-                  {serverSub?.paddleSubscriptionId || 'None linked'}
+              <div>
+                <dt className="text-slate-500 dark:text-slate-400">Scan History Retention</dt>
+                <dd className="mt-1 text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                  {entitlements.analyticsRetentionDays} days
                 </dd>
               </div>
             </dl>
           </section>
 
-          {/* Payment History Table */}
+          {/* Submitted Upgrade Requests Table */}
           <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Payment History</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Your Upgrade Requests
+              </h3>
               <span className="text-[11px] text-slate-500 tabular-nums">
-                {serverPayments.length} record{serverPayments.length === 1 ? '' : 's'}
+                {subRequests.length} request{subRequests.length === 1 ? '' : 's'}
               </span>
             </div>
-            {loadingBilling && serverPayments.length === 0 ? (
-              <p className="px-5 py-8 text-center text-xs text-slate-500">Loading payment history...</p>
-            ) : serverPayments.length === 0 ? (
+            {loadingSubRequests && subRequests.length === 0 ? (
+              <p className="px-5 py-8 text-center text-xs text-slate-500">Loading your requests...</p>
+            ) : subRequests.length === 0 ? (
               <p className="px-5 py-8 text-center text-xs text-slate-500">
-                No verified payment transactions recorded for this account yet.
+                You haven&apos;t submitted any upgrade requests yet. Visit the{' '}
+                <Link to="/pricing" className="text-cyan-700 dark:text-cyan-400 font-semibold hover:underline">
+                  Pricing page
+                </Link>{' '}
+                to contact sales via WhatsApp or Telegram.
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -1326,42 +1327,48 @@ export function DashboardPage({ history }: DashboardPageProps) {
                   <thead>
                     <tr className="bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                       <th className="px-4 py-2.5 font-semibold">Date</th>
+                      <th className="px-3 py-2.5 font-semibold">Request ID</th>
                       <th className="px-3 py-2.5 font-semibold">Plan</th>
-                      <th className="px-3 py-2.5 font-semibold">Interval</th>
-                      <th className="px-3 py-2.5 font-semibold">Amount</th>
-                      <th className="px-3 py-2.5 font-semibold">Event</th>
+                      <th className="px-3 py-2.5 font-semibold">Billing</th>
                       <th className="px-4 py-2.5 font-semibold text-right">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-                    {serverPayments.map((p) => (
-                      <tr key={p.id}>
+                    {subRequests.map((req) => (
+                      <tr key={req.requestId}>
                         <td className="px-4 py-2.5 tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                          {new Date(p.occurredAt).toLocaleString()}
+                          {req.createdAt
+                            ? req.createdAt.toLocaleDateString(undefined, {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                              })
+                            : '—'}
+                        </td>
+                        <td className="px-3 py-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                          {req.requestId}
                         </td>
                         <td className="px-3 py-2.5 uppercase font-semibold text-slate-900 dark:text-white">
-                          {p.plan}
+                          {req.requestedPlan}
                         </td>
                         <td className="px-3 py-2.5 capitalize text-slate-600 dark:text-slate-300">
-                          {p.interval || '—'}
-                        </td>
-                        <td className="px-3 py-2.5 tabular-nums font-semibold text-slate-900 dark:text-white whitespace-nowrap">
-                          {p.currency} {(p.amountCents / 100).toFixed(2)}
-                        </td>
-                        <td className="px-3 py-2.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                          {p.eventType}
+                          {req.billingCycle}
                         </td>
                         <td className="px-4 py-2.5 text-right whitespace-nowrap">
                           <span
                             className={`px-2 py-0.5 rounded-md font-semibold text-[10px] uppercase ${
-                              p.status === 'completed'
+                              req.status === 'activated'
                                 ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                                : p.status === 'refunded'
-                                  ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-                                  : 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
+                                : req.status === 'rejected'
+                                  ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
+                                  : req.status === 'payment_confirmed'
+                                    ? 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300'
+                                    : req.status === 'approved'
+                                      ? 'bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300'
+                                      : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                             }`}
                           >
-                            {p.status}
+                            {REQUEST_STATUS_LABELS[req.status]}
                           </span>
                         </td>
                       </tr>
@@ -1452,53 +1459,6 @@ export function DashboardPage({ history }: DashboardPageProps) {
         </div>
       )}
 
-      {/* Cancel Subscription Confirmation Modal */}
-      {cancelModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm subscription cancellation"
-          className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 space-y-4 shadow-2xl">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Cancel your subscription?
-              </h3>
-              <button
-                type="button"
-                onClick={() => setCancelModalOpen(false)}
-                aria-label="Close modal"
-                className="p-1 text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              This will send a cancellation request to Paddle effective at the end of your current billing period. Your account will automatically downgrade to the Free plan once the period ends.
-            </p>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setCancelModalOpen(false)}
-                disabled={cancelingSub}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-60"
-              >
-                Keep Plan
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleCancelSubscription()}
-                disabled={cancelingSub}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-              >
-                {cancelingSub && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-                <span>{cancelingSub ? 'Canceling...' : 'Confirm Cancellation'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
