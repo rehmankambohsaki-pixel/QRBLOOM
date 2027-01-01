@@ -21,6 +21,8 @@ export function AdminOverviewTab({
   onNavigateTab,
 }: AdminOverviewTabProps) {
   const proUsers = users.filter((u) => u.plan === 'pro').length;
+  const premiumUsers = users.filter((u) => u.plan === 'premium').length;
+  const freeUsers = users.filter((u) => u.plan === 'free').length;
   const verifiedUsers = users.filter((u) => u.emailVerified).length;
   const unreadMessages = messages.filter((m) => m.status === 'unread').length;
   const totalQrGenerated = visitors.reduce(
@@ -48,9 +50,9 @@ export function AdminOverviewTab({
       tab: 'users' as AdminTabId,
     },
     {
-      label: 'Pro Accounts',
-      value: proUsers,
-      detail: `${Math.max(0, users.length - proUsers)} free accounts`,
+      label: 'Pro / Premium',
+      value: proUsers + premiumUsers,
+      detail: `${proUsers} pro · ${premiumUsers} premium · ${freeUsers} free`,
       tab: 'users' as AdminTabId,
     },
     {

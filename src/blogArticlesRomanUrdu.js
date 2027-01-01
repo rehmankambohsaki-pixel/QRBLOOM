@@ -969,7 +969,7 @@ export const ROMAN_URDU_BLOG_ARTICLES = [
     faqs: [
       {
         q: 'Kya QRBloom bilkul free QR code banane wali website hai?',
-        a: 'Haan. Yahan saare 36 QR formats, center logo customization, templates, bulk CSV ZIP generator aur PNG/SVG/PDF downloads 100% free hain.',
+        a: 'Haan. Saare 36 static QR formats aur basic generation bilkul muft hain. Optional accounts Free ($0/mo), Pro ($1/mo) aur Premium ($3/mo) plans ke sath Dynamic QRs, QR Canvas, aur analytics provide karte hain.',
       },
       {
         q: 'Kya yahan banne wale QR codes par koi watermark aata hai?',

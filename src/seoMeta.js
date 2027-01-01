@@ -393,7 +393,7 @@ const CORE_META_PAGES = {
     path: '/templates',
     title: 'Free QR Code Templates for Business & Menus | QRBloom',
     description:
-      'Browse 21 ready-made QR code templates for menus, weddings, business cards, UPI pay, WiFi, tickets, social links, and fitness. Apply in one click.',
+      'Browse 41 verified QR code templates for business, class schedules, menus, weddings, WiFi, WhatsApp, payments, events, products, and social links.',
     ogType: 'website',
   },
   '/tools': {
@@ -551,6 +551,13 @@ const CORE_META_PAGES = {
     ogType: 'website',
     robots: 'noindex, follow',
   },
+  '/pricing': {
+    path: '/pricing',
+    title: 'Pricing & Plans – Free, Pro & Premium | QRBloom',
+    description:
+      'Compare QRBloom Free, Pro, and Premium plans. Generate static QR codes free forever, save QRs to your account, and track dynamic QR scan analytics.',
+    ogType: 'website',
+  },
 };
 
 export const NOT_FOUND_SEO_META = {
@@ -586,6 +593,15 @@ export function normalizeSeoPath(pathname) {
 
 export function getSeoMetaForPath(pathname) {
   const normalized = normalizeSeoPath(pathname);
+  if (normalized.startsWith('/r/')) {
+    return {
+      path: normalized,
+      title: 'Redirecting – QRBloom Dynamic QR',
+      description: 'Redirecting you securely to your QRBloom Dynamic QR destination.',
+      ogType: 'website',
+      robots: 'noindex, nofollow',
+    };
+  }
   return SEO_META_CONFIG[normalized] || NOT_FOUND_SEO_META;
 }
 

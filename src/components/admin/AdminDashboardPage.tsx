@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { normalizePlanTier, PlanTier } from '../../config/plans';
 import { DEFAULT_SITE_SETTINGS, SiteSettings } from '../../utils/siteSettings';
 import { AdminAnalyticsTab } from './AdminAnalyticsTab';
 import { AdminCatalogTab, AdminSecurityTab } from './AdminCatalogSecurityTab';
@@ -119,7 +120,7 @@ export function AdminDashboardPage() {
               photoURL: String(d.photoURL || ''),
               provider:
                 d.provider === 'google' || d.provider === 'mixed' ? d.provider : 'password',
-              plan: d.plan === 'pro' ? 'pro' : 'free',
+              plan: normalizePlanTier(d.plan),
               role: d.role === 'admin' ? 'admin' : 'user',
               emailVerified: Boolean(d.emailVerified),
               createdAt: toDateOrNull(d.createdAt),
@@ -272,7 +273,7 @@ export function AdminDashboardPage() {
   }, [authReady, user, isAdmin, loadAllData]);
 
   // Mutation handlers
-  const handleUpdateUserPlan = async (uid: string, nextPlan: 'free' | 'pro') => {
+  const handleUpdateUserPlan = async (uid: string, nextPlan: PlanTier) => {
     try {
       const [{ db }, { doc, serverTimestamp, updateDoc }] = await Promise.all([
         import('../../firebase'),

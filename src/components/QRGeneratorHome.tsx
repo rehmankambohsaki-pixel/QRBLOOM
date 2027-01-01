@@ -320,6 +320,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 isEmptyPlaceholder={isEmptyPlaceholder}
                 style={style}
                 onSaveHistorySnapshot={handleSaveHistorySnapshot}
+                onApplySafeStyle={onStyleChange}
                 onQrExported={onQrExported}
                 t={t.generator}
               />
@@ -623,7 +624,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
                 >
                   Wikipedia QR code overview
                 </a>
-                . QRBloom stays 100% free with no watermarks or scan limits because lightweight browser execution removes expensive backend hosting overhead.
+                . Static QR codes generated in your browser remain free with no expiration or watermarks, while optional Free, Pro, and Premium accounts add Dynamic QRs, tracked scan allowances, QR Canvas tools, and analytics.
               </p>
 
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">

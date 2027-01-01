@@ -64,12 +64,12 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
   switch (type) {
     case 'url': {
       const trimmed = data.url.trim();
-      if (!trimmed) return 'https://qrbloom.online';
+      if (!trimmed) return 'https://example.com';
       return normalizePublicHttpUrl(trimmed) || trimmed;
     }
     case 'text': {
-      const trimmed = data.text.trim();
-      return trimmed || 'Hello from QRBloom!';
+      if (data.text.trim().length === 0) return 'Sample text QR code';
+      return data.text.replace(/\r\n/g, '\n');
     }
     case 'wifi': {
       const { ssid, password, encryption, hidden } = data.wifi;
@@ -318,8 +318,8 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
       return buildSocialUrl(data.github.handleOrUrl, 'https://github.com/', 'qrbloom');
     case 'linkinbio': {
       const raw = data.linkinbio.handleOrUrl.trim();
-      if (!raw) return 'https://qrbloom.online';
-      return normalizePublicHttpUrl(raw) || 'https://qrbloom.online';
+      if (!raw) return 'https://example.com/links';
+      return normalizePublicHttpUrl(raw) || raw;
     }
     case 'appstore': {
       const { platform, appUrlOrId } = data.appstore;
@@ -350,7 +350,7 @@ export function buildQRPayload(type: QRType, data: QRInputState): string {
           typeof window !== 'undefined' ? window.location.origin : 'https://qrbloom.online';
         return `${origin}/?menu=${localShareId}`;
       }
-      return 'https://qrbloom.online/pdf-menu-qr-code-generator';
+      return 'https://example.com/menu.pdf';
     }
     case 'event': {
       const { title, date, time, endTime, location, description } = data.event;
@@ -609,7 +609,7 @@ export function isUserInputEmpty(type: QRType, data: QRInputState): boolean {
 }
 
 export const INITIAL_QR_INPUTS: QRInputState = {
-  url: 'https://qrbloom.online',
+  url: '',
   text: '',
   wifi: {
     ssid: '',

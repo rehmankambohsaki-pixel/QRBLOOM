@@ -48,7 +48,9 @@ export type RoutePath =
   | '/register'
   | '/forgot-password'
   | '/dashboard'
-  | '/admin';
+  | '/admin'
+  | '/pricing'
+  | `/r/${string}`;
 
 export type QRType =
   | 'url'

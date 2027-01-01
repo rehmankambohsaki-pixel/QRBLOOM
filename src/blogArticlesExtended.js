@@ -975,7 +975,7 @@ export const EXTENDED_BLOG_ARTICLES = [
       alt: 'Diagram illustrating small business QR code workflows for shop payments, freelancer portfolios, and product packaging',
     },
     excerpt:
-      'Learn how local shops, independent freelancers, and D2C product makers deploy permanent static QR codes for counter payments, portfolios, Google reviews, and product packaging—100% free.',
+      'Learn how local shops, independent freelancers, and D2C product makers deploy permanent static QR codes for counter payments, portfolios, Google reviews, and product packaging on QRBloom’s free static generator.',
     intro:
       'Running a lean local shop, clinic, salon, or freelance studio does not require paying monthly SaaS fees just to put scannable QR codes on your receipts, boxes, and business cards. With QRBloom, you can build a QR code for small business free in seconds—covering shop payments, portfolios, menus, and product packaging without expiration.',
     keyTakeaways: [
@@ -1095,7 +1095,7 @@ export const EXTENDED_BLOG_ARTICLES = [
     faqs: [
       {
         q: 'Can I make a QR code for small business free without monthly fees?',
-        a: 'Yes. Every QR code created on QRBloom is static and 100% free for commercial shops, restaurants, packaging, and freelancers with no scan limits.',
+        a: 'Yes. Static QR codes created on QRBloom work directly without expiration or middleman redirect tracking. If you need Dynamic QRs with analytics, plans start at Free ($0/mo, 3 Dynamic QRs, 500 tracked scans/mo), Pro ($1/mo), and Premium ($3/mo).',
       },
       {
         q: 'What is the best QR format for a payment shop counter?',

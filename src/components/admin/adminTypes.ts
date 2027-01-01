@@ -1,4 +1,5 @@
 import type { SiteSettings } from '../../utils/siteSettings';
+import type { PlanTier } from '../../config/plans';
 
 export type AdminTabId =
   | 'overview'
@@ -15,7 +16,7 @@ export interface AdminUserRecord {
   email: string;
   photoURL: string;
   provider: 'password' | 'google' | 'mixed';
-  plan: 'free' | 'pro';
+  plan: PlanTier;
   role: 'user' | 'admin';
   emailVerified: boolean;
   createdAt: Date | null;

@@ -351,6 +351,12 @@ export function Navbar({
       icon: Info,
       items: [
         {
+          label: 'Pricing & Plans',
+          to: '/pricing',
+          icon: CreditCard,
+          match: (r) => r === '/pricing',
+        },
+        {
           label: 'About',
           to: '/about',
           icon: Info,

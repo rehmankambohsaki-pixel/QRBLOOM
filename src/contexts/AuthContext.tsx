@@ -12,8 +12,15 @@ import {
   OperationType,
 } from '../utils/authFirestoreTypes';
 import { sanitizePhotoUrl } from '../utils/authHelpers';
+import {
+  AccountPlan,
+  getEntitlements,
+  normalizePlanTier,
+  PlanEntitlements,
+  PlanTier,
+} from '../config/plans';
 
-export type AccountPlan = 'guest' | 'free' | 'pro';
+export type { AccountPlan, PlanTier };
 export type AccountRole = 'user' | 'admin';
 export type AuthProviderKind = 'password' | 'google' | 'mixed';
 
@@ -23,7 +30,7 @@ export interface UserProfile {
   email: string;
   photoURL: string;
   provider: AuthProviderKind;
-  plan: 'free' | 'pro';
+  plan: PlanTier;
   role: AccountRole;
   emailVerified: boolean;
   createdAt?: Date | null;
@@ -43,6 +50,7 @@ interface AuthContextValue {
   authReady: boolean;
   isAdmin: boolean;
   plan: AccountPlan;
+  entitlements: PlanEntitlements;
   emailVerified: boolean;
   ensureInitialized: () => Promise<void>;
   signUpWithEmail: (
@@ -186,7 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           existing.provider === 'mixed'
             ? existing.provider
             : undefined;
-        const existingPlan = existing.plan === 'pro' ? 'pro' : 'free';
+        const existingPlan = normalizePlanTier(existing.plan);
         const existingRole = existing.role === 'admin' ? 'admin' : 'user';
         const resolvedName = normalizeDisplayName(
           preferredName || (typeof existing.displayName === 'string' && existing.displayName.trim() ? existing.displayName : firebaseUser.displayName),
@@ -482,7 +490,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsAdminDoc(false);
   }, [ensureInitialized]);
 
-  const plan: AccountPlan = user ? (profile?.plan === 'pro' ? 'pro' : 'free') : 'guest';
+  const plan: AccountPlan = user ? normalizePlanTier(profile?.plan) : 'guest';
+  const entitlements = getEntitlements(plan);
   const isAdmin =
     Boolean(user) &&
     (isAdminDoc ||
@@ -497,6 +506,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authReady,
         isAdmin,
         plan,
+        entitlements,
         emailVerified,
         ensureInitialized,
         signUpWithEmail,

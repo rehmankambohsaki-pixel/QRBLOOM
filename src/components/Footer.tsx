@@ -230,6 +230,11 @@ export function Footer({
                 </>
               )}
               <li>
+                <Link to="/pricing" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                  Pricing &amp; Plans
+                </Link>
+              </li>
+              <li>
                 <Link to="/about" onClick={scrollToTop} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
                   {t.footer.links.about}
                 </Link>

@@ -1820,7 +1820,7 @@ export const NEW_QR_LANDING_DATA = [
       },
       {
         q: 'Are there scan limits or tracking redirects on QRBloom?',
-        a: 'No. Your t.me link lives directly inside the static QR matrix with unlimited scans and zero middleman trackers.',
+        a: 'No. Your t.me link lives directly inside the static QR matrix with no QRBloom redirect tracking. Tracked Dynamic QR scan caps apply only if you opt into a Dynamic QR link.',
       },
     ],
     relatedLinks: [

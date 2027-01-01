@@ -15,15 +15,17 @@ import {
   formatShortDate,
 } from './adminTypes';
 
+import type { PlanTier } from '../../config/plans';
+
 interface AdminUsersTabProps {
   users: AdminUserRecord[];
   currentAdminUid: string;
-  onUpdatePlan: (uid: string, nextPlan: 'free' | 'pro') => Promise<void>;
+  onUpdatePlan: (uid: string, nextPlan: PlanTier) => Promise<void>;
   onUpdateRole: (uid: string, nextRole: 'user' | 'admin') => Promise<void>;
   onDeleteUserProfile: (uid: string) => Promise<void>;
 }
 
-type UserFilter = 'all' | 'free' | 'pro' | 'unverified' | 'google' | 'password' | 'admin';
+type UserFilter = 'all' | 'free' | 'pro' | 'premium' | 'unverified' | 'google' | 'password' | 'admin';
 
 export function AdminUsersTab({
   users,
@@ -44,6 +46,7 @@ export function AdminUsersTab({
       .filter((u) => {
         if (filter === 'free' && u.plan !== 'free') return false;
         if (filter === 'pro' && u.plan !== 'pro') return false;
+        if (filter === 'premium' && u.plan !== 'premium') return false;
         if (filter === 'unverified' && u.emailVerified) return false;
         if (filter === 'google' && u.provider !== 'google' && u.provider !== 'mixed') return false;
         if (filter === 'password' && u.provider !== 'password' && u.provider !== 'mixed') return false;
@@ -76,10 +79,11 @@ export function AdminUsersTab({
     );
   };
 
-  const handleTogglePlan = async (u: AdminUserRecord) => {
+  const handleChangePlan = async (u: AdminUserRecord, nextPlan: PlanTier) => {
+    if (nextPlan === u.plan) return;
     setBusyUid(u.uid);
     try {
-      await onUpdatePlan(u.uid, u.plan === 'pro' ? 'free' : 'pro');
+      await onUpdatePlan(u.uid, nextPlan);
     } finally {
       setBusyUid(null);
     }
@@ -109,6 +113,7 @@ export function AdminUsersTab({
 
   const filters: { id: UserFilter; label: string }[] = [
     { id: 'all', label: `All (${users.length})` },
+    { id: 'premium', label: 'Premium' },
     { id: 'pro', label: 'Pro' },
     { id: 'free', label: 'Free' },
     { id: 'unverified', label: 'Unverified' },
@@ -215,19 +220,26 @@ export function AdminUsersTab({
                         )}
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
-                        <button
-                          type="button"
+                        <label htmlFor={`plan-select-${u.uid}`} className="sr-only">
+                          Plan tier for {u.email}
+                        </label>
+                        <select
+                          id={`plan-select-${u.uid}`}
+                          value={u.plan}
                           disabled={isBusy}
-                          onClick={() => void handleTogglePlan(u)}
-                          title="Click to toggle Free / Pro"
-                          className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50 ${
-                            u.plan === 'pro'
-                              ? 'bg-cyan-700 text-white hover:bg-cyan-800'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                          onChange={(e) => void handleChangePlan(u, e.target.value as PlanTier)}
+                          className={`px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-cyan-500 ${
+                            u.plan === 'premium'
+                              ? 'bg-blue-700 border-blue-600 text-white'
+                              : u.plan === 'pro'
+                                ? 'bg-cyan-700 border-cyan-600 text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100'
                           }`}
                         >
-                          {u.plan === 'pro' ? 'Pro' : 'Free'}
-                        </button>
+                          <option value="free" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Free</option>
+                          <option value="pro" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Pro</option>
+                          <option value="premium" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Premium</option>
+                        </select>
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
                         <button
@@ -287,7 +299,7 @@ export function AdminUsersTab({
 
       {/* Note about plan/role changes */}
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Tip: Deleting a profile here removes the Firestore document only (Firebase Auth accounts are managed in the Firebase Console). Toggling <strong>Plan</strong> updates Free/Pro access immediately.
+        Tip: Deleting a profile here removes the Firestore document only (Firebase Auth accounts are managed in the Firebase Console). Changing <strong>Plan</strong> updates Free / Pro / Premium entitlements immediately.
       </p>
 
       {/* User Detail Modal */}

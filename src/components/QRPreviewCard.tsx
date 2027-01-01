@@ -2,23 +2,31 @@ import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useSta
 import {
   AlertTriangle,
   BookmarkPlus,
+  Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  CloudUpload,
   Copy,
   Download,
   FileCode2,
   FileText,
   Image as ImageIcon,
+  Link2,
   Mail,
   MessageCircle,
   Send,
   Share2,
+  ShieldCheck,
   Smartphone,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { QRInputState, QRStyleConfig, QRType } from '../types/qr';
 import {
   AutoScanResult,
   buildQRSvg,
+  buildSafeStandardFallbackStyle,
   createQRMatrix,
   downloadQRAsPdf,
   downloadQRAsPng,
@@ -35,6 +43,8 @@ import { validateQRInput } from '../utils/qrPayload';
 import { renderQRAsync } from '../utils/qrWorkerClient';
 import { TranslationDict } from '../utils/i18n';
 import { BouncingDotsLoader } from './SkeletonLoaders';
+import { useAuth } from '../contexts/AuthContext';
+import { getEntitlements } from '../config/plans';
 
 const LIVE_PREVIEW_RENDER_SIZE = 280;
 
@@ -73,6 +83,7 @@ interface QRPreviewCardProps {
   isEmptyPlaceholder: boolean;
   style: QRStyleConfig;
   onSaveHistorySnapshot: (payload: string, style: QRStyleConfig) => void;
+  onApplySafeStyle?: (safeStyle: QRStyleConfig) => void;
   onQrExported?: (type: QRType) => void;
   t: TranslationDict['generator'];
 }
@@ -91,10 +102,15 @@ export const QRPreviewCard = memo(function QRPreviewCard({
   isEmptyPlaceholder,
   style,
   onSaveHistorySnapshot,
+  onApplySafeStyle,
   onQrExported,
   t,
 }: QRPreviewCardProps) {
+  const { user, plan, ensureInitialized } = useAuth();
   const normalizedStyle = useMemo(() => normalizeQRStyle(style), [style]);
+  const [payloadExpanded, setPayloadExpanded] = useState(false);
+  const [savingCloud, setSavingCloud] = useState(false);
+  const [cloudNotice, setCloudNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const validationError = useMemo(
     () => (inputs ? validateQRInput(activeType, inputs).error : null),
     [activeType, inputs]
@@ -467,6 +483,59 @@ export const QRPreviewCard = memo(function QRPreviewCard({
     showToast('Saved to History');
   }, [onSaveHistorySnapshot, livePayload, normalizedStyle, onQrExported, activeType, showToast]);
 
+  const handleApplySafeStandard = useCallback(() => {
+    if (!onApplySafeStyle) return;
+    const safeStyle = buildSafeStandardFallbackStyle(normalizedStyle);
+    onApplySafeStyle(safeStyle);
+    showToast('Switched to Safe Standard QR');
+  }, [onApplySafeStyle, normalizedStyle, showToast]);
+
+  const handleSaveToAccount = useCallback(async () => {
+    if (validationError || previewState.error || isEmptyPlaceholder) {
+      setCloudNotice({ kind: 'err', text: 'Enter your QR details before saving to your account.' });
+      return;
+    }
+    setCloudNotice(null);
+    setSavingCloud(true);
+    try {
+      await ensureInitialized();
+      if (!user) {
+        setCloudNotice({ kind: 'err', text: 'Sign in on the Login page to save QR codes to your account.' });
+        return;
+      }
+      const { saveQrToAccount, countSavedQrs } = await import('../utils/qrAccountService');
+      const ent = getEntitlements(plan);
+      const currentCount = await countSavedQrs(user.uid);
+      if (currentCount >= ent.savedQrLimit) {
+        setCloudNotice({
+          kind: 'err',
+          text: `You reached your ${ent.label} plan limit (${ent.savedQrLimit} saved QRs). Visit Pricing to compare tiers.`,
+        });
+        return;
+      }
+      const shortLabel = livePayload.replace(/^https?:\/\//i, '').replace(/\s+/g, ' ').trim().slice(0, 60) || `${activeType.toUpperCase()} QR`;
+      await saveQrToAccount(user.uid, {
+        qrType: activeType,
+        label: shortLabel,
+        payload: livePayload,
+        style: normalizedStyle,
+      });
+      setCloudNotice({ kind: 'ok', text: 'Saved to your QRBloom account dashboard.' });
+    } catch (err) {
+      setCloudNotice({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Unable to save QR code right now.',
+      });
+    } finally {
+      setSavingCloud(false);
+    }
+  }, [validationError, previewState.error, isEmptyPlaceholder, ensureInitialized, user, plan, livePayload, activeType, normalizedStyle]);
+
+  const isHttpUrl = /^https?:\/\//i.test(livePayload.trim());
+  const isMultilinePayload = livePayload.includes('\n') || livePayload.length > 64;
+  const decodeFailed = Boolean(scanTestState.result && !scanTestState.result.matches);
+  const decodePassed = Boolean(scanTestState.result?.matches);
+
   const renderError = validationError || previewState.error;
   const previewDataUrl = previewState.dataUrl;
   const contrastRatio = scannability.ratio;
@@ -555,32 +624,51 @@ export const QRPreviewCard = memo(function QRPreviewCard({
       </div>
 
       {/* Encoded Data Preview Bar */}
-      <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <span className="block text-[11px] font-medium text-slate-400 dark:text-slate-500">
-            {t.encodedOutput}
-          </span>
-          <p className="text-xs font-mono text-slate-700 dark:text-slate-300 truncate">
-            {livePayload}
-          </p>
+      <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-b border-slate-100 dark:border-slate-800 space-y-1.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <span className="block text-[11px] font-medium text-slate-400 dark:text-slate-500">
+              {t.encodedOutput} ({livePayload.length} chars)
+            </span>
+            <p
+              className={`text-xs font-mono text-slate-700 dark:text-slate-300 ${
+                payloadExpanded ? 'whitespace-pre-wrap break-all' : 'truncate'
+              }`}
+            >
+              {livePayload}
+            </p>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            {isMultilinePayload && (
+              <button
+                type="button"
+                onClick={() => setPayloadExpanded((v) => !v)}
+                aria-label={payloadExpanded ? 'Collapse encoded output' : 'Expand encoded output'}
+                className="inline-flex items-center gap-0.5 px-2 py-1.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-md cursor-pointer"
+              >
+                {payloadExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                <span>{payloadExpanded ? 'Less' : 'Full'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleCopyPayload}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-white dark:hover:bg-slate-800 rounded-md border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors shrink-0 cursor-pointer"
+            >
+              {copiedType === 'payload' ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="text-emerald-700 dark:text-emerald-400">{t.copied}</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>{t.copyText}</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={handleCopyPayload}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-white dark:hover:bg-slate-800 rounded-md border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors shrink-0 cursor-pointer"
-        >
-          {copiedType === 'payload' ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-700 dark:text-emerald-400">{t.copied}</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3.5 h-3.5" />
-              <span>{t.copyText}</span>
-            </>
-          )}
-        </button>
       </div>
 
       {/* Download & Share Actions */}
@@ -627,53 +715,49 @@ export const QRPreviewCard = memo(function QRPreviewCard({
           <span>Transparent PNG (QR Panel Only)</span>
         </button>
 
-        {/* Scannability Safety & Live jsQR Decode Test */}
+        {/* Separated Checks: Visual Contrast vs Automated Decode (jsQR) vs Camera */}
         {!renderError && (
           <div
-            className={`p-3.5 rounded-xl border text-xs space-y-2 min-h-[124px] ${
-              scannability.rating === 'Risky' || (scanTestState.result && !scanTestState.result.matches)
-                ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/80 text-amber-900 dark:text-amber-200'
-                : 'bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-900/70 text-emerald-900 dark:text-emerald-200'
+            className={`p-3.5 rounded-xl border text-xs space-y-2.5 ${
+              decodeFailed
+                ? 'bg-red-50/75 dark:bg-red-950/35 border-red-200 dark:border-red-800/80 text-red-900 dark:text-red-200'
+                : scannability.rating === 'Risky'
+                  ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/80 text-amber-900 dark:text-amber-200'
+                  : decodePassed
+                    ? 'bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-900/70 text-emerald-900 dark:text-emerald-200'
+                    : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
             }`}
           >
+            {/* 1. Automated Decode Validation */}
             <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
               <span className="inline-flex items-center gap-1.5">
-                {scannability.rating === 'Risky' ? (
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                ) : (
+                {decodeFailed ? (
+                  <AlertTriangle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                ) : decodePassed ? (
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                ) : (
+                  <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                 )}
-                <span>Scannability: {scannability.rating}</span>
+                <span>Automated Decode (jsQR):</span>
               </span>
-              <span className="font-mono tabular-nums">
-                {normalizedStyle.transparentBg || normalizedStyle.bgMode === 'transparent'
-                  ? `Transparent · ${normalizedStyle.exportSize}px`
-                  : `Contrast ${contrastRatio.toFixed(1)}:1 · ${normalizedStyle.exportSize}px`}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-current/15 min-h-[22px]">
-              <span className="opacity-85">Live Auto-Scan Check:</span>
               <div className="flex items-center gap-2">
                 {scanTestState.testing ? (
-                  <span className="font-medium opacity-80">Checking scan...</span>
+                  <span className="font-medium opacity-80">Verifying...</span>
                 ) : !scanTestState.result ? (
                   <button
                     type="button"
                     onClick={() => void handleManualScanTest()}
                     className="font-semibold underline text-blue-700 dark:text-blue-300 cursor-pointer"
                   >
-                    Run scan test
+                    Run decode check
                   </button>
-                ) : scanTestState.result.matches ? (
-                  <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Scan test passed</span>
+                ) : decodePassed ? (
+                  <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                    PASS · Exact match
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 font-bold text-red-700 dark:text-red-300">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>May not scan</span>
+                  <span className="font-bold text-red-700 dark:text-red-300">
+                    FAIL · May not scan
                   </span>
                 )}
                 {scanTestState.result && !scanTestState.testing && (
@@ -688,14 +772,106 @@ export const QRPreviewCard = memo(function QRPreviewCard({
               </div>
             </div>
 
-            <p className="opacity-90 leading-relaxed">{scannability.contrastNote}</p>
+            {decodeFailed && (
+              <div className="p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/70 border border-red-200 dark:border-red-800/70 space-y-2">
+                <p className="text-[11px] leading-relaxed text-red-800 dark:text-red-200">
+                  {scanTestState.result?.decodedText && scanTestState.result.decodedText !== deferredPayload
+                    ? 'Decoded output did not match your input verbatim. Avoid downloading until resolved.'
+                    : 'The automated decoder could not read this styled QR design reliably. Switch to the ISO-standard black-on-white design for maximum scan compatibility.'}
+                </p>
+                {onApplySafeStyle && (
+                  <button
+                    type="button"
+                    onClick={handleApplySafeStandard}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-semibold cursor-pointer transition-colors"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    <span>Switch to Safe Standard Design</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* 2. Visual Contrast Assessment */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-current/15">
+              <span className="opacity-85">Visual Contrast Check:</span>
+              <span className="font-mono font-semibold tabular-nums">
+                {normalizedStyle.transparentBg || normalizedStyle.bgMode === 'transparent'
+                  ? `Transparent bg · ${normalizedStyle.exportSize}px`
+                  : `${scannability.contrastStatus === 'warn' ? 'Low' : scannability.contrastStatus === 'fair' ? 'Fair' : 'Strong'} (${contrastRatio.toFixed(1)}:1) · ${normalizedStyle.exportSize}px`}
+              </span>
+            </div>
+
+            {/* 3. Live Camera Check (honest status — never fabricated) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-current/15">
+              <span className="inline-flex items-center gap-1 opacity-85">
+                <Camera className="w-3 h-3 shrink-0" />
+                <span>Physical Camera Test:</span>
+              </span>
+              <span className="font-medium opacity-80">Not tested in camera</span>
+            </div>
+
+            <p className="opacity-90 leading-relaxed pt-0.5">{scannability.contrastNote}</p>
+            {normalizedStyle.transparentBg || normalizedStyle.bgMode === 'transparent' ? (
+              <p className="font-medium text-amber-800 dark:text-amber-200">
+                &bull; Place transparent PNG exports on a bright solid background with a 4-module clear margin.
+              </p>
+            ) : null}
             {scannability.warnings.map((w) => (
               <p key={w} className="font-medium">&bull; {w}</p>
             ))}
-            {scannability.recommendations.slice(0, 4).map((rec) => (
+            {scannability.recommendations.slice(0, 3).map((rec) => (
               <p key={rec} className="opacity-85">&rarr; {rec}</p>
             ))}
           </div>
+        )}
+
+        {/* Account Cloud Save & Dynamic QR Actions */}
+        {!renderError && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {user ? (
+              <button
+                type="button"
+                disabled={savingCloud || isEmptyPlaceholder}
+                onClick={() => void handleSaveToAccount()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-cyan-800 dark:text-cyan-200 bg-cyan-50 dark:bg-cyan-950/60 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 border border-cyan-200 dark:border-cyan-800 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <CloudUpload className="w-3.5 h-3.5 shrink-0" />
+                <span>{savingCloud ? 'Saving...' : 'Save to Account'}</span>
+              </button>
+            ) : (
+              <Link
+                to="/login?next=/"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+              >
+                <CloudUpload className="w-3.5 h-3.5 shrink-0 text-cyan-600 dark:text-cyan-400" />
+                <span>Save to Account</span>
+              </Link>
+            )}
+
+            {isHttpUrl && !isEmptyPlaceholder && (
+              <Link
+                to={`/dashboard?tab=dynamic&url=${encodeURIComponent(livePayload.trim())}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 rounded-lg transition-colors"
+              >
+                <Link2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Track with Dynamic QR</span>
+              </Link>
+            )}
+          </div>
+        )}
+
+        {cloudNotice && (
+          <p
+            role="status"
+            className={`text-xs font-medium ${
+              cloudNotice.kind === 'ok'
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-amber-700 dark:text-amber-300'
+            }`}
+          >
+            {cloudNotice.text}
+          </p>
         )}
 
         {/* Secondary Row: Share + Copy Image + Save History + Copy SVG */}

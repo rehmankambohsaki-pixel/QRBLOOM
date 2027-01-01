@@ -35,7 +35,7 @@ export const HOME_SEO_GUIDE_HTML = `
             QRBloom is a fast, privacy-first online QR code generator and customizer built to create permanent static matrix barcodes for free directly inside your web browser. Whether you need a QR code for small business free of monthly lock-ins, a custom QR code with logo free of watermarks, a scannable restaurant menu, or a digital business card, the QRBloom customizer runs completely client-side with zero sign-up required.
           </p>
           <p>
-            Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the <a href="https://en.wikipedia.org/wiki/QR_code" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 underline font-medium">Wikipedia QR code overview</a>. QRBloom stays 100% free with no watermarks or scan limits because lightweight browser execution removes expensive backend hosting overhead.
+            Because all encoding and canvas rendering happen locally on your device, sensitive WiFi credentials, phone numbers, email drafts, and contact records never leave your browser. Read more about how two-dimensional QR standards store error-correcting modules in the <a href="https://en.wikipedia.org/wiki/QR_code" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 underline font-medium">Wikipedia QR code overview</a>. Static QR codes stay free with no expiration or watermarks, while optional Free ($0/mo), Pro ($1/mo), and Premium ($3/mo) accounts unlock Dynamic QRs, tracked scan allowances, QR Canvas tools, and analytics.
           </p>
 
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
@@ -66,7 +66,7 @@ export const HOME_SEO_GUIDE_HTML = `
 export const FAQ_SEO_ITEMS = [
   {
     q: 'Are QR codes created on QRBloom really free?',
-    a: `Yes. All ${QR_FORMAT_COUNT} QR code formats, templates, social media QR icons, ${BARCODE_FORMAT_COUNT} barcode formats, dot and corner customizations, gradients, center logo uploads, frame templates, PNG/SVG/PDF downloads, bulk ZIP exports, and image scanning are 100% free with no account required.`,
+    a: `Static QR code generation across all ${QR_FORMAT_COUNT} formats, ${BARCODE_FORMAT_COUNT} barcodes, standard templates, and image scanning are free with no account required. Optional accounts start on the Free plan ($0/month, 3 Dynamic QRs, 500 tracked scans/month), with Pro ($1/month or $10/year) and Premium ($3/month or $30/year) adding full QR Canvas, logo & gradient styling, SVG/PDF exports, advanced analytics, and higher limits.`,
   },
   {
     q: 'Do QRBloom QR codes ever expire?',
@@ -247,11 +247,11 @@ export const CORE_SEO_PAGES = {
     path: '/templates',
     title: 'Free QR Code Templates for Business & Menus | QRBloom',
     description:
-      'Browse 21 ready-made QR code templates for menus, weddings, business cards, UPI pay, WiFi, tickets, social links, and fitness. Apply in one click.',
+      'Browse 41 verified QR code templates for business, class schedules, menus, weddings, WiFi, WhatsApp, payments, events, products, and social links.',
     ogType: 'website',
     h1: 'Ready-Made QR Code Templates',
     intro:
-      'Start from 21 professionally styled QR templates covering business cards, weddings, restaurant menus, guest WiFi, UPI checkouts, event tickets, social links, fitness clubs, and festivals. Preview live vector designs with matching dot shapes, gradients, stickers, and frames, then apply any template in one click.',
+      'Start from 41 verified QR templates covering business cards, class schedules, restaurant menus, guest WiFi, contacts, WhatsApp, social media, events, product info, payments, and minimal ISO styles. Preview live vector designs and apply design-only styling in one click.',
   },
   '/tools': {
     path: '/tools',

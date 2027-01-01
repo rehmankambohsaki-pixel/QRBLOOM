@@ -10,10 +10,50 @@ import {
 import { getStickerIconDataUrl } from './platformIcons';
 import { buildCardPresetSvg } from '../data/qrCardBackgrounds';
 
+export const STANDARD_SAFE_QR_STYLE: QRStyleConfig = {
+  dotShape: 'square',
+  eyeFrameShape: 'square',
+  eyeCenterShape: 'square',
+  fgColor: '#000000',
+  bgColor: '#FFFFFF',
+  transparentBg: false,
+  bgMode: 'solid',
+  bgGradientColor2: '#FFFFFF',
+  bgGradientAngle: 135,
+  bgPattern: 'none',
+  bgCardRounded: false,
+  bgCardPadding: 0,
+  bgPresetId: 'none',
+  bgImageDataUrl: null,
+  bgImageBlur: 0,
+  bgImageBrightness: 100,
+  qrPanelColor: '#FFFFFF',
+  gradientMode: 'none',
+  gradientColor2: '#000000',
+  gradientAngle: 135,
+  customEyeColors: false,
+  eyeFrameColor: '#000000',
+  eyeCenterColor: '#000000',
+  logoDataUrl: null,
+  stickerId: null,
+  logoShape: 'square',
+  logoSizePercent: 18,
+  logoPadding: true,
+  logoPaddingPercent: 16,
+  logoBgEnabled: true,
+  frameStyle: 'none',
+  frameText: 'Scan me',
+  frameColor: '#0F172A',
+  frameTextColor: '#FFFFFF',
+  frameFontSize: 'md',
+  exportSize: 1024,
+  errorCorrection: 'M',
+};
+
 export const DEFAULT_QR_STYLE: QRStyleConfig = {
-  dotShape: 'rounded',
-  eyeFrameShape: 'rounded',
-  eyeCenterShape: 'circle',
+  dotShape: 'square',
+  eyeFrameShape: 'square',
+  eyeCenterShape: 'square',
   fgColor: '#0F172A',
   bgColor: '#FFFFFF',
   transparentBg: false,
@@ -31,15 +71,15 @@ export const DEFAULT_QR_STYLE: QRStyleConfig = {
   gradientMode: 'none',
   gradientColor2: '#1D4ED8',
   gradientAngle: 135,
-  customEyeColors: true,
-  eyeFrameColor: '#1E3A8A',
+  customEyeColors: false,
+  eyeFrameColor: '#0F172A',
   eyeCenterColor: '#0F172A',
   logoDataUrl: null,
   stickerId: null,
   logoShape: 'rounded',
-  logoSizePercent: 20,
+  logoSizePercent: 18,
   logoPadding: true,
-  logoPaddingPercent: 14,
+  logoPaddingPercent: 16,
   logoBgEnabled: true,
   frameStyle: 'none',
   frameText: 'Scan me',
@@ -440,32 +480,36 @@ function svgEyeFrameElement(
     }
 
     case 'double-border': {
-      const t = cell * 0.4;
-      const gap = cell * 0.24;
-      const d1Out = svgRoundedRectPath(x, y, size, size, cell * 1.3);
-      const d1In = svgReversedRoundedRectPath(x + t, y + t, size - t * 2, size - t * 2, cell * 0.95);
+      const t = cell * 0.43;
+      const gap = cell * 0.14;
+      const d1Out = svgRoundedRectPath(x, y, size, size, cell * 1.25);
+      const d1In = svgReversedRoundedRectPath(x + t, y + t, size - t * 2, size - t * 2, cell * 0.9);
       const midOff = t + gap;
       const midSize = size - midOff * 2;
-      const d2Out = svgRoundedRectPath(x + midOff, y + midOff, midSize, midSize, cell * 0.8);
+      const d2Out = svgRoundedRectPath(x + midOff, y + midOff, midSize, midSize, cell * 0.78);
       const d2In = svgReversedRoundedRectPath(
         x + midOff + t,
         y + midOff + t,
         midSize - t * 2,
         midSize - t * 2,
-        cell * 0.55
+        cell * 0.5
       );
       return `<path d="${d1Out} ${d1In} ${d2Out} ${d2In}" fill="${fill}" fill-rule="evenodd" />`;
     }
 
     case 'dotted-ring': {
-      const ringDots: string[] = [];
+      // Keep a continuous thin structural ring under the beads so finder 1:1:3:1:1 ratio always scans
+      const outerR = cell * 3.0;
+      const strokeW = cell * 0.62;
+      const ringDots: string[] = [
+        `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${outerR.toFixed(2)}" fill="none" stroke="${fill}" stroke-width="${strokeW.toFixed(2)}" />`,
+      ];
       const beadCount = 16;
-      const ringR = cell * 3.0;
-      const beadR = cell * 0.52;
+      const beadR = cell * 0.56;
       for (let i = 0; i < beadCount; i++) {
         const angle = (Math.PI * 2 * i) / beadCount;
-        const bx = cx + Math.cos(angle) * ringR;
-        const by = cy + Math.sin(angle) * ringR;
+        const bx = cx + Math.cos(angle) * outerR;
+        const by = cy + Math.sin(angle) * outerR;
         ringDots.push(
           `<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="${beadR.toFixed(2)}" fill="${fill}" />`
         );
@@ -620,13 +664,15 @@ function svgEyeCenterElement(
     case 'leaf':
       return `<path d="${svgLeafRectPath(cx, cy, size, size, size * 0.44)}" fill="${fill}" />`;
     case 'ring': {
+      // Bullseye finder center: outer ring + solid inner core so ISO 1:1:3:1:1 finder ratio always locks
       const rOut = size / 2;
-      const rIn = size * 0.24;
+      const rGap = size * 0.31;
+      const rCore = size * 0.22;
       const d = [
         `M${midX.toFixed(2)},${(midY - rOut).toFixed(2)} A${rOut.toFixed(2)},${rOut.toFixed(2)} 0 1 0 ${midX.toFixed(2)},${(midY + rOut).toFixed(2)} A${rOut.toFixed(2)},${rOut.toFixed(2)} 0 1 0 ${midX.toFixed(2)},${(midY - rOut).toFixed(2)} Z`,
-        `M${midX.toFixed(2)},${(midY - rIn).toFixed(2)} A${rIn.toFixed(2)},${rIn.toFixed(2)} 0 1 1 ${midX.toFixed(2)},${(midY + rIn).toFixed(2)} A${rIn.toFixed(2)},${rIn.toFixed(2)} 0 1 1 ${midX.toFixed(2)},${(midY - rIn).toFixed(2)} Z`,
+        `M${midX.toFixed(2)},${(midY - rGap).toFixed(2)} A${rGap.toFixed(2)},${rGap.toFixed(2)} 0 1 1 ${midX.toFixed(2)},${(midY + rGap).toFixed(2)} A${rGap.toFixed(2)},${rGap.toFixed(2)} 0 1 1 ${midX.toFixed(2)},${(midY - rGap).toFixed(2)} Z`,
       ].join(' ');
-      return `<path d="${d}" fill="${fill}" fill-rule="evenodd" />`;
+      return `<path d="${d}" fill="${fill}" fill-rule="evenodd" /><circle cx="${midX.toFixed(2)}" cy="${midY.toFixed(2)}" r="${rCore.toFixed(2)}" fill="${fill}" />`;
     }
     case 'square':
     default:
@@ -640,6 +686,48 @@ function deterministicMosaicScale(row: number, col: number): number {
   return [0.7, 0.82, 0.92, 1.0][bucket];
 }
 
+function svgSelectiveRoundedRectPath(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  rTL: number,
+  rTR: number,
+  rBR: number,
+  rBL: number
+): string {
+  const maxR = Math.min(w, h) * 0.5;
+  const tl = Math.min(maxR, Math.max(0, rTL));
+  const tr = Math.min(maxR, Math.max(0, rTR));
+  const br = Math.min(maxR, Math.max(0, rBR));
+  const bl = Math.min(maxR, Math.max(0, rBL));
+  return [
+    `M${(x + tl).toFixed(2)},${y.toFixed(2)}`,
+    `H${(x + w - tr).toFixed(2)}`,
+    tr > 0 ? `A${tr.toFixed(2)},${tr.toFixed(2)} 0 0 1 ${(x + w).toFixed(2)},${(y + tr).toFixed(2)}` : '',
+    `V${(y + h - br).toFixed(2)}`,
+    br > 0 ? `A${br.toFixed(2)},${br.toFixed(2)} 0 0 1 ${(x + w - br).toFixed(2)},${(y + h).toFixed(2)}` : '',
+    `H${(x + bl).toFixed(2)}`,
+    bl > 0 ? `A${bl.toFixed(2)},${bl.toFixed(2)} 0 0 1 ${x.toFixed(2)},${(y + h - bl).toFixed(2)}` : '',
+    `V${(y + tl).toFixed(2)}`,
+    tl > 0 ? `A${tl.toFixed(2)},${tl.toFixed(2)} 0 0 1 ${(x + tl).toFixed(2)},${y.toFixed(2)}` : '',
+    'Z',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function isConnectedDark(matrix: QRMatrix, row: number, col: number): boolean {
+  return (
+    row >= 0 &&
+    col >= 0 &&
+    row < matrix.size &&
+    col < matrix.size &&
+    !isFinderZone(row, col, matrix.size) &&
+    isDarkModule(matrix, row, col)
+  );
+}
+
 function svgDotElement(
   x: number,
   y: number,
@@ -649,106 +737,129 @@ function svgDotElement(
   col: number,
   matrix: QRMatrix
 ): string {
-  const pad = cell * 0.06;
-  const s = cell - pad * 2;
-  const dx = x + pad;
-  const dy = y + pad;
   const cx = x + cell / 2;
   const cy = y + cell / 2;
+  const bleed = cell * 0.015;
 
   switch (shape) {
     case 'round': {
-      const r = (cell * 0.44).toFixed(2);
+      // Slightly fuller radius so dense QR codes decode reliably across small & large sizes
+      const r = (cell * 0.485).toFixed(2);
       return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r}" />`;
     }
     case 'dots': {
-      const r = (cell * 0.32).toFixed(2);
+      const r = (cell * 0.435).toFixed(2);
       return `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r}" />`;
     }
     case 'rounded': {
-      const r = (s * 0.34).toFixed(2);
-      return `<rect x="${dx.toFixed(2)}" y="${dy.toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${r}" />`;
+      // Neighbor-aware rounding keeps crisp rounded corners without creating white slits between adjacent dark modules
+      const top = isConnectedDark(matrix, row - 1, col);
+      const bottom = isConnectedDark(matrix, row + 1, col);
+      const left = isConnectedDark(matrix, row, col - 1);
+      const right = isConnectedDark(matrix, row, col + 1);
+      const rx = cell * 0.34;
+      const x0 = left ? x - bleed : x;
+      const y0 = top ? y - bleed : y;
+      const w = cell + (left ? bleed : 0) + (right ? bleed : 0);
+      const h = cell + (top ? bleed : 0) + (bottom ? bleed : 0);
+      return `<path d="${svgSelectiveRoundedRectPath(x0, y0, w, h, !top && !left ? rx : 0, !top && !right ? rx : 0, !bottom && !right ? rx : 0, !bottom && !left ? rx : 0)}" />`;
     }
     case 'extra-rounded': {
-      const exPad = cell * 0.03;
-      const es = cell - exPad * 2;
-      return `<rect x="${(x + exPad).toFixed(2)}" y="${(y + exPad).toFixed(2)}" width="${es.toFixed(2)}" height="${es.toFixed(2)}" rx="${(es * 0.48).toFixed(2)}" />`;
+      const top = isConnectedDark(matrix, row - 1, col);
+      const bottom = isConnectedDark(matrix, row + 1, col);
+      const left = isConnectedDark(matrix, row, col - 1);
+      const right = isConnectedDark(matrix, row, col + 1);
+      const rx = cell * 0.46;
+      const x0 = left ? x - bleed : x;
+      const y0 = top ? y - bleed : y;
+      const w = cell + (left ? bleed : 0) + (right ? bleed : 0);
+      const h = cell + (top ? bleed : 0) + (bottom ? bleed : 0);
+      return `<path d="${svgSelectiveRoundedRectPath(x0, y0, w, h, !top && !left ? rx : 0, !top && !right ? rx : 0, !bottom && !right ? rx : 0, !bottom && !left ? rx : 0)}" />`;
     }
     case 'classy': {
-      const cPad = cell * 0.03;
-      const cs = cell - cPad * 2;
-      const cx0 = x + cPad;
-      const cy0 = y + cPad;
-      const rad = cs * 0.44;
-      return `<path d="M${(cx0 + rad).toFixed(2)},${cy0.toFixed(2)} H${(cx0 + cs).toFixed(2)} V${(cy0 + cs - rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 1 ${(cx0 + cs - rad).toFixed(2)},${(cy0 + cs).toFixed(2)} H${cx0.toFixed(2)} V${(cy0 + rad).toFixed(2)} A${rad.toFixed(2)},${rad.toFixed(2)} 0 0 1 ${(cx0 + rad).toFixed(2)},${cy0.toFixed(2)} Z" />`;
+      const top = isConnectedDark(matrix, row - 1, col);
+      const bottom = isConnectedDark(matrix, row + 1, col);
+      const left = isConnectedDark(matrix, row, col - 1);
+      const right = isConnectedDark(matrix, row, col + 1);
+      const rad = cell * 0.42;
+      const x0 = left ? x - bleed : x;
+      const y0 = top ? y - bleed : y;
+      const w = cell + (left ? bleed : 0) + (right ? bleed : 0);
+      const h = cell + (top ? bleed : 0) + (bottom ? bleed : 0);
+      return `<path d="${svgSelectiveRoundedRectPath(x0, y0, w, h, !top && !left ? rad : 0, 0, !bottom && !right ? rad : 0, 0)}" />`;
     }
     case 'diamond': {
-      const top = (y + cell * 0.04).toFixed(2);
-      const right = (x + cell * 0.96).toFixed(2);
-      const bottom = (y + cell * 0.96).toFixed(2);
-      const left = (x + cell * 0.04).toFixed(2);
+      const pad = cell * 0.01;
+      const top = (y + pad).toFixed(2);
+      const right = (x + cell - pad).toFixed(2);
+      const bottom = (y + cell - pad).toFixed(2);
+      const left = (x + pad).toFixed(2);
       return `<polygon points="${cx.toFixed(2)},${top} ${right},${cy.toFixed(2)} ${cx.toFixed(2)},${bottom} ${left},${cy.toFixed(2)}" />`;
     }
     case 'star':
-      return `<path d="${svgStarPath(cx, cy, cell * 0.5, cell * 0.22)}" />`;
+      return `<path d="${svgStarPath(cx, cy, cell * 0.56, cell * 0.37)}" />`;
     case 'heart':
-      return `<path d="${svgHeartPath(cx, cy, cell * 0.92)}" />`;
+      return `<path d="${svgHeartPath(cx, cy, cell * 1.04)}" />`;
     case 'plus': {
-      const arm = cell * 0.36;
+      const arm = cell * 0.52;
       const off = (cell - arm) / 2;
-      const span = cell * 0.88;
-      const spanOff = cell * 0.06;
-      const r = arm * 0.18;
+      const span = cell * 0.98;
+      const spanOff = cell * 0.01;
+      const r = arm * 0.14;
       return `<path d="${svgRoundedRectPath(x + off, y + spanOff, arm, span, r)} ${svgRoundedRectPath(x + spanOff, y + off, span, arm, r)}" />`;
     }
     case 'hexagon':
-      return `<path d="${svgHexagonPath(cx, cy, cell * 0.48)}" />`;
+      return `<path d="${svgHexagonPath(cx, cy, cell * 0.53)}" />`;
     case 'vertical-bars': {
-      const bw = cell * 0.68;
+      const bw = cell * 0.86;
       const bx = x + (cell - bw) / 2;
-      const connectTop = row > 0 && !isFinderZone(row - 1, col, matrix.size) && isDarkModule(matrix, row - 1, col);
-      const connectBot = row < matrix.size - 1 && !isFinderZone(row + 1, col, matrix.size) && isDarkModule(matrix, row + 1, col);
-      const topY = connectTop ? y - 0.12 : y + cell * 0.06;
-      const botY = connectBot ? y + cell + 0.12 : y + cell * 0.94;
+      const connectTop = isConnectedDark(matrix, row - 1, col);
+      const connectBot = isConnectedDark(matrix, row + 1, col);
+      const topY = connectTop ? y - bleed : y + cell * 0.02;
+      const botY = connectBot ? y + cell + bleed : y + cell * 0.98;
       const bh = botY - topY;
-      const rx = !connectTop || !connectBot ? bw * 0.42 : 0;
+      const rx = !connectTop || !connectBot ? bw * 0.32 : 0;
       return `<rect x="${bx.toFixed(2)}" y="${topY.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" rx="${rx.toFixed(2)}" />`;
     }
     case 'horizontal-bars': {
-      const bh = cell * 0.68;
+      const bh = cell * 0.86;
       const by = y + (cell - bh) / 2;
-      const connectLeft = col > 0 && !isFinderZone(row, col - 1, matrix.size) && isDarkModule(matrix, row, col - 1);
-      const connectRight = col < matrix.size - 1 && !isFinderZone(row, col + 1, matrix.size) && isDarkModule(matrix, row, col + 1);
-      const leftX = connectLeft ? x - 0.12 : x + cell * 0.06;
-      const rightX = connectRight ? x + cell + 0.12 : x + cell * 0.94;
+      const connectLeft = isConnectedDark(matrix, row, col - 1);
+      const connectRight = isConnectedDark(matrix, row, col + 1);
+      const leftX = connectLeft ? x - bleed : x + cell * 0.02;
+      const rightX = connectRight ? x + cell + bleed : x + cell * 0.98;
       const bw = rightX - leftX;
-      const ry = !connectLeft || !connectRight ? bh * 0.42 : 0;
+      const ry = !connectLeft || !connectRight ? bh * 0.32 : 0;
       return `<rect x="${leftX.toFixed(2)}" y="${by.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" rx="${ry.toFixed(2)}" />`;
     }
     case 'leaf': {
-      const lx0 = x + cell * 0.06;
-      const ly0 = y + cell * 0.06;
-      const lx1 = x + cell * 0.94;
-      const ly1 = y + cell * 0.94;
+      const lx0 = x + cell * 0.02;
+      const ly0 = y + cell * 0.02;
+      const lx1 = x + cell * 0.98;
+      const ly1 = y + cell * 0.98;
       return `<path d="M${lx0.toFixed(2)},${ly1.toFixed(2)} Q${lx0.toFixed(2)},${ly0.toFixed(2)} ${lx1.toFixed(2)},${ly0.toFixed(2)} Q${lx1.toFixed(2)},${ly1.toFixed(2)} ${lx0.toFixed(2)},${ly1.toFixed(2)} Z" />`;
     }
     case 'triangle': {
-      const p1 = `${cx.toFixed(2)},${(y + cell * 0.08).toFixed(2)}`;
-      const p2 = `${(x + cell * 0.94).toFixed(2)},${(y + cell * 0.92).toFixed(2)}`;
-      const p3 = `${(x + cell * 0.06).toFixed(2)},${(y + cell * 0.92).toFixed(2)}`;
+      const p1 = `${cx.toFixed(2)},${(y + cell * 0.02).toFixed(2)}`;
+      const p2 = `${(x + cell * 0.98).toFixed(2)},${(y + cell * 0.97).toFixed(2)}`;
+      const p3 = `${(x + cell * 0.02).toFixed(2)},${(y + cell * 0.97).toFixed(2)}`;
       return `<polygon points="${p1} ${p2} ${p3}" />`;
     }
     case 'mosaic': {
-      const scale = deterministicMosaicScale(row, col);
+      const scale = Math.max(0.86, deterministicMosaicScale(row, col));
       const ms = cell * scale;
       const mx = x + (cell - ms) / 2;
       const my = y + (cell - ms) / 2;
-      const mr = scale < 0.85 ? ms * 0.14 : 0;
+      const mr = scale < 0.9 ? ms * 0.08 : 0;
       return `<rect x="${mx.toFixed(2)}" y="${my.toFixed(2)}" width="${ms.toFixed(2)}" height="${ms.toFixed(2)}" rx="${mr.toFixed(2)}" />`;
     }
     case 'square':
-    default:
-      return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${(cell + 0.16).toFixed(2)}" height="${(cell + 0.16).toFixed(2)}" />`;
+    default: {
+      // Scale seam-closing overlap proportionally with cell size so tiny/large exports never distort modules
+      const overlap = cell * 0.015;
+      const size = cell + overlap;
+      return `<rect x="${(x - overlap * 0.5).toFixed(2)}" y="${(y - overlap * 0.5).toFixed(2)}" width="${size.toFixed(2)}" height="${size.toFixed(2)}" />`;
+    }
   }
 }
 
@@ -987,7 +1098,7 @@ export function buildQRSvg(
         ? Math.round(renderSize * 0.065)
         : style.bgCardPadding > 0
           ? Math.round(renderSize * 0.03)
-          : Math.round(renderSize * 0.025);
+          : 0;
       if (!isTransparent) {
         if (style.bgCardRounded || style.bgCardPadding > 0) {
           frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="${qrCardFill}" />`;

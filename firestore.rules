@@ -171,12 +171,112 @@ service cloud.firestore {
         && data.photoURL is string && data.photoURL.size() <= 500
         && (data.photoURL == '' || data.photoURL.matches('^https://.*'))
         && data.provider in ['password', 'google', 'mixed']
-        && data.plan in ['free', 'pro']
+        && data.plan in ['free', 'pro', 'premium']
         && data.role in ['user', 'admin']
         && data.emailVerified is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && data.lastLoginAt is timestamp;
+    }
+
+    function isValidShortId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 32 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSafeHttpUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 2000 && url.matches('^https?://.*');
+    }
+
+    function isValidSavedQr(data) {
+      return data.keys().hasAll(['qrId', 'ownerUid', 'qrType', 'label', 'payload', 'styleJson', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['qrId', 'ownerUid', 'qrType', 'label', 'payload', 'styleJson', 'createdAt', 'updatedAt'])
+        && isValidId(data.qrId) && data.qrId.size() >= 6 && data.qrId.size() <= 64
+        && isValidId(data.ownerUid)
+        && data.qrType is string && data.qrType.size() >= 1 && data.qrType.size() <= 32
+        && data.qrType.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.payload is string && data.payload.size() >= 1 && data.payload.size() <= 2500
+        && data.styleJson is string && data.styleJson.size() <= 12000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDynamicQr(data) {
+      return data.keys().hasAll([
+          'shortId',
+          'ownerUid',
+          'label',
+          'qrType',
+          'targetUrl',
+          'styleJson',
+          'active',
+          'totalScans',
+          'uniqueScans',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'shortId',
+          'ownerUid',
+          'label',
+          'qrType',
+          'targetUrl',
+          'styleJson',
+          'active',
+          'totalScans',
+          'uniqueScans',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidShortId(data.shortId)
+        && isValidId(data.ownerUid)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.qrType == 'url'
+        && isSafeHttpUrl(data.targetUrl)
+        && data.styleJson is string && data.styleJson.size() <= 12000
+        && data.active is bool
+        && data.totalScans is int && data.totalScans >= 0 && data.totalScans <= 100000000
+        && data.uniqueScans is int && data.uniqueScans >= 0 && data.uniqueScans <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDynamicQrScan(data) {
+      return data.keys().hasAll([
+          'scanId',
+          'shortId',
+          'dayBucket',
+          'deviceType',
+          'browserFamily',
+          'countryHint',
+          'isDuplicate',
+          'isBot',
+          'visitorHash',
+          'scannedAt'
+        ])
+        && data.keys().hasOnly([
+          'scanId',
+          'shortId',
+          'dayBucket',
+          'deviceType',
+          'browserFamily',
+          'countryHint',
+          'isDuplicate',
+          'isBot',
+          'visitorHash',
+          'scannedAt'
+        ])
+        && isValidId(data.scanId) && data.scanId.size() >= 8 && data.scanId.size() <= 64
+        && isValidShortId(data.shortId)
+        && data.dayBucket is string && data.dayBucket.size() == 10
+        && data.dayBucket.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.deviceType in ['mobile', 'tablet', 'desktop', 'bot']
+        && data.browserFamily is string && data.browserFamily.size() >= 1 && data.browserFamily.size() <= 32
+        && data.countryHint is string && data.countryHint.size() <= 48
+        && data.isDuplicate is bool
+        && data.isBot is bool
+        && data.visitorHash is string && data.visitorHash.size() <= 64
+        && data.scannedAt is timestamp;
     }
 
     // Collection: /admins/{adminId}
@@ -236,6 +336,100 @@ service cloud.firestore {
           || isAdmin()
         );
       allow delete: if isAdmin();
+
+      // Subcollection: /users/{userId}/savedQrs/{qrId} (Strictly isolated to owner or Admin)
+      match /savedQrs/{qrId} {
+        allow get, list: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+        allow create: if isValidId(userId)
+          && isValidId(qrId)
+          && isSignedIn()
+          && request.auth.uid == userId
+          && isValidSavedQr(incoming())
+          && incoming().qrId == qrId
+          && incoming().ownerUid == userId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(qrId)
+          && isSignedIn()
+          && (request.auth.uid == userId || isAdmin())
+          && isValidSavedQr(incoming())
+          && incoming().qrId == existing().qrId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      }
+    }
+
+    // Collection: /dynamicQrs/{shortId} (Active doc readable publicly for redirect; owner/Admin manage)
+    match /dynamicQrs/{shortId} {
+      allow get: if isValidShortId(shortId) && (
+        (resource != null && resource.data.active == true)
+        || (isSignedIn() && (resource == null || resource.data.ownerUid == request.auth.uid || isAdmin()))
+      );
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidShortId(shortId)
+        && isSignedIn()
+        && isValidDynamicQr(incoming())
+        && incoming().shortId == shortId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().totalScans == 0
+        && incoming().uniqueScans == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidShortId(shortId)
+        && isValidDynamicQr(incoming())
+        && (
+          (
+            isSignedIn()
+            && (existing().ownerUid == request.auth.uid || isAdmin())
+            && incoming().shortId == existing().shortId
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().createdAt == existing().createdAt
+            && incoming().totalScans == existing().totalScans
+            && incoming().uniqueScans == existing().uniqueScans
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'label',
+              'targetUrl',
+              'styleJson',
+              'active',
+              'updatedAt'
+            ])
+          )
+          || (
+            existing().active == true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalScans',
+              'uniqueScans',
+              'updatedAt'
+            ])
+            && incoming().totalScans == existing().totalScans + 1
+            && incoming().uniqueScans >= existing().uniqueScans
+            && incoming().uniqueScans <= existing().uniqueScans + 1
+            && incoming().updatedAt == request.time
+          )
+        );
+      allow delete: if isValidShortId(shortId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+
+      // Subcollection: /dynamicQrs/{shortId}/scans/{scanId} (Public append only for active QRs; read/delete owner or Admin)
+      match /scans/{scanId} {
+        allow get, list, delete: if isValidShortId(shortId)
+          && isSignedIn()
+          && (
+            get(/databases/$(database)/documents/dynamicQrs/$(shortId)).data.ownerUid == request.auth.uid
+            || isAdmin()
+          );
+        allow create: if isValidShortId(shortId)
+          && isValidId(scanId)
+          && get(/databases/$(database)/documents/dynamicQrs/$(shortId)).data.active == true
+          && isValidDynamicQrScan(incoming())
+          && incoming().scanId == scanId
+          && incoming().shortId == shortId
+          && incoming().scannedAt == request.time;
+        allow update: if false;
+      }
     }
 
     // Collection: /visitors/{visitorId} (Zero-PII telemetry; only Admin can read)

@@ -113,7 +113,7 @@ export const ENGLISH_TRANSLATIONS: TranslationDict = {
   templatesPage: {
     title: 'Ready-Made QR Code Templates',
     subtitle:
-      'Start from 21 ready-made QR templates for restaurant menus, weddings, business cards, guest WiFi, UPI checkouts, event tickets, salons, and social links. Apply any design in one click.',
+      'Start from 41 verified QR templates for business cards, class schedules, restaurant menus, weddings, guest WiFi, WhatsApp, payments, events, product info, and social links.',
     useTemplate: 'Use This Template',
   },
   toolsPage: {

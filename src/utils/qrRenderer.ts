@@ -1,6 +1,7 @@
 import { QRStyleConfig } from '../types/qr';
 import {
   DEFAULT_QR_STYLE,
+  STANDARD_SAFE_QR_STYLE,
   buildQRSvg,
   createQRMatrix,
   getEffectiveLogoUrl,
@@ -11,6 +12,7 @@ import {
 
 export {
   DEFAULT_QR_STYLE,
+  STANDARD_SAFE_QR_STYLE,
   buildQRSvg,
   createQRMatrix,
   getEffectiveLogoUrl,
@@ -19,6 +21,13 @@ export {
   svgToDataUrl,
 };
 export type { QRMatrix } from './qrSvgCore';
+
+export function buildSafeStandardFallbackStyle(style: QRStyleConfig): QRStyleConfig {
+  return normalizeQRStyle({
+    ...STANDARD_SAFE_QR_STYLE,
+    exportSize: Math.max(1024, style.exportSize || 1024),
+  });
+}
 
 async function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -143,7 +152,9 @@ export interface AutoScanResult {
 }
 
 /**
- * Decodes the actual rendered SVG output with jsQR to verify real camera readability.
+ * Decodes the actual rendered SVG output with jsQR to verify real readability.
+ * Dynamically scales render size by matrix module count so dense payloads (vCard, Event, Menu)
+ * always have crisp module width instead of failing due to sub-pixel downsampling.
  */
 export async function runAutoScanTest(
   payload: string,
@@ -152,10 +163,13 @@ export async function runAutoScanTest(
   const style = normalizeQRStyle(rawStyle);
   const testStyle: QRStyleConfig =
     style.bgMode === 'transparent' || style.transparentBg
-      ? { ...style, transparentBg: false, bgMode: 'solid', bgColor: '#FFFFFF' }
+      ? { ...style, transparentBg: false, bgMode: 'solid', bgColor: '#FFFFFF', qrPanelColor: '#FFFFFF' }
       : style;
 
-  const canvas = await renderQRToCanvas(payload, testStyle, 360);
+  const matrix = createQRMatrix(payload, testStyle.errorCorrection);
+  const dynamicSize = Math.min(960, Math.max(440, (matrix.size + 8) * 10));
+
+  const canvas = await renderQRToCanvas(payload, testStyle, dynamicSize);
   const ctx = canvas.getContext('2d');
   if (!ctx || canvas.width === 0 || canvas.height === 0) {
     return { scanned: false, matches: false, decodedText: null };
@@ -168,6 +182,29 @@ export async function runAutoScanTest(
   const decoded = jsQR(imgData.data, imgData.width, imgData.height, {
     inversionAttempts: 'attemptBoth',
   });
+
+  if (decoded && decoded.data === payload) {
+    return { scanned: true, matches: true, decodedText: decoded.data };
+  }
+
+  // Second pass with a slightly higher crisp resolution for very dense matrices or delicate dot shapes
+  if (!decoded && dynamicSize < 880) {
+    const hiCanvas = await renderQRToCanvas(payload, testStyle, Math.min(1024, dynamicSize + 260));
+    const hiCtx = hiCanvas.getContext('2d');
+    if (hiCtx && hiCanvas.width > 0 && hiCanvas.height > 0) {
+      const hiData = hiCtx.getImageData(0, 0, hiCanvas.width, hiCanvas.height);
+      hiCanvas.width = 0;
+      hiCanvas.height = 0;
+      const hiDecoded = jsQR(hiData.data, hiData.width, hiData.height, {
+        inversionAttempts: 'attemptBoth',
+      });
+      return {
+        scanned: Boolean(hiDecoded),
+        matches: Boolean(hiDecoded && hiDecoded.data === payload),
+        decodedText: hiDecoded?.data ?? null,
+      };
+    }
+  }
 
   return {
     scanned: Boolean(decoded),
@@ -223,9 +260,9 @@ export async function downloadQRAsPdf(
   const normalized = normalizeQRStyle(style);
   const pdfStyle: QRStyleConfig =
     normalized.transparentBg || normalized.bgMode === 'transparent'
-      ? { ...normalized, transparentBg: false, bgMode: 'solid', bgColor: '#FFFFFF' }
+      ? { ...normalized, transparentBg: false, bgMode: 'solid', bgColor: '#FFFFFF', qrPanelColor: '#FFFFFF' }
       : normalized;
-  const canvas = await renderQRToCanvas(payload, pdfStyle, Math.max(1024, normalized.exportSize));
+  const canvas = await renderQRToCanvas(payload, pdfStyle, Math.max(1200, normalized.exportSize));
   const dataUrl = canvas.toDataURL('image/png');
   const ratio = canvas.height / canvas.width;
   canvas.width = 0;
@@ -240,11 +277,12 @@ export async function downloadQRAsPdf(
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const targetWidth = 110;
-  const targetHeight = targetWidth * ratio;
-  const x = (pageWidth - targetWidth) / 2;
+  const targetHeight = Math.min(200, targetWidth * ratio);
+  const scaledWidth = targetHeight < targetWidth * ratio ? targetHeight / ratio : targetWidth;
+  const x = (pageWidth - scaledWidth) / 2;
   const y = (pageHeight - targetHeight) / 2 - 8;
 
-  doc.addImage(dataUrl, 'PNG', x, y, targetWidth, targetHeight);
+  doc.addImage(dataUrl, 'PNG', x, y, scaledWidth, targetHeight);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
@@ -331,6 +369,8 @@ export async function downloadQRAsTransparentPanelPng(
     bgImageDataUrl: null,
     bgPattern: 'none',
     frameStyle: 'none',
+    bgCardPadding: Math.max(4, normalized.bgCardPadding || 0),
+    exportSize: Math.max(1024, normalized.exportSize || 1024),
   };
   await downloadQRAsPng(payload, panelOnlyStyle, filename);
 }

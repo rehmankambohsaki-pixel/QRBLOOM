@@ -39,6 +39,7 @@ const AD_EXCLUDED_PATHS: ReadonlySet<string> = new Set([
   '/forgot-password',
   '/dashboard',
   '/admin',
+  '/pricing',
 ]);
 
 const FULLSCREEN_AUTH_PATHS: ReadonlySet<string> = new Set([
@@ -170,6 +171,16 @@ const DashboardPage = lazyWithRetry(() =>
 const AdminDashboardPage = lazyWithRetry(() =>
   import('./components/admin/AdminDashboardPage').then((m) => ({
     default: m.AdminDashboardPage,
+  }))
+);
+const PricingPage = lazyWithRetry(() =>
+  import('./components/PricingPage').then((m) => ({
+    default: m.PricingPage,
+  }))
+);
+const DynamicRedirectPage = lazyWithRetry(() =>
+  import('./components/DynamicRedirectPage').then((m) => ({
+    default: m.DynamicRedirectPage,
   }))
 );
 
@@ -447,18 +458,27 @@ export default function App() {
   }, []);
 
   const handleApplyTemplate = useCallback(
-    (template: QRTemplateItem) => {
-      setActiveType(template.qrType);
-      setInputs((prev) => ({ ...prev, ...template.inputPatch }));
+    (template: QRTemplateItem, mode: 'design-only' | 'with-sample' = 'design-only') => {
       setStyle(template.style);
-      if (HOME_CORE_TYPES.has(template.qrType)) {
-        navigate('/');
+      if (mode === 'with-sample') {
+        setActiveType(template.qrType);
+        setInputs((prev) => ({ ...prev, ...template.inputPatch }));
+        if (HOME_CORE_TYPES.has(template.qrType)) {
+          navigate('/');
+        } else {
+          routerNavigate(getDedicatedUrlForQRType(template.qrType));
+        }
       } else {
-        routerNavigate(getDedicatedUrlForQRType(template.qrType));
+        // Keep the user's current QR type and destination data intact
+        if (HOME_CORE_TYPES.has(activeType)) {
+          navigate('/');
+        } else {
+          routerNavigate(getDedicatedUrlForQRType(activeType));
+        }
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [navigate, routerNavigate]
+    [activeType, navigate, routerNavigate]
   );
 
   const handleSendScannedToGenerator = useCallback(
@@ -526,25 +546,31 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
+  const normalizedPathname = location.pathname.replace(/\/+$/, '') || '/';
+  const isRedirectRoute = normalizedPathname.startsWith('/r/');
+  const isAdExcluded = isRedirectRoute || AD_EXCLUDED_PATHS.has(getSeoForRoute(location.pathname).path);
+
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <PageSEO pathname={location.pathname} />
 
-      <Navbar
-        currentRoute={route}
-        currentSearch={location.search}
-        onNavigate={navigate}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        language={language}
-        onChangeLanguage={setLanguage}
-        enableTemplates={siteSettings.enableTemplates}
-        enableTools={siteSettings.enableTools}
-        enableBlog={siteSettings.enableBlog}
-        t={t.nav}
-      />
+      {!isRedirectRoute && (
+        <Navbar
+          currentRoute={route}
+          currentSearch={location.search}
+          onNavigate={navigate}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          language={language}
+          onChangeLanguage={setLanguage}
+          enableTemplates={siteSettings.enableTemplates}
+          enableTools={siteSettings.enableTools}
+          enableBlog={siteSettings.enableBlog}
+          t={t.nav}
+        />
+      )}
 
-      {!isOnline && (
+      {!isOnline && !isRedirectRoute && (
         <div
           role="status"
           aria-live="polite"
@@ -558,9 +584,7 @@ export default function App() {
       )}
 
       {/* Top AdSense slot renders only when VITE_ADS_ENABLED=true, on content-rich routes, and when filled */}
-      {ADS_ENABLED &&
-        siteSettings.adsenseEnabled &&
-        !AD_EXCLUDED_PATHS.has(getSeoForRoute(location.pathname).path) && (
+      {ADS_ENABLED && siteSettings.adsenseEnabled && !isAdExcluded && (
           <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
             <AdBanner
               slotId="top-leaderboard"
@@ -781,6 +805,8 @@ export default function App() {
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/dashboard" element={<DashboardPage history={history} />} />
               <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/pricing" element={<PricingPage />} />
+              <Route path="/r/:shortId" element={<DynamicRedirectPage />} />
               <Route path="/site-map" element={<HtmlSitemapPage />} />
               <Route path="*" element={<NotFoundPage onNavigate={navigate} />} />
             </Routes>
@@ -788,7 +814,7 @@ export default function App() {
         </div>
       </main>
 
-      {!FULLSCREEN_AUTH_PATHS.has(location.pathname.replace(/\/+$/, '') || '/') && (
+      {!isRedirectRoute && !FULLSCREEN_AUTH_PATHS.has(normalizedPathname) && (
         <Footer
           supportEmail={siteSettings.supportEmail}
           enableTemplates={siteSettings.enableTemplates}

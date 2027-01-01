@@ -15,6 +15,7 @@ import {
   Layers,
   AlertTriangle,
   Upload,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   BgMode,
@@ -34,6 +35,7 @@ import {
 } from '../types/qr';
 import {
   DEFAULT_QR_STYLE,
+  STANDARD_SAFE_QR_STYLE,
   normalizeQRStyle,
   optimizeBgImageDataUrl,
   optimizeLogoDataUrl,
@@ -1916,6 +1918,16 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
     commitStyleAsync(DEFAULT_QR_STYLE);
   }, [commitStyleAsync]);
 
+  const handleApplySafeStandard = useCallback(() => {
+    const safe = normalizeQRStyle({
+      ...STANDARD_SAFE_QR_STYLE,
+      exportSize: Math.max(1024, draftRef.current.exportSize || 1024),
+    });
+    draftRef.current = safe;
+    setDraftStyle(safe);
+    commitStyleAsync(safe);
+  }, [commitStyleAsync]);
+
   const handleRandomStyle = useCallback(() => {
     const preset = pickRandom(COLOR_PRESETS.filter((p) => p.name !== 'Classic Ink'));
     const dotShape = pickRandom(SAFE_RANDOM_DOTS);
@@ -1987,7 +1999,15 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
             {t.customizeSubtitle}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleApplySafeStandard}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg transition-colors duration-75 active:scale-[0.98] cursor-pointer"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Safe Standard QR</span>
+          </button>
           <button
             type="button"
             onClick={handleRandomStyle}

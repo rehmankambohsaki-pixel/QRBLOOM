@@ -88,6 +88,8 @@ export default defineConfig(() => {
             '**/ForgotPasswordPage-*.js',
             '**/DashboardPage-*.js',
             '**/AdminDashboardPage-*.js',
+            '**/PricingPage-*.js',
+            '**/DynamicRedirectPage-*.js',
           ],
         },
         devOptions: {
@@ -146,7 +148,7 @@ export default defineConfig(() => {
         resolveDependencies(_filename, deps) {
           return deps.filter(
             (dep) =>
-              !/(QRCustomizationPanel|csvParser|jspdf|html2canvas|jsqr|jszip|ToolsPage|ToolsScannerTab|ToolsBulkTab|ToolsBarcodeTab|QrScannerPage|BulkQrPage|BarcodeGeneratorPage|BlogPage|TemplatesPage|AboutPage|FaqPage|ContactPage|LegalPages|HtmlSitemapPage|LandingGeneratorPage|UtmBuilderPage|QrSizeCalculatorPage|NotFoundPage|barcodeRenderer|purify|firebase-vendor|LoginPage|SignupPage|ForgotPasswordPage|DashboardPage|AdminDashboardPage)/i.test(
+              !/(QRCustomizationPanel|csvParser|jspdf|html2canvas|jsqr|jszip|ToolsPage|ToolsScannerTab|ToolsBulkTab|ToolsBarcodeTab|QrScannerPage|BulkQrPage|BarcodeGeneratorPage|BlogPage|TemplatesPage|AboutPage|FaqPage|ContactPage|LegalPages|HtmlSitemapPage|LandingGeneratorPage|UtmBuilderPage|QrSizeCalculatorPage|NotFoundPage|barcodeRenderer|purify|firebase-vendor|LoginPage|SignupPage|ForgotPasswordPage|DashboardPage|AdminDashboardPage|PricingPage|DynamicRedirectPage)/i.test(
                 dep
               )
           );
