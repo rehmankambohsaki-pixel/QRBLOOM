@@ -117,6 +117,20 @@ const COMPARISON_ROWS: ComparisonRow[] = [
   },
   {
     category: 'Design & Branding',
+    label: 'QR Canvas frames',
+    free: '5 frames',
+    pro: '15 frames',
+    premium: '30 frames',
+  },
+  {
+    category: 'Design & Branding',
+    label: 'Remove QRBloom watermark',
+    free: false,
+    pro: true,
+    premium: true,
+  },
+  {
+    category: 'Design & Branding',
     label: 'Premium templates & branding',
     free: false,
     pro: 'Pro Templates',
@@ -141,11 +155,11 @@ const COMPARISON_ROWS: ComparisonRow[] = [
 const PRICING_FAQS = [
   {
     q: 'Are static QR codes really free forever?',
-    a: 'Yes. Static QR codes encode your exact data directly inside the QR pattern with no redirect server, no watermarks, and no expiration. You can generate static QR codes without signing up.',
+    a: 'Yes. Static QR codes encode your exact data directly inside the QR pattern with no redirect server and no expiration. Free and guest exports include a small bottom-right QRBloom watermark; Pro and Premium remove it.',
   },
   {
     q: 'What plan do new accounts start on?',
-    a: 'All new Email and Google signups automatically start on the Free plan ($0/month), which includes 3 active Dynamic QR codes, 500 tracked scans per month, 7-day scan history, and Basic Statistics (without QR Canvas).',
+    a: 'All new Email and Google signups automatically start on the Free plan ($0/month), which includes 3 active Dynamic QR codes, 5 tracked scans per month, 7-day scan history, 5 basic frames, and Basic Statistics (without QR Canvas).',
   },
   {
     q: 'How do I upgrade to Pro or Premium?',

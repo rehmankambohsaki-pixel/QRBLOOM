@@ -530,6 +530,8 @@ export function DashboardPage({ history }: DashboardPageProps) {
             sum + (isMonthlyCounterCurrent(q.monthlyScanPeriod) ? q.monthlyScans || 0 : 0),
           0
         );
+  const monthlyScansRemaining = Math.max(0, entitlements.monthlyScanLimit - monthlyScansUsed);
+  const scanLimitReached = monthlyScansUsed >= entitlements.monthlyScanLimit;
   const totalDynamicScans = dynamicQrs.reduce((sum, q) => sum + q.totalScans, 0);
   const canSvgExport = canUseFeature(plan, 'svgExport');
   const savedPct = Math.min(100, Math.round((savedQrs.length / Math.max(1, entitlements.savedQrLimit)) * 100));
@@ -839,10 +841,35 @@ export function DashboardPage({ history }: DashboardPageProps) {
                 />
               </div>
               <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
-                Resets {nextResetDateLabel} UTC · {totalDynamicScans.toLocaleString()} all-time
+                {monthlyScansRemaining.toLocaleString()} remaining · Resets {nextResetDateLabel} UTC
+              </p>
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                Dynamic QRs track scans; Static QRs do not · {totalDynamicScans.toLocaleString()} all-time
               </p>
             </button>
           </div>
+
+          {scanLimitReached && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/35 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+            >
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-rose-900 dark:text-rose-200">
+                  Monthly tracked scan limit reached ({monthlyScansUsed.toLocaleString()} / {entitlements.monthlyScanLimit.toLocaleString()})
+                </p>
+                <p className="text-xs text-rose-800/90 dark:text-rose-200/80">
+                  Your Dynamic QR redirects stay safe, and new monthly tracking resets on {nextResetDateLabel} UTC. Upgrade to Pro (20,000/mo) or Premium (100,000/mo) for more tracked scans.
+                </p>
+              </div>
+              <Link
+                to="/pricing"
+                className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              >
+                Upgrade Plan
+              </Link>
+            </div>
+          )}
 
           {/* Profile Settings */}
           <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-4">

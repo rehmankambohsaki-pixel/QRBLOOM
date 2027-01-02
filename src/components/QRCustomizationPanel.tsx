@@ -50,13 +50,18 @@ import {
 import { BUILTIN_STICKERS, getStickerIconDataUrl } from '../utils/platformIcons';
 import { TranslationDict } from '../utils/i18n';
 import { useAuth } from '../contexts/AuthContext';
-import { canUseFeature } from '../config/plans';
+import { AccountPlan, canUseFeature } from '../config/plans';
+import {
+  FRAME_COUNTS,
+  QR_FRAMES,
+  canUseFrame,
+  getRequiredPlanForFrame,
+} from '../config/frames';
 import { PlanBadge, useUpgradePrompt } from './PlanLockUI';
 
 const FREE_DOT_SHAPES = new Set<DotShape>(['square', 'round', 'rounded']);
 const FREE_EYE_FRAME_SHAPES = new Set<EyeFrameShape>(['square', 'rounded', 'circle']);
 const FREE_EYE_CENTER_SHAPES = new Set<EyeCenterShape>(['square', 'circle', 'rounded']);
-const FREE_FRAME_STYLES = new Set<FrameStyle>(['none', 'bottom', 'banner', 'card']);
 
 interface QRCustomizationPanelProps {
   style: QRStyleConfig;
@@ -239,20 +244,19 @@ const EYE_CENTER_OPTIONS: { id: EyeCenterShape; label: string }[] = [
   { id: 'ring', label: 'Ring' },
 ];
 
-const FRAME_OPTIONS: { id: FrameStyle; label: string }[] = [
-  { id: 'none', label: 'None' },
-  { id: 'bottom', label: 'Bottom Bar' },
-  { id: 'banner', label: 'Banner' },
-  { id: 'card', label: 'Card' },
-  { id: 'brackets', label: 'Brackets' },
-  { id: 'speech-bubble', label: 'Bubble' },
-  { id: 'ticket', label: 'Ticket' },
-  { id: 'phone-frame', label: 'Phone' },
-  { id: 'badge', label: 'Badge' },
-  { id: 'ribbon-banner', label: 'Ribbon' },
-  { id: 'rounded-card', label: 'Soft Card' },
-  { id: 'dashed-border', label: 'Dashed' },
-  { id: 'shadow-card', label: 'Shadow' },
+const ALL_FRAME_PICKER_OPTIONS: {
+  id: FrameStyle;
+  label: string;
+  tier: 'free' | 'pro' | 'premium';
+  category: string;
+}[] = [
+  { id: 'none', label: 'None', tier: 'free', category: 'Baseline' },
+  ...QR_FRAMES.map((f) => ({
+    id: f.id,
+    label: f.label,
+    tier: f.tier,
+    category: f.category,
+  })),
 ];
 
 const QUICK_FRAME_LABELS = ['Scan me', 'Scan & Win', 'Follow us', 'Pay here', 'Menu'];
@@ -605,6 +609,168 @@ function renderFramePreviewSvg(frame: FrameStyle) {
           <rect x="5" y="4" width="21" height="26" rx="3.5" fill="currentColor" />
           <rect x="2.5" y="2" width="21" height="26" rx="3.5" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.8" />
           <rect x="5.5" y="5" width="15" height="14" rx="1.5" fill="currentColor" opacity="0.22" />
+        </>
+      );
+    case 'minimal-line':
+      return (
+        <>
+          <line x1="4" y1="3.5" x2="24" y2="3.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="6.5" y="6.5" width="15" height="14.5" rx="1.5" fill="currentColor" opacity="0.18" />
+          <line x1="4" y1="24" x2="24" y2="24" stroke="currentColor" strokeWidth="1.4" />
+          <line x1="9" y1="28" x2="19" y2="28" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </>
+      );
+    case 'double-border':
+      return (
+        <>
+          <rect x="2.5" y="2" width="23" height="28" rx="3.5" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.4" />
+          <rect x="5" y="4.5" width="18" height="23" rx="2.2" fill="none" stroke="currentColor" strokeWidth="1.1" />
+          <rect x="7.5" y="7" width="13" height="12.5" rx="1" fill="currentColor" opacity="0.2" />
+          <rect x="6.5" y="21.5" width="15" height="4.5" rx="1.5" fill="currentColor" />
+        </>
+      );
+    case 'menu-card':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="3" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="3" y="2" width="22" height="4.5" rx="2" fill="currentColor" />
+          <rect x="6.5" y="8.5" width="15" height="13" rx="1.2" fill="currentColor" opacity="0.2" />
+          <line x1="7" y1="24" x2="21" y2="24" stroke="currentColor" strokeWidth="1" opacity="0.6" />
+          <line x1="9" y1="27" x2="19" y2="27" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+        </>
+      );
+    case 'geometric-tech':
+      return (
+        <>
+          <polygon points="7,2 25,2 25,25 21,30 3,30 3,6" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.7" />
+          <rect x="6.5" y="6" width="15" height="14" rx="1" fill="currentColor" opacity="0.2" />
+          <polygon points="3,24 25,24 21,30 3,30" fill="currentColor" />
+        </>
+      );
+    case 'gift-tag':
+      return (
+        <>
+          <circle cx="14" cy="4.2" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M5,7.5 H23 Q25,7.5 25,9.5 V28 Q25,30 23,30 H5 Q3,30 3,28 V9.5 Q3,7.5 5,7.5 Z" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="6.5" y="10" width="15" height="12" rx="1.5" fill="currentColor" opacity="0.2" />
+          <rect x="5" y="24" width="18" height="4.5" rx="2" fill="currentColor" />
+        </>
+      );
+    case 'polaroid-frame':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28.5" rx="2" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="5.5" y="4.5" width="17" height="16.5" rx="1" fill="currentColor" opacity="0.22" />
+          <line x1="8" y1="25.5" x2="20" y2="25.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        </>
+      );
+    case 'shopping-bag':
+      return (
+        <>
+          <path d="M9.5,8 C9.5,2.5 18.5,2.5 18.5,8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <rect x="3" y="7.5" width="22" height="22.5" rx="3" fill="currentColor" opacity="0.16" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="6.5" y="10" width="15" height="12.5" rx="1.2" fill="#FFFFFF" />
+          <rect x="5.5" y="24.2" width="17" height="4.2" rx="1.5" fill="currentColor" />
+        </>
+      );
+    case 'event-pass':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="4" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="10.5" y="4" width="7" height="2" rx="1" fill="currentColor" />
+          <rect x="6.5" y="8" width="15" height="14" rx="1.5" fill="currentColor" opacity="0.2" />
+          <rect x="3" y="24" width="22" height="6" rx="2" fill="currentColor" />
+        </>
+      );
+    case 'vip-crest':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="3.5" fill="#FFFFFF" stroke="currentColor" strokeWidth="2" />
+          <polygon points="14,3.5 17.5,6.2 14,8.9 10.5,6.2" fill="currentColor" />
+          <rect x="6.5" y="10" width="15" height="12.5" rx="1.2" fill="currentColor" opacity="0.2" />
+          <rect x="5.5" y="24" width="17" height="4.2" rx="1.2" fill="currentColor" />
+        </>
+      );
+    case 'magazine-cover':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="1.5" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.4" />
+          <rect x="3" y="2" width="22" height="6" fill="currentColor" />
+          <rect x="6" y="10" width="16" height="13.5" fill="currentColor" opacity="0.2" />
+          <line x1="6" y1="26.5" x2="22" y2="26.5" stroke="currentColor" strokeWidth="2.2" />
+        </>
+      );
+    case 'social-post':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="4" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="6.8" cy="5.5" r="1.3" fill="currentColor" />
+          <circle cx="10.5" cy="5.5" r="1.3" fill="currentColor" opacity="0.45" />
+          <rect x="6" y="8.5" width="16" height="14" rx="1.5" fill="currentColor" opacity="0.2" />
+          <rect x="6" y="24.2" width="16" height="4" rx="2" fill="currentColor" />
+        </>
+      );
+    case 'table-tent':
+      return (
+        <>
+          <rect x="4" y="2" width="20" height="24" rx="3" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.7" />
+          <rect x="7" y="5" width="14" height="13.5" rx="1.5" fill="currentColor" opacity="0.2" />
+          <rect x="6" y="20" width="16" height="4" rx="1.2" fill="currentColor" />
+          <polygon points="1.5,29.5 26.5,29.5 24,26 4,26" fill="currentColor" opacity="0.85" />
+        </>
+      );
+    case 'promo-burst':
+      return (
+        <>
+          <rect x="3" y="4" width="22" height="26" rx="4" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.9" />
+          <circle cx="22.5" cy="5.5" r="4" fill="currentColor" />
+          <rect x="6.5" y="7.5" width="15" height="14" rx="1.5" fill="currentColor" opacity="0.2" />
+          <rect x="3" y="23.5" width="22" height="6.5" rx="2" fill="currentColor" />
+        </>
+      );
+    case 'certificate':
+      return (
+        <>
+          <rect x="2.5" y="2" width="23" height="28" rx="2.5" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.8" />
+          <rect x="5" y="4.5" width="18" height="23" rx="1.5" fill="none" stroke="currentColor" strokeWidth="0.9" strokeDasharray="2 1.2" />
+          <circle cx="5" cy="4.5" r="1.4" fill="currentColor" />
+          <circle cx="23" cy="4.5" r="1.4" fill="currentColor" />
+          <rect x="7" y="7.5" width="14" height="13" rx="1" fill="currentColor" opacity="0.2" />
+          <rect x="6.5" y="22.2" width="15" height="3.8" rx="1" fill="currentColor" />
+        </>
+      );
+    case 'neon-glow':
+      return (
+        <>
+          <rect x="2" y="1.5" width="24" height="29" rx="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.4" />
+          <rect x="4.5" y="4" width="19" height="24" rx="4" fill="#FFFFFF" stroke="currentColor" strokeWidth="2" />
+          <rect x="7.5" y="7" width="13" height="13" rx="1.5" fill="currentColor" opacity="0.2" />
+          <rect x="6.5" y="22" width="15" height="4" rx="2" fill="currentColor" />
+        </>
+      );
+    case 'stamp-edge':
+      return (
+        <>
+          <rect x="3" y="2" width="22" height="28" rx="2" fill="#FFFFFF" stroke="currentColor" strokeWidth="2.2" strokeDasharray="2.5 2.2" />
+          <rect x="6.5" y="5.5" width="15" height="15" rx="1" fill="currentColor" opacity="0.2" />
+          <rect x="6.5" y="23" width="15" height="4.5" rx="1.2" fill="currentColor" />
+        </>
+      );
+    case 'arch-window':
+      return (
+        <>
+          <path d="M3,13 A11,11 0 0 1 25,13 V28 Q25,30 23,30 H5 Q3,30 3,28 Z" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.8" />
+          <rect x="6.5" y="9" width="15" height="13" rx="1.2" fill="currentColor" opacity="0.2" />
+          <rect x="5" y="24" width="18" height="4.5" rx="2" fill="currentColor" />
+        </>
+      );
+    case 'luxe-monogram':
+      return (
+        <>
+          <rect x="2.5" y="3" width="23" height="27" rx="3" fill="#FFFFFF" stroke="currentColor" strokeWidth="2" />
+          <rect x="9.5" y="1" width="9" height="4.5" rx="2" fill="currentColor" />
+          <rect x="6.5" y="7.5" width="15" height="14" rx="1.2" fill="currentColor" opacity="0.2" />
+          <rect x="5.5" y="23.5" width="17" height="4.5" rx="1.5" fill="currentColor" />
         </>
       );
   }
@@ -1799,7 +1965,7 @@ const FrameSection = memo(function FrameSection({
   frameColor,
   frameTextColor,
   frameFontSize,
-  allowAdvanced,
+  plan,
   onLock,
   onUpdate,
 }: {
@@ -1808,49 +1974,113 @@ const FrameSection = memo(function FrameSection({
   frameColor: string;
   frameTextColor: string;
   frameFontSize: FrameFontSize;
-  allowAdvanced: boolean;
-  onLock: (featureName: string, description: string) => void;
+  plan: AccountPlan;
+  onLock: (featureName: string, description: string, requiredTier?: 'pro' | 'premium') => void;
   onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
 }) {
+  const [tierFilter, setTierFilter] = useState<'all' | 'free' | 'pro' | 'premium'>('all');
+
+  const visibleFrames = useMemo(
+    () =>
+      tierFilter === 'all'
+        ? ALL_FRAME_PICKER_OPTIONS
+        : ALL_FRAME_PICKER_OPTIONS.filter((opt) =>
+            tierFilter === 'free' ? opt.tier === 'free' : opt.tier === tierFilter
+          ),
+    [tierFilter]
+  );
+
   return (
     <div className="px-5 sm:px-6 pb-5 space-y-4">
-      {!allowAdvanced && (
-        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span>4 basic frames included on Free. Designer frames require Pro.</span>
-          <PlanBadge tier="pro" />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <span>
+          {FRAME_COUNTS.total} Canvas frames · {FRAME_COUNTS.free} Free · {FRAME_COUNTS.pro} Pro ·{' '}
+          {FRAME_COUNTS.premium} Premium
+        </span>
+        <div className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+          {([
+            ['all', 'All'],
+            ['free', `Free (${FRAME_COUNTS.free})`],
+            ['pro', `Pro (${FRAME_COUNTS.pro})`],
+            ['premium', `Premium (${FRAME_COUNTS.premium})`],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTierFilter(key)}
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                tierFilter === key
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-      )}
-      <div className="flex sm:grid sm:grid-cols-5 lg:grid-cols-7 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
-        {FRAME_OPTIONS.map((opt) => {
+      </div>
+
+      <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-2 max-h-[420px] overflow-y-auto pr-1">
+        {visibleFrames.map((opt) => {
           const active = frameStyle === opt.id;
-          const locked = !allowAdvanced && !FREE_FRAME_STYLES.has(opt.id);
+          const locked = opt.id !== 'none' && !canUseFrame(plan, opt.id);
+          const reqPlan = getRequiredPlanForFrame(opt.id);
+          const badgeTier = opt.id === 'none' ? null : opt.tier;
           return (
             <button
               key={opt.id}
               type="button"
+              title={`${opt.label} (${opt.tier.toUpperCase()})`}
               onClick={() => {
-                if (locked) {
+                if (locked && reqPlan) {
                   onLock(
-                    'Designer QR Frames',
-                    `Unlock the "${opt.label}" frame and all 13 call-to-action frame layouts with the Pro plan.`
+                    reqPlan === 'premium' ? 'Premium Exclusive Frame' : 'Pro Designer Frame',
+                    reqPlan === 'premium'
+                      ? `Unlock "${opt.label}" and all ${FRAME_COUNTS.total} QR Canvas frames (including 15 Premium-exclusive designs) with the Premium plan ($3/mo or $30/yr).`
+                      : `Unlock "${opt.label}" and 10 Pro designer frames with the Pro plan ($1/mo or $10/yr).`,
+                    reqPlan
                   );
                   return;
                 }
                 onUpdate({ frameStyle: opt.id });
               }}
-              className={`relative shrink-0 snap-start w-[78px] sm:w-auto flex flex-col items-center justify-center gap-1.5 p-2 text-[11px] ${OPTION_BTN_BASE} ${
+              className={`relative flex flex-col items-center justify-between gap-1.5 px-2 pt-5 pb-2 text-[11px] min-h-[86px] ${OPTION_BTN_BASE} ${
                 locked
-                  ? 'border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 hover:border-blue-400'
+                  ? opt.tier === 'premium'
+                    ? 'border-amber-200/80 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 text-slate-600 dark:text-slate-300 hover:border-amber-400'
+                    : 'border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 hover:border-blue-400'
                   : active
                     ? OPTION_BTN_ACTIVE
                     : OPTION_BTN_IDLE
               }`}
             >
-              {locked && <Lock className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 absolute top-1.5 right-1.5" />}
-              <svg width="26" height="30" viewBox="0 0 28 32" className={locked ? 'opacity-60' : ''} aria-hidden="true">
+              {badgeTier && (
+                <span
+                  className={`absolute top-1 left-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide leading-none ${
+                    badgeTier === 'premium'
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                      : badgeTier === 'pro'
+                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-200'
+                        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-200'
+                  }`}
+                >
+                  {badgeTier}
+                </span>
+              )}
+              {locked && (
+                <Lock
+                  className={`w-2.5 h-2.5 absolute top-1.5 right-1.5 ${
+                    opt.tier === 'premium'
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-blue-600 dark:text-blue-400'
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+              <svg width="26" height="30" viewBox="0 0 28 32" className={locked ? 'opacity-65' : ''} aria-hidden="true">
                 {renderFramePreviewSvg(opt.id)}
               </svg>
-              <span className="truncate max-w-full">{opt.label}</span>
+              <span className="truncate max-w-full leading-tight font-medium">{opt.label}</span>
             </button>
           );
         })}
@@ -2598,7 +2828,7 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
           >
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Frame className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>Frame Styles &amp; Call-to-Action Labels ({FRAME_OPTIONS.length})</span>
+              <span>Frame Styles &amp; Call-to-Action Labels ({FRAME_COUNTS.total})</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
@@ -2614,7 +2844,7 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
               frameColor={style.frameColor}
               frameTextColor={style.frameTextColor}
               frameFontSize={style.frameFontSize}
-              allowAdvanced={allowAdvanced}
+              plan={plan}
               onLock={handleLock}
               onUpdate={update}
             />

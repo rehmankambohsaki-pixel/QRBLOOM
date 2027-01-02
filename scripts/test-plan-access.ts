@@ -38,10 +38,10 @@ check('Guest limits restrict cloud features (0 dyn, 0 scans, 0 days, 0 saved, 25
   assert.equal(ent.maxExportSize, 1024);
 });
 
-check('Free limits match specification (3 dyn, 500 scans, 7 days, 10 saved, 25 bulk, 1024px)', () => {
+check('Free limits match specification (3 dyn, 5 scans, 7 days, 10 saved, 25 bulk, 1024px)', () => {
   const ent = getEntitlements('free');
   assert.equal(ent.dynamicQrLimit, 3);
-  assert.equal(ent.monthlyScanLimit, 500);
+  assert.equal(ent.monthlyScanLimit, 5);
   assert.equal(ent.analyticsRetentionDays, 7);
   assert.equal(ent.savedQrLimit, 10);
   assert.equal(ent.maxBulkItems, 25);
@@ -85,6 +85,7 @@ const proOnlyFeatures: PlanFeatureKey[] = [
   'customEyeColors',
   'customBackgrounds',
   'customStylePresets',
+  'watermarkRemoval',
   'advancedAnalytics',
   'analyticsCharts',
   'analyticsDateFilter',
@@ -133,6 +134,7 @@ check('Premium accounts unlock every Free, Pro, and Premium feature', () => {
 check('getRequiredPlanForFeature returns accurate upgrade target', () => {
   assert.equal(getRequiredPlanForFeature('qrCanvas'), 'pro');
   assert.equal(getRequiredPlanForFeature('svgExport'), 'pro');
+  assert.equal(getRequiredPlanForFeature('watermarkRemoval'), 'pro');
   assert.equal(getRequiredPlanForFeature('advancedAnalytics'), 'pro');
   assert.equal(getRequiredPlanForFeature('premiumTemplates'), 'premium');
   assert.equal(getRequiredPlanForFeature('advancedBulk'), 'premium');

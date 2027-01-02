@@ -64,7 +64,7 @@ service cloud.firestore {
     }
 
     function monthlyScanLimitFor(plan) {
-      return plan == 'premium' ? 100000 : (plan == 'pro' ? 20000 : 500);
+      return plan == 'premium' ? 100000 : (plan == 'pro' ? 20000 : 5);
     }
 
     function isValidUserUsage(data) {

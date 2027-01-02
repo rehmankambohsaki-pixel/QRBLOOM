@@ -66,12 +66,12 @@ export function AuthCardShell({
                   className="inline-flex items-center gap-2.5 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-xl"
                 >
                   <img
-                    src="/favicon-v2.svg?v=blue3"
+                    src="/assets/aistudio/file_00000000f654921194e0cdc3b35f5081_6def4b74.png"
                     alt="QRBloom logo"
                     width={36}
                     height={36}
                     decoding="async"
-                    className="w-9 h-9 rounded-lg bg-[#050a14] border border-cyan-200/70 shadow-sm shrink-0"
+                    className="w-9 h-9 rounded-lg object-contain shrink-0"
                   />
                   <span className="font-display text-lg font-bold tracking-tight text-white">
                     QRBloom

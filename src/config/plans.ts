@@ -18,6 +18,7 @@ export type PlanFeatureKey =
   | 'customLogo'
   | 'customStylePresets'
   | 'customFrames'
+  | 'watermarkRemoval'
   | 'proTemplates'
   | 'premiumTemplates'
   | 'savedQrs'
@@ -85,6 +86,7 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
       customLogo: false,
       customStylePresets: false,
       customFrames: true,
+      watermarkRemoval: false,
       proTemplates: false,
       premiumTemplates: false,
       savedQrs: false,
@@ -104,7 +106,9 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
     },
     highlights: [
       'Basic static QR generation (36 formats)',
+      '5 Free QR frames',
       'Standard PNG downloads (up to 1024px)',
+      'Includes subtle QRBloom watermark',
       'Browser-only local history',
     ],
   },
@@ -118,7 +122,7 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
     billingNote: 'Free forever · Default for new accounts',
     savedQrLimit: 10,
     dynamicQrLimit: 3,
-    monthlyScanLimit: 500,
+    monthlyScanLimit: 5,
     maxExportSize: 1024,
     maxBulkItems: 25,
     analyticsRetentionDays: 7,
@@ -138,6 +142,7 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
       customLogo: false,
       customStylePresets: false,
       customFrames: true,
+      watermarkRemoval: false,
       proTemplates: false,
       premiumTemplates: false,
       savedQrs: true,
@@ -158,8 +163,9 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
     highlights: [
       'Basic static QR generation (all 36 formats)',
       '3 active Dynamic QR codes',
-      '500 tracked scans per month',
+      '5 tracked scans per month',
       '7-day scan history',
+      '5 Free QR frames (with QRBloom watermark)',
       'Basic Statistics (total, daily, region, device)',
       'Standard PNG download (up to 1024px)',
       'No QR Canvas (available in Pro & Premium)',
@@ -196,6 +202,7 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
       customLogo: true,
       customStylePresets: true,
       customFrames: true,
+      watermarkRemoval: true,
       proTemplates: true,
       premiumTemplates: false,
       savedQrs: true,
@@ -217,6 +224,8 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
       '50 active Dynamic QR codes',
       '20,000 tracked scans per month',
       '90-day scan history',
+      '15 QR frames (5 Free + 10 Pro)',
+      'Watermark removal included',
       'Full QR Canvas studio',
       'Advanced Statistics, charts & filters',
       'Logo & gradient customization',
@@ -254,6 +263,7 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
       customLogo: true,
       customStylePresets: true,
       customFrames: true,
+      watermarkRemoval: true,
       proTemplates: true,
       premiumTemplates: true,
       savedQrs: true,
@@ -276,6 +286,8 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
       '200 active Dynamic QR codes',
       '100,000 tracked scans per month',
       '365-day scan history',
+      'All 30 QR frames (including 15 Premium)',
+      'Watermark removal included',
       'Premium templates included',
       'Advanced bulk generation (up to 500 items)',
       'Advanced reports, branding & exports (up to 4096px)',
@@ -344,9 +356,11 @@ export function getPlanFeatureMatrix(): Array<{
 }> {
   return [
     { label: 'Active Dynamic QR codes', free: '3', pro: '50', premium: '200' },
-    { label: 'Tracked scans / month', free: '500', pro: '20,000', premium: '100,000' },
+    { label: 'Tracked scans / month', free: '5', pro: '20,000', premium: '100,000' },
     { label: 'Scan history retention', free: '7 days', pro: '90 days', premium: '365 days' },
     { label: 'Cloud saved static QRs', free: '10', pro: '100', premium: '500' },
+    { label: 'QR Canvas frames', free: '5 frames', pro: '15 frames', premium: '30 frames' },
+    { label: 'Remove QRBloom watermark', free: false, pro: true, premium: true },
     { label: 'Basic QR generation & customization', free: true, pro: true, premium: true },
     { label: 'Standard PNG download', free: 'Up to 1024px', pro: 'Up to 2048px', premium: 'Up to 4096px' },
     { label: 'SVG, PDF & Transparent PNG exports', free: false, pro: true, premium: true },

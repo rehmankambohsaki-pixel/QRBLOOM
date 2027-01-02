@@ -9,6 +9,7 @@ import {
 } from '../types/qr';
 import { getStickerIconDataUrl } from './platformIcons';
 import { buildCardPresetSvg } from '../data/qrCardBackgrounds';
+import { QRBLOOM_LOGO_ICON_DATA_URL } from '../assets/qrbloomLogoDataUrl';
 
 export const STANDARD_SAFE_QR_STYLE: QRStyleConfig = {
   dotShape: 'square',
@@ -48,6 +49,8 @@ export const STANDARD_SAFE_QR_STYLE: QRStyleConfig = {
   frameFontSize: 'md',
   exportSize: 1024,
   errorCorrection: 'M',
+  showWatermark: false,
+  watermarkScale: 1,
 };
 
 export const DEFAULT_QR_STYLE: QRStyleConfig = {
@@ -88,6 +91,8 @@ export const DEFAULT_QR_STYLE: QRStyleConfig = {
   frameFontSize: 'md',
   exportSize: 1024,
   errorCorrection: 'M',
+  showWatermark: false,
+  watermarkScale: 1,
 };
 
 export function hasDecoratedCardOuter(style: QRStyleConfig): boolean {
@@ -130,6 +135,12 @@ export function normalizeQRStyle(raw?: Partial<QRStyleConfig> | null): QRStyleCo
   if (merged.logoDataUrl && merged.errorCorrection !== 'H') {
     merged.errorCorrection = 'H';
   }
+
+  merged.showWatermark = Boolean(raw?.showWatermark);
+  const rawWmScale = Number(raw?.watermarkScale);
+  merged.watermarkScale = Number.isFinite(rawWmScale)
+    ? Math.max(0.7, Math.min(1.0, rawWmScale))
+    : 1;
 
   return merged;
 }
@@ -256,14 +267,38 @@ export function getLayoutMetrics(
   const isoFourModulesPad = Math.ceil(baseSize * (4 / (Math.max(21, matrixSize) + 8)));
   const pad = Math.max(isoFourModulesPad, Math.round(baseSize * 0.06)) + extraCardPad;
 
+  const wmScale = style.watermarkScale ?? 1;
+  const wmReserve = style.showWatermark
+    ? Math.round(Math.max(22, baseSize * 0.068) * wmScale)
+    : 0;
+
   let topSpace = 0;
   let bottomSpace = 0;
   let outerPad = 0;
   let sideExtra = 0;
 
   switch (style.frameStyle) {
+    // Free (5)
     case 'bottom':
     case 'rounded-card':
+      outerPad = Math.round(baseSize * 0.048);
+      bottomSpace = Math.round(baseSize * 0.165);
+      break;
+    case 'card':
+      outerPad = Math.round(baseSize * 0.068);
+      bottomSpace = Math.round(baseSize * 0.16);
+      break;
+    case 'brackets':
+      outerPad = Math.round(baseSize * 0.052);
+      bottomSpace = Math.round(baseSize * 0.15);
+      break;
+    case 'minimal-line':
+      outerPad = Math.round(baseSize * 0.052);
+      topSpace = Math.round(baseSize * 0.045);
+      bottomSpace = Math.round(baseSize * 0.155);
+      break;
+
+    // Pro (10)
     case 'dashed-border':
       outerPad = Math.round(baseSize * 0.048);
       bottomSpace = Math.round(baseSize * 0.165);
@@ -275,14 +310,10 @@ export function getLayoutMetrics(
       topSpace = Math.round(baseSize * 0.115);
       bottomSpace = Math.round(baseSize * 0.155);
       break;
-    case 'card':
     case 'shadow-card':
+    case 'double-border':
       outerPad = Math.round(baseSize * 0.068);
       bottomSpace = Math.round(baseSize * 0.16);
-      break;
-    case 'brackets':
-      outerPad = Math.round(baseSize * 0.052);
-      bottomSpace = Math.round(baseSize * 0.15);
       break;
     case 'speech-bubble':
       outerPad = Math.round(baseSize * 0.055);
@@ -298,6 +329,74 @@ export function getLayoutMetrics(
       sideExtra = Math.round(baseSize * 0.045);
       bottomSpace = Math.round(baseSize * 0.185);
       break;
+    case 'menu-card':
+      outerPad = Math.round(baseSize * 0.06);
+      topSpace = Math.round(baseSize * 0.1);
+      bottomSpace = Math.round(baseSize * 0.165);
+      break;
+
+    // Premium (15)
+    case 'geometric-tech':
+    case 'certificate':
+    case 'neon-glow':
+    case 'stamp-edge':
+      outerPad = Math.round(baseSize * 0.064);
+      topSpace = Math.round(baseSize * 0.055);
+      bottomSpace = Math.round(baseSize * 0.165);
+      break;
+    case 'gift-tag':
+      outerPad = Math.round(baseSize * 0.058);
+      topSpace = Math.round(baseSize * 0.15);
+      bottomSpace = Math.round(baseSize * 0.165);
+      break;
+    case 'polaroid-frame':
+      outerPad = Math.round(baseSize * 0.052);
+      topSpace = Math.round(baseSize * 0.015);
+      bottomSpace = Math.round(baseSize * 0.22);
+      break;
+    case 'shopping-bag':
+      outerPad = Math.round(baseSize * 0.055);
+      topSpace = Math.round(baseSize * 0.165);
+      bottomSpace = Math.round(baseSize * 0.16);
+      break;
+    case 'event-pass':
+      outerPad = Math.round(baseSize * 0.058);
+      topSpace = Math.round(baseSize * 0.14);
+      bottomSpace = Math.round(baseSize * 0.16);
+      break;
+    case 'vip-crest':
+    case 'luxe-monogram':
+      outerPad = Math.round(baseSize * 0.064);
+      topSpace = Math.round(baseSize * 0.12);
+      bottomSpace = Math.round(baseSize * 0.165);
+      break;
+    case 'magazine-cover':
+      outerPad = Math.round(baseSize * 0.056);
+      topSpace = Math.round(baseSize * 0.13);
+      bottomSpace = Math.round(baseSize * 0.155);
+      break;
+    case 'social-post':
+      outerPad = Math.round(baseSize * 0.052);
+      topSpace = Math.round(baseSize * 0.105);
+      bottomSpace = Math.round(baseSize * 0.165);
+      break;
+    case 'table-tent':
+      outerPad = Math.round(baseSize * 0.055);
+      topSpace = Math.round(baseSize * 0.06);
+      bottomSpace = Math.round(baseSize * 0.2);
+      sideExtra = Math.round(baseSize * 0.025);
+      break;
+    case 'promo-burst':
+      outerPad = Math.round(baseSize * 0.058);
+      topSpace = Math.round(baseSize * 0.095);
+      bottomSpace = Math.round(baseSize * 0.165);
+      break;
+    case 'arch-window':
+      outerPad = Math.round(baseSize * 0.058);
+      topSpace = Math.round(baseSize * 0.145);
+      bottomSpace = Math.round(baseSize * 0.165);
+      break;
+
     case 'none':
     default:
       outerPad = style.bgCardRounded || style.bgCardPadding > 0 ? Math.round(baseSize * 0.025) : 0;
@@ -308,7 +407,8 @@ export function getLayoutMetrics(
   const cardOuterPad = cardActive ? Math.round(baseSize * 0.095) : 0;
 
   const totalWidth = baseSize + outerPad * 2 + sideExtra * 2 + cardOuterPad * 2;
-  const totalHeight = baseSize + outerPad * 2 + topSpace + bottomSpace + cardOuterPad * 2;
+  const totalHeight =
+    baseSize + outerPad * 2 + topSpace + bottomSpace + wmReserve + cardOuterPad * 2;
   const qrOriginX = outerPad + sideExtra + cardOuterPad;
   const qrOriginY = outerPad + topSpace + cardOuterPad;
   const qrInnerSize = baseSize - pad * 2;
@@ -324,6 +424,7 @@ export function getLayoutMetrics(
     sideExtra,
     topSpace,
     bottomSpace,
+    wmReserve,
     cardOuterPad,
   };
 }
@@ -1059,9 +1160,13 @@ export function buildQRSvg(
     outerPad,
     topSpace,
     bottomSpace,
+    wmReserve,
     qrOriginX,
     qrOriginY,
   } = metrics;
+
+  const qrPanelHeight = renderSize + wmReserve;
+  const qrPanelBottomY = qrOriginY + qrPanelHeight;
 
   const rawLabel = style.frameText.trim() || 'Scan me';
   const labelText = escapeXml(rawLabel);
@@ -1077,12 +1182,12 @@ export function buildQRSvg(
     const out: string[] = [];
     if (surfaceFill !== 'none') {
       out.push(
-        `<rect x="${qrOriginX}" y="${qrOriginY}" width="${renderSize}" height="${renderSize}" rx="${rx}" fill="${surfaceFill}" />`
+        `<rect x="${qrOriginX}" y="${qrOriginY}" width="${renderSize}" height="${qrPanelHeight}" rx="${rx}" fill="${surfaceFill}" />`
       );
     }
     if (patternInfo.patternId && surfaceFill !== 'none') {
       out.push(
-        `<rect x="${qrOriginX}" y="${qrOriginY}" width="${renderSize}" height="${renderSize}" rx="${rx}" fill="url(#${patternInfo.patternId})" />`
+        `<rect x="${qrOriginX}" y="${qrOriginY}" width="${renderSize}" height="${qrPanelHeight}" rx="${rx}" fill="url(#${patternInfo.patternId})" />`
       );
     }
     return out.join('\n  ');
@@ -1091,49 +1196,45 @@ export function buildQRSvg(
   const autoLenScale = rawLabel.length > 18 ? Math.max(0.7, 18 / rawLabel.length) : 1;
   const calcFont = (basePx: number) =>
     Math.max(10, Math.round(basePx * fontScale * autoLenScale));
+  const labelColorOnLight =
+    style.frameTextColor.toUpperCase() === '#FFFFFF' ? style.frameColor : style.frameTextColor;
+
+  const buildStarburstPoints = (cx: number, cy: number, rOut: number, rIn: number, spikes = 12) => {
+    const pts: string[] = [];
+    for (let i = 0; i < spikes * 2; i++) {
+      const ang = (Math.PI / spikes) * i - Math.PI / 2;
+      const r = i % 2 === 0 ? rOut : rIn;
+      pts.push(`${(cx + Math.cos(ang) * r).toFixed(1)},${(cy + Math.sin(ang) * r).toFixed(1)}`);
+    }
+    return pts.join(' ');
+  };
 
   switch (style.frameStyle) {
     case 'none': {
       const rx = style.bgCardRounded
         ? Math.round(renderSize * 0.065)
-        : style.bgCardPadding > 0
+        : style.bgCardPadding > 0 || wmReserve > 0
           ? Math.round(renderSize * 0.03)
           : 0;
       if (!isTransparent) {
-        if (style.bgCardRounded || style.bgCardPadding > 0) {
-          frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="${qrCardFill}" />`;
-          if (patternInfo.patternId) {
-            frameBg += `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="url(#${patternInfo.patternId})" />`;
-          }
-          if (style.bgColor.toUpperCase() === '#FFFFFF' && style.bgMode === 'solid') {
-            frameBg += `<rect x="1" y="1" width="${totalWidth - 2}" height="${totalHeight - 2}" rx="${rx}" fill="none" stroke="#E2E8F0" stroke-width="2" />`;
-          }
-        } else {
-          frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="${qrCardFill}" />`;
-          if (patternInfo.patternId) {
-            frameBg += `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="url(#${patternInfo.patternId})" />`;
-          }
+        frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="${qrCardFill}" />`;
+        if (patternInfo.patternId) {
+          frameBg += `<rect width="${totalWidth}" height="${totalHeight}" rx="${rx}" fill="url(#${patternInfo.patternId})" />`;
+        }
+        if ((style.bgCardRounded || style.bgCardPadding > 0) && style.bgColor.toUpperCase() === '#FFFFFF' && style.bgMode === 'solid') {
+          frameBg += `<rect x="1" y="1" width="${totalWidth - 2}" height="${totalHeight - 2}" rx="${rx}" fill="none" stroke="#E2E8F0" stroke-width="2" />`;
         }
       }
       break;
     }
 
+    // ── FREE (5) ───────────────────────────────────────────
     case 'bottom': {
       frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="${style.frameColor}" />`;
       frameBg += renderInnerSurface(innerCardRadius, true);
       const fontSize = calcFont(bottomSpace * 0.44);
-      const textY = qrOriginY + renderSize + (bottomSpace + outerPad) * 0.54;
+      const textY = qrPanelBottomY + (bottomSpace + outerPad) * 0.54;
       frameFg = `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
-      break;
-    }
-
-    case 'banner': {
-      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="${style.frameColor}" />`;
-      frameBg += renderInnerSurface(innerCardRadius, true);
-      const topFontSize = Math.max(10, Math.round(topSpace * 0.42 * autoLenScale));
-      const botFontSize = calcFont(bottomSpace * 0.44);
-      frameFg = `<text x="${totalWidth / 2}" y="${(outerPad + topSpace * 0.48).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${topFontSize}" fill="${style.frameTextColor}" letter-spacing="1.8">QR CODE</text>`;
-      frameFg += `<text x="${totalWidth / 2}" y="${(qrOriginY + renderSize + (bottomSpace + outerPad) * 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${botFontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
       break;
     }
 
@@ -1144,8 +1245,22 @@ export function buildQRSvg(
         frameBg += `<rect x="${strokeW}" y="${strokeW}" width="${totalWidth - strokeW * 2}" height="${totalHeight - strokeW * 2}" rx="${Math.max(4, frameRadius - strokeW)}" fill="url(#${patternInfo.patternId})" />`;
       }
       const fontSize = calcFont(bottomSpace * 0.42);
-      const textY = qrOriginY + renderSize + (bottomSpace + outerPad) * 0.46;
-      frameFg = `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor === '#FFFFFF' ? style.frameColor : style.frameTextColor}">${labelText}</text>`;
+      const textY = qrPanelBottomY + (bottomSpace + outerPad) * 0.46;
+      frameFg = `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${labelColorOnLight}">${labelText}</text>`;
+      break;
+    }
+
+    case 'rounded-card': {
+      const softRadius = Math.round(renderSize * 0.1);
+      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${softRadius}" fill="${style.frameColor}" fill-opacity="0.14" />`;
+      const innerPadR = Math.round(renderSize * 0.07);
+      frameBg += renderInnerSurface(innerPadR, true);
+      const pillW = Math.round(renderSize * 0.78);
+      const pillH = Math.round(bottomSpace * 0.64);
+      const pillY = qrPanelBottomY + (bottomSpace + outerPad - pillH) * 0.48;
+      frameFg = `<rect x="${((totalWidth - pillW) / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${(pillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
+      const fontSize = calcFont(pillH * 0.48);
+      frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
       break;
     }
 
@@ -1161,7 +1276,7 @@ export function buildQRSvg(
       const bx1 = qrOriginX;
       const by1 = qrOriginY;
       const bx2 = qrOriginX + renderSize;
-      const by2 = qrOriginY + renderSize;
+      const by2 = qrPanelBottomY;
       const r = Math.round(renderSize * 0.04);
       frameFg = `<g fill="none" stroke="${style.frameColor}" stroke-width="${bStroke}" stroke-linecap="round" stroke-linejoin="round">
         <path d="M${bx1},${by1 + bLen} V${by1 + r} Q${bx1},${by1} ${bx1 + r},${by1} H${bx1 + bLen}" />
@@ -1171,7 +1286,47 @@ export function buildQRSvg(
       </g>`;
       const fontSize = calcFont(bottomSpace * 0.42);
       const textY = by2 + (bottomSpace + outerPad) * 0.5;
-      frameFg += `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor === '#FFFFFF' ? style.frameColor : style.frameTextColor}">${labelText}</text>`;
+      frameFg += `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${labelColorOnLight}">${labelText}</text>`;
+      break;
+    }
+
+    case 'minimal-line': {
+      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${Math.round(frameRadius * 0.65)}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" />`;
+      const ruleW = Math.max(2, Math.round(renderSize * 0.01));
+      const ruleX1 = qrOriginX + Math.round(renderSize * 0.08);
+      const ruleX2 = qrOriginX + renderSize - Math.round(renderSize * 0.08);
+      frameFg = `<line x1="${ruleX1}" y1="${(outerPad + topSpace * 0.45).toFixed(1)}" x2="${ruleX2}" y2="${(outerPad + topSpace * 0.45).toFixed(1)}" stroke="${style.frameColor}" stroke-width="${ruleW}" stroke-linecap="round" />`;
+      frameFg += `<line x1="${ruleX1}" y1="${(qrPanelBottomY + Math.round(bottomSpace * 0.14)).toFixed(1)}" x2="${ruleX2}" y2="${(qrPanelBottomY + Math.round(bottomSpace * 0.14)).toFixed(1)}" stroke="${style.frameColor}" stroke-width="${ruleW}" stroke-linecap="round" stroke-opacity="0.4" />`;
+      const fontSize = calcFont(bottomSpace * 0.4);
+      const textY = qrPanelBottomY + bottomSpace * 0.62;
+      frameFg += `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" letter-spacing="0.4" fill="${labelColorOnLight}">${labelText}</text>`;
+      break;
+    }
+
+    // ── PRO (10) ───────────────────────────────────────────
+    case 'banner': {
+      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="${style.frameColor}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      const topFontSize = Math.max(10, Math.round(topSpace * 0.42 * autoLenScale));
+      const botFontSize = calcFont(bottomSpace * 0.44);
+      frameFg = `<text x="${totalWidth / 2}" y="${(outerPad + topSpace * 0.48).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${topFontSize}" fill="${style.frameTextColor}" letter-spacing="1.8">QR CODE</text>`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(qrPanelBottomY + (bottomSpace + outerPad) * 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${botFontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'badge': {
+      const strokeW = Math.max(3, Math.round(renderSize * 0.016));
+      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      const topPillW = Math.round(renderSize * 0.46);
+      const topPillH = Math.round(topSpace * 0.62);
+      const topPillY = outerPad * 0.6 + (topSpace - topPillH) * 0.5;
+      frameFg += `<rect x="${((totalWidth - topPillW) / 2).toFixed(1)}" y="${topPillY.toFixed(1)}" width="${topPillW}" height="${topPillH}" rx="${(topPillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(topPillY + topPillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.round(topPillH * 0.48)}" letter-spacing="1.4" fill="${style.frameTextColor}">SCAN</text>`;
+      const footY = qrPanelBottomY + outerPad * 0.35;
+      const footH = totalHeight - footY;
+      frameFg += `<path d="M0,${footY} H${totalWidth} V${totalHeight - frameRadius} Q${totalWidth},${totalHeight} ${totalWidth - frameRadius},${totalHeight} H${frameRadius} Q0,${totalHeight} 0,${totalHeight - frameRadius} Z" fill="${style.frameColor}" />`;
+      const fontSize = calcFont(footH * 0.44);
+      frameFg += `<text x="${totalWidth / 2}" y="${(footY + footH * 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
       break;
     }
 
@@ -1184,7 +1339,7 @@ export function buildQRSvg(
       const cx = totalWidth / 2;
       frameBg = `<path d="M${rx},0 H${totalWidth - rx} Q${totalWidth},0 ${totalWidth},${rx} V${boxH - rx} Q${totalWidth},${boxH} ${totalWidth - rx},${boxH} H${cx + tailW * 0.55} L${cx},${totalHeight} L${cx - tailW * 0.55},${boxH} H${rx} Q0,${boxH} 0,${boxH - rx} V${rx} Q0,0 ${rx},0 Z" fill="${style.frameColor}" />`;
       frameBg += renderInnerSurface(innerCardRadius, true);
-      const labelBandY = qrOriginY + renderSize + (boxH - (qrOriginY + renderSize)) * 0.52;
+      const labelBandY = qrPanelBottomY + (boxH - qrPanelBottomY) * 0.52;
       const fontSize = calcFont(bottomSpace * 0.34);
       frameFg = `<text x="${cx}" y="${labelBandY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
       break;
@@ -1192,7 +1347,7 @@ export function buildQRSvg(
 
     case 'ticket': {
       const notchR = Math.round(renderSize * 0.055);
-      const tearY = qrOriginY + renderSize + Math.round(bottomSpace * 0.18);
+      const tearY = qrPanelBottomY + Math.round(bottomSpace * 0.18);
       const rx = Math.round(renderSize * 0.045);
       const ticketPath = [
         `M${rx},0 H${totalWidth - rx}`,
@@ -1227,26 +1382,10 @@ export function buildQRSvg(
       frameBg += renderInnerSurface(Math.round(renderSize * 0.04), true);
       const pillW = Math.round(renderSize * 0.72);
       const pillH = Math.round(bottomSpace * 0.62);
-      const pillY = qrOriginY + renderSize + (bottomSpace + outerPad - pillH) * 0.5;
+      const pillY = qrPanelBottomY + (bottomSpace + outerPad - pillH) * 0.5;
       frameFg = `<rect x="${((totalWidth - pillW) / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${(pillH / 2).toFixed(1)}" fill="${style.frameTextColor}" fill-opacity="0.16" />`;
       const fontSize = calcFont(pillH * 0.48);
       frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
-      break;
-    }
-
-    case 'badge': {
-      const strokeW = Math.max(3, Math.round(renderSize * 0.016));
-      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
-      const topPillW = Math.round(renderSize * 0.46);
-      const topPillH = Math.round(topSpace * 0.62);
-      const topPillY = outerPad * 0.6 + (topSpace - topPillH) * 0.5;
-      frameFg += `<rect x="${((totalWidth - topPillW) / 2).toFixed(1)}" y="${topPillY.toFixed(1)}" width="${topPillW}" height="${topPillH}" rx="${(topPillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
-      frameFg += `<text x="${totalWidth / 2}" y="${(topPillY + topPillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.round(topPillH * 0.48)}" letter-spacing="1.4" fill="${style.frameTextColor}">SCAN</text>`;
-      const footY = qrOriginY + renderSize + outerPad * 0.35;
-      const footH = totalHeight - footY;
-      frameFg += `<path d="M0,${footY} H${totalWidth} V${totalHeight - frameRadius} Q${totalWidth},${totalHeight} ${totalWidth - frameRadius},${totalHeight} H${frameRadius} Q0,${totalHeight} 0,${totalHeight - frameRadius} Z" fill="${style.frameColor}" />`;
-      const fontSize = calcFont(footH * 0.44);
-      frameFg += `<text x="${totalWidth / 2}" y="${(footY + footH * 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
       break;
     }
 
@@ -1258,7 +1397,7 @@ export function buildQRSvg(
       frameBg = `<rect x="${cardX + strokeW / 2}" y="${strokeW / 2}" width="${cardW - strokeW}" height="${cardH - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
       frameBg += renderInnerSurface(innerCardRadius, true);
 
-      const ribY = qrOriginY + renderSize + Math.round(bottomSpace * 0.08);
+      const ribY = qrPanelBottomY + Math.round(bottomSpace * 0.08);
       const ribH = totalHeight - ribY - Math.round(outerPad * 0.35);
       const notch = Math.round(metrics.sideExtra * 0.85);
       const ribMidY = ribY + ribH / 2;
@@ -1276,20 +1415,6 @@ export function buildQRSvg(
       break;
     }
 
-    case 'rounded-card': {
-      const softRadius = Math.round(renderSize * 0.1);
-      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${softRadius}" fill="${style.frameColor}" fill-opacity="0.14" />`;
-      const innerPadR = Math.round(renderSize * 0.07);
-      frameBg += renderInnerSurface(innerPadR, true);
-      const pillW = Math.round(renderSize * 0.78);
-      const pillH = Math.round(bottomSpace * 0.64);
-      const pillY = qrOriginY + renderSize + (bottomSpace + outerPad - pillH) * 0.48;
-      frameFg = `<rect x="${((totalWidth - pillW) / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${(pillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
-      const fontSize = calcFont(pillH * 0.48);
-      frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
-      break;
-    }
-
     case 'dashed-border': {
       const strokeW = Math.max(2, Math.round(renderSize * 0.012));
       const dashA = Math.round(renderSize * 0.036);
@@ -1300,7 +1425,7 @@ export function buildQRSvg(
       }
       const pillW = Math.round(renderSize * 0.68);
       const pillH = Math.round(bottomSpace * 0.6);
-      const pillY = qrOriginY + renderSize + (bottomSpace + outerPad - pillH) * 0.46;
+      const pillY = qrPanelBottomY + (bottomSpace + outerPad - pillH) * 0.46;
       frameFg = `<rect x="${((totalWidth - pillW) / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${Math.round(pillH * 0.28)}" fill="${style.frameColor}" />`;
       const fontSize = calcFont(pillH * 0.48);
       frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
@@ -1318,8 +1443,269 @@ export function buildQRSvg(
         frameBg += `<rect x="${strokeW}" y="${strokeW}" width="${cw - strokeW * 2}" height="${ch - strokeW * 2}" rx="${Math.max(4, frameRadius - strokeW)}" fill="url(#${patternInfo.patternId})" />`;
       }
       const fontSize = calcFont(bottomSpace * 0.42);
-      const textY = qrOriginY + renderSize + (ch - (qrOriginY + renderSize)) * 0.5;
-      frameFg = `<text x="${cw / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${fontSize}" fill="${style.frameTextColor === '#FFFFFF' ? style.frameColor : style.frameTextColor}">${labelText}</text>`;
+      const textY = qrPanelBottomY + (ch - qrPanelBottomY) * 0.5;
+      frameFg = `<text x="${cw / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${fontSize}" fill="${labelColorOnLight}">${labelText}</text>`;
+      break;
+    }
+
+    case 'double-border': {
+      const outerW = Math.max(3, Math.round(renderSize * 0.015));
+      const innerGap = Math.max(5, Math.round(renderSize * 0.024));
+      const innerW = Math.max(1.5, Math.round(renderSize * 0.006));
+      frameBg = `<rect x="${outerW / 2}" y="${outerW / 2}" width="${totalWidth - outerW}" height="${totalHeight - outerW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${outerW}" />`;
+      frameBg += `<rect x="${innerGap}" y="${innerGap}" width="${totalWidth - innerGap * 2}" height="${totalHeight - innerGap * 2}" rx="${Math.max(4, frameRadius - innerGap * 0.7)}" fill="none" stroke="${style.frameColor}" stroke-opacity="0.55" stroke-width="${innerW}" />`;
+      const fontSize = calcFont(bottomSpace * 0.4);
+      const textY = qrPanelBottomY + (bottomSpace + outerPad - innerGap * 0.4) * 0.48;
+      frameFg = `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${fontSize}" fill="${labelColorOnLight}">${labelText}</text>`;
+      break;
+    }
+
+    case 'menu-card': {
+      const strokeW = Math.max(2, Math.round(renderSize * 0.012));
+      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      const topMidY = outerPad * 0.5 + topSpace * 0.55;
+      const lineSpan = Math.round(renderSize * 0.22);
+      frameFg = `<line x1="${qrOriginX}" y1="${topMidY.toFixed(1)}" x2="${qrOriginX + lineSpan}" y2="${topMidY.toFixed(1)}" stroke="${style.frameColor}" stroke-width="${Math.max(1.5, strokeW * 0.6)}" stroke-opacity="0.6" />`;
+      frameFg += `<line x1="${qrOriginX + renderSize - lineSpan}" y1="${topMidY.toFixed(1)}" x2="${qrOriginX + renderSize}" y2="${topMidY.toFixed(1)}" stroke="${style.frameColor}" stroke-width="${Math.max(1.5, strokeW * 0.6)}" stroke-opacity="0.6" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${topMidY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.max(9, Math.round(topSpace * 0.36))}" letter-spacing="2" fill="${style.frameColor}">MENU</text>`;
+      const footY = qrPanelBottomY + Math.round(outerPad * 0.25);
+      const footH = totalHeight - footY;
+      frameFg += `<path d="M${strokeW / 2},${footY} H${totalWidth - strokeW / 2} V${totalHeight - frameRadius} Q${totalWidth - strokeW / 2},${totalHeight - strokeW / 2} ${totalWidth - frameRadius},${totalHeight - strokeW / 2} H${frameRadius} Q${strokeW / 2},${totalHeight - strokeW / 2} ${strokeW / 2},${totalHeight - frameRadius} Z" fill="${style.frameColor}" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(footY + footH * 0.52).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${calcFont(footH * 0.42)}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    // ── PREMIUM (15) ───────────────────────────────────────
+    case 'geometric-tech': {
+      const cut = Math.round(renderSize * 0.085);
+      const strokeW = Math.max(2.5, Math.round(renderSize * 0.012));
+      const oct = `M${cut},${strokeW / 2} H${totalWidth - cut} L${totalWidth - strokeW / 2},${cut} V${totalHeight - cut} L${totalWidth - cut},${totalHeight - strokeW / 2} H${cut} L${strokeW / 2},${totalHeight - cut} V${cut} Z`;
+      frameBg = `<path d="${oct}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      const barW = Math.round(renderSize * 0.32);
+      const barH = Math.max(3, Math.round(renderSize * 0.014));
+      frameFg = `<rect x="${((totalWidth - barW) / 2).toFixed(1)}" y="${(outerPad * 0.65).toFixed(1)}" width="${barW}" height="${barH}" rx="${barH / 2}" fill="${style.frameColor}" />`;
+      const pillW = Math.round(renderSize * 0.72);
+      const pillH = Math.round(bottomSpace * 0.56);
+      const pillY = qrPanelBottomY + (bottomSpace + outerPad - pillH) * 0.46;
+      const chamfer = Math.round(pillH * 0.25);
+      const px = (totalWidth - pillW) / 2;
+      frameFg += `<polygon points="${(px + chamfer).toFixed(1)},${pillY.toFixed(1)} ${(px + pillW - chamfer).toFixed(1)},${pillY.toFixed(1)} ${(px + pillW).toFixed(1)},${(pillY + chamfer).toFixed(1)} ${(px + pillW).toFixed(1)},${(pillY + pillH - chamfer).toFixed(1)} ${(px + pillW - chamfer).toFixed(1)},${(pillY + pillH).toFixed(1)} ${(px + chamfer).toFixed(1)},${(pillY + pillH).toFixed(1)} ${px.toFixed(1)},${(pillY + pillH - chamfer).toFixed(1)} ${px.toFixed(1)},${(pillY + chamfer).toFixed(1)}" fill="${style.frameColor}" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${calcFont(pillH * 0.44)}" letter-spacing="0.8" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'gift-tag': {
+      const shoulder = Math.round(totalWidth * 0.22);
+      const topPeak = Math.round(topSpace * 0.52);
+      const tagPath = `M${shoulder},0 H${totalWidth - shoulder} L${totalWidth},${topPeak} V${totalHeight - frameRadius} Q${totalWidth},${totalHeight} ${totalWidth - frameRadius},${totalHeight} H${frameRadius} Q0,${totalHeight} 0,${totalHeight - frameRadius} V${topPeak} Z`;
+      frameBg = `<path d="${tagPath}" fill="${style.frameColor}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      const holeR = Math.max(6, Math.round(renderSize * 0.032));
+      const holeY = Math.round(topSpace * 0.44);
+      frameFg = `<circle cx="${totalWidth / 2}" cy="${holeY}" r="${holeR}" fill="#FFFFFF" stroke="${style.frameTextColor}" stroke-opacity="0.35" stroke-width="${Math.max(1.5, holeR * 0.2)}" />`;
+      frameFg += `<line x1="${qrOriginX + renderSize * 0.1}" y1="${(qrPanelBottomY + outerPad * 0.3).toFixed(1)}" x2="${qrOriginX + renderSize * 0.9}" y2="${(qrPanelBottomY + outerPad * 0.3).toFixed(1)}" stroke="${style.frameTextColor}" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="4 4" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(qrPanelBottomY + (bottomSpace + outerPad) * 0.54).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${calcFont(bottomSpace * 0.42)}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'polaroid-frame': {
+      const strokeW = Math.max(1.5, Math.round(renderSize * 0.005));
+      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${Math.round(renderSize * 0.02)}" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="${strokeW}" />`;
+      frameBg += `<rect x="${qrOriginX - 1}" y="${qrOriginY - 1}" width="${renderSize + 2}" height="${qrPanelHeight + 2}" rx="4" fill="none" stroke="#E2E8F0" stroke-width="1.5" />`;
+      const textY = qrPanelBottomY + (bottomSpace + outerPad) * 0.46;
+      frameFg = `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${calcFont(bottomSpace * 0.36)}" fill="${style.frameColor}">${labelText}</text>`;
+      const dotR = Math.max(2.5, Math.round(renderSize * 0.01));
+      frameFg += `<circle cx="${qrOriginX + dotR * 2}" cy="${(textY).toFixed(1)}" r="${dotR}" fill="${style.frameColor}" fill-opacity="0.45" />`;
+      frameFg += `<circle cx="${qrOriginX + renderSize - dotR * 2}" cy="${(textY).toFixed(1)}" r="${dotR}" fill="${style.frameColor}" fill-opacity="0.45" />`;
+      break;
+    }
+
+    case 'shopping-bag': {
+      const bagTopY = Math.round(topSpace * 0.72);
+      const handleRx = Math.round(renderSize * 0.17);
+      const handleH = Math.round(topSpace * 0.6);
+      const handleW = Math.max(6, Math.round(renderSize * 0.028));
+      frameBg = `<path d="M${(totalWidth / 2 - handleRx).toFixed(1)},${bagTopY + 4} A${handleRx},${handleH} 0 0 1 ${(totalWidth / 2 + handleRx).toFixed(1)},${bagTopY + 4}" fill="none" stroke="${style.frameColor}" stroke-width="${handleW}" stroke-linecap="round" />`;
+      frameBg += `<rect x="0" y="${bagTopY}" width="${totalWidth}" height="${totalHeight - bagTopY}" rx="${Math.round(frameRadius * 0.85)}" fill="${style.frameColor}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      frameFg = `<circle cx="${(totalWidth / 2 - handleRx).toFixed(1)}" cy="${bagTopY + Math.round(renderSize * 0.032)}" r="${Math.max(3, handleW * 0.45)}" fill="${style.frameTextColor}" fill-opacity="0.65" />`;
+      frameFg += `<circle cx="${(totalWidth / 2 + handleRx).toFixed(1)}" cy="${bagTopY + Math.round(renderSize * 0.032)}" r="${Math.max(3, handleW * 0.45)}" fill="${style.frameTextColor}" fill-opacity="0.65" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(qrPanelBottomY + (bottomSpace + outerPad) * 0.52).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${calcFont(bottomSpace * 0.42)}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'event-pass': {
+      const strokeW = Math.max(2.5, Math.round(renderSize * 0.012));
+      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      const headH = Math.round(topSpace * 0.88);
+      frameBg += `<path d="M${strokeW / 2},${frameRadius} Q${strokeW / 2},${strokeW / 2} ${frameRadius},${strokeW / 2} H${totalWidth - frameRadius} Q${totalWidth - strokeW / 2},${strokeW / 2} ${totalWidth - strokeW / 2},${frameRadius} V${headH} H${strokeW / 2} Z" fill="${style.frameColor}" />`;
+      const slotW = Math.round(renderSize * 0.22);
+      const slotH = Math.max(8, Math.round(headH * 0.22));
+      frameFg = `<rect x="${((totalWidth - slotW) / 2).toFixed(1)}" y="${(headH * 0.2).toFixed(1)}" width="${slotW}" height="${slotH}" rx="${(slotH / 2).toFixed(1)}" fill="#FFFFFF" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(headH * 0.72).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.max(9, Math.round(headH * 0.24))}" letter-spacing="1.6" fill="${style.frameTextColor}">EVENT PASS</text>`;
+      const footY = qrPanelBottomY + Math.round(outerPad * 0.35);
+      const footH = totalHeight - footY;
+      frameFg += `<rect x="${qrOriginX}" y="${(footY + Math.round(footH * 0.12)).toFixed(1)}" width="${renderSize}" height="${Math.round(footH * 0.68)}" rx="${Math.round(footH * 0.18)}" fill="${style.frameColor}" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(footY + footH * 0.46).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${calcFont(footH * 0.38)}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'vip-crest': {
+      const strokeW = Math.max(3, Math.round(renderSize * 0.015));
+      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${frameRadius}" fill="${style.frameColor}" />`;
+      const inset = Math.round(renderSize * 0.024);
+      frameBg += `<rect x="${inset}" y="${inset}" width="${totalWidth - inset * 2}" height="${totalHeight - inset * 2}" rx="${Math.max(6, frameRadius - inset * 0.4)}" fill="none" stroke="${style.frameTextColor}" stroke-opacity="0.35" stroke-width="${Math.max(1.5, strokeW * 0.45)}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      const dSize = Math.max(5, Math.round(renderSize * 0.022));
+      const crestY = Math.round(outerPad * 0.5 + topSpace * 0.55);
+      frameFg = `<polygon points="${totalWidth / 2},${crestY - dSize} ${totalWidth / 2 + dSize},${crestY} ${totalWidth / 2},${crestY + dSize} ${totalWidth / 2 - dSize},${crestY}" fill="${style.frameTextColor}" />`;
+      frameFg += `<line x1="${qrOriginX + renderSize * 0.12}" y1="${crestY}" x2="${totalWidth / 2 - dSize * 2}" y2="${crestY}" stroke="${style.frameTextColor}" stroke-opacity="0.55" stroke-width="1.5" />`;
+      frameFg += `<line x1="${totalWidth / 2 + dSize * 2}" y1="${crestY}" x2="${qrOriginX + renderSize * 0.88}" y2="${crestY}" stroke="${style.frameTextColor}" stroke-opacity="0.55" stroke-width="1.5" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(qrPanelBottomY + (bottomSpace + outerPad) * 0.48).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${calcFont(bottomSpace * 0.4)}" letter-spacing="0.8" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'magazine-cover': {
+      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${Math.round(renderSize * 0.02)}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${Math.max(2, Math.round(renderSize * 0.01))}" />`;
+      const mastH = Math.round(topSpace * 0.85);
+      frameBg += `<rect x="0" y="0" width="${totalWidth}" height="${mastH}" fill="${style.frameColor}" />`;
+      frameFg = `<text x="${totalWidth / 2}" y="${(mastH * 0.52).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.max(10, Math.round(mastH * 0.46))}" letter-spacing="3.5" fill="${style.frameTextColor}">FEATURED</text>`;
+      const footLineY = qrPanelBottomY + Math.round(bottomSpace * 0.18);
+      frameFg += `<line x1="${qrOriginX}" y1="${footLineY}" x2="${qrOriginX + renderSize}" y2="${footLineY}" stroke="${style.frameColor}" stroke-width="${Math.max(2, Math.round(renderSize * 0.009))}" />`;
+      frameFg += `<text x="${qrOriginX}" y="${(footLineY + (totalHeight - footLineY) * 0.48).toFixed(1)}" text-anchor="start" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${calcFont(bottomSpace * 0.38)}" fill="${labelColorOnLight}">${labelText}</text>`;
+      frameFg += `<circle cx="${qrOriginX + renderSize - 8}" cy="${(footLineY + (totalHeight - footLineY) * 0.48).toFixed(1)}" r="${Math.max(4, Math.round(renderSize * 0.016))}" fill="${style.frameColor}" />`;
+      break;
+    }
+
+    case 'social-post': {
+      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="#CBD5E1" stroke-width="${Math.max(1.5, Math.round(renderSize * 0.006))}" />`;
+      const headY = outerPad * 0.5 + topSpace * 0.52;
+      const dotR = Math.max(3, Math.round(renderSize * 0.014));
+      frameFg = `<circle cx="${qrOriginX + dotR}" cy="${headY.toFixed(1)}" r="${dotR}" fill="${style.frameColor}" />`;
+      frameFg += `<circle cx="${qrOriginX + dotR * 3.8}" cy="${headY.toFixed(1)}" r="${dotR}" fill="${style.frameColor}" fill-opacity="0.55" />`;
+      frameFg += `<circle cx="${qrOriginX + dotR * 6.6}" cy="${headY.toFixed(1)}" r="${dotR}" fill="${style.frameColor}" fill-opacity="0.28" />`;
+      frameFg += `<line x1="${qrOriginX}" y1="${(outerPad + topSpace * 0.88).toFixed(1)}" x2="${qrOriginX + renderSize}" y2="${(outerPad + topSpace * 0.88).toFixed(1)}" stroke="#E2E8F0" stroke-width="1.5" />`;
+      const pillH = Math.round(bottomSpace * 0.62);
+      const pillY = qrPanelBottomY + (bottomSpace + outerPad - pillH) * 0.46;
+      frameFg += `<rect x="${qrOriginX}" y="${pillY.toFixed(1)}" width="${renderSize}" height="${pillH}" rx="${(pillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${calcFont(pillH * 0.46)}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'table-tent': {
+      const standBaseH = Math.round(bottomSpace * 0.34);
+      const cardBottomY = totalHeight - standBaseH * 0.65;
+      const side = metrics.sideExtra;
+      frameBg = `<polygon points="${side},${cardBottomY} ${totalWidth - side},${cardBottomY} ${totalWidth},${totalHeight} 0,${totalHeight}" fill="${style.frameColor}" fill-opacity="0.82" />`;
+      frameBg += `<rect x="${side}" y="0" width="${totalWidth - side * 2}" height="${cardBottomY}" rx="${frameRadius}" fill="${style.frameColor}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      const barY = qrPanelBottomY + (cardBottomY - qrPanelBottomY) * 0.5;
+      frameFg = `<text x="${totalWidth / 2}" y="${barY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${calcFont(bottomSpace * 0.38)}" fill="${style.frameTextColor}">${labelText}</text>`;
+      const topAccentW = Math.round(renderSize * 0.24);
+      frameFg += `<rect x="${((totalWidth - topAccentW) / 2).toFixed(1)}" y="${(outerPad * 0.55 + topSpace * 0.35).toFixed(1)}" width="${topAccentW}" height="${Math.max(3, Math.round(renderSize * 0.014))}" rx="2" fill="${style.frameTextColor}" fill-opacity="0.65" />`;
+      break;
+    }
+
+    case 'promo-burst': {
+      const strokeW = Math.max(3, Math.round(renderSize * 0.014));
+      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      const bR = Math.round(Math.min(topSpace * 0.52, renderSize * 0.095));
+      const bCx = totalWidth - outerPad - bR * 0.85;
+      const bCy = outerPad * 0.5 + bR * 0.85;
+      frameFg = `<polygon points="${buildStarburstPoints(bCx, bCy, bR, bR * 0.72, 10)}" fill="${style.frameColor}" />`;
+      frameFg += `<text x="${bCx.toFixed(1)}" y="${bCy.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.max(8, Math.round(bR * 0.44))}" fill="${style.frameTextColor}">HOT</text>`;
+      frameFg += `<text x="${qrOriginX}" y="${bCy.toFixed(1)}" text-anchor="start" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.max(9, Math.round(topSpace * 0.36))}" letter-spacing="1.4" fill="${style.frameColor}">LIMITED OFFER</text>`;
+      const footY = qrPanelBottomY + Math.round(outerPad * 0.25);
+      const footH = totalHeight - footY;
+      frameFg += `<path d="M${strokeW / 2},${footY} H${totalWidth - strokeW / 2} V${totalHeight - frameRadius} Q${totalWidth - strokeW / 2},${totalHeight - strokeW / 2} ${totalWidth - frameRadius},${totalHeight - strokeW / 2} H${frameRadius} Q${strokeW / 2},${totalHeight - strokeW / 2} ${strokeW / 2},${totalHeight - frameRadius} Z" fill="${style.frameColor}" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(footY + footH * 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${calcFont(footH * 0.42)}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'certificate': {
+      const strokeW = Math.max(3, Math.round(renderSize * 0.015));
+      const innerOff = Math.round(renderSize * 0.03);
+      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${Math.round(frameRadius * 0.6)}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      frameBg += `<rect x="${innerOff}" y="${innerOff}" width="${totalWidth - innerOff * 2}" height="${totalHeight - innerOff * 2}" rx="${Math.round(frameRadius * 0.35)}" fill="none" stroke="${style.frameColor}" stroke-width="${Math.max(1.2, strokeW * 0.35)}" stroke-opacity="0.65" />`;
+      const cr = Math.max(4, Math.round(renderSize * 0.018));
+      const corners = [
+        [innerOff, innerOff],
+        [totalWidth - innerOff, innerOff],
+        [innerOff, totalHeight - innerOff],
+        [totalWidth - innerOff, totalHeight - innerOff],
+      ];
+      frameFg = corners
+        .map(
+          ([cx, cy]) =>
+            `<circle cx="${cx}" cy="${cy}" r="${cr}" fill="#FFFFFF" stroke="${style.frameColor}" stroke-width="${Math.max(1.5, strokeW * 0.45)}" />`
+        )
+        .join('');
+      const sealY = qrPanelBottomY + (bottomSpace + outerPad - innerOff * 0.5) * 0.48;
+      frameFg += `<text x="${totalWidth / 2}" y="${sealY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${calcFont(bottomSpace * 0.38)}" letter-spacing="0.8" fill="${labelColorOnLight}">${labelText}</text>`;
+      break;
+    }
+
+    case 'neon-glow': {
+      defsParts.push(
+        `<linearGradient id="qrb-neon-edge" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${style.frameColor}" /><stop offset="100%" stop-color="#06B6D4" /></linearGradient>`
+      );
+      frameBg = `<rect width="${totalWidth}" height="${totalHeight}" rx="${frameRadius}" fill="#0B1120" />`;
+      const ringW = Math.max(3, Math.round(renderSize * 0.014));
+      frameBg += `<rect x="${ringW}" y="${ringW}" width="${totalWidth - ringW * 2}" height="${totalHeight - ringW * 2}" rx="${Math.max(6, frameRadius - ringW * 0.5)}" fill="none" stroke="url(#qrb-neon-edge)" stroke-width="${ringW}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      const textY = qrPanelBottomY + (bottomSpace + outerPad) * 0.5;
+      frameFg = `<text x="${totalWidth / 2}" y="${textY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${calcFont(bottomSpace * 0.42)}" letter-spacing="0.6" fill="#FFFFFF">${labelText}</text>`;
+      break;
+    }
+
+    case 'stamp-edge': {
+      const teeth = 10;
+      const toothR = Math.round(totalWidth / (teeth * 3.4));
+      const padS = toothR * 0.7;
+      frameBg = `<rect x="${padS}" y="${padS}" width="${totalWidth - padS * 2}" height="${totalHeight - padS * 2}" rx="6" fill="${style.frameColor}" />`;
+      const holes: string[] = [];
+      for (let i = 1; i < teeth; i++) {
+        const hx = (totalWidth / teeth) * i;
+        holes.push(`<circle cx="${hx.toFixed(1)}" cy="${padS.toFixed(1)}" r="${toothR}" fill="#FFFFFF" />`);
+        holes.push(`<circle cx="${hx.toFixed(1)}" cy="${(totalHeight - padS).toFixed(1)}" r="${toothR}" fill="#FFFFFF" />`);
+      }
+      const vTeeth = Math.round((totalHeight / totalWidth) * teeth);
+      for (let j = 1; j < vTeeth; j++) {
+        const hy = (totalHeight / vTeeth) * j;
+        holes.push(`<circle cx="${padS.toFixed(1)}" cy="${hy.toFixed(1)}" r="${toothR}" fill="#FFFFFF" />`);
+        holes.push(`<circle cx="${(totalWidth - padS).toFixed(1)}" cy="${hy.toFixed(1)}" r="${toothR}" fill="#FFFFFF" />`);
+      }
+      frameBg += holes.join('');
+      frameBg += renderInnerSurface(Math.round(innerCardRadius * 0.7), true);
+      frameFg = `<text x="${totalWidth / 2}" y="${(qrPanelBottomY + (bottomSpace + outerPad - padS) * 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${calcFont(bottomSpace * 0.4)}" letter-spacing="1" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'arch-window': {
+      const archR = Math.round(totalWidth * 0.36);
+      const archPath = `M0,${archR} A${totalWidth / 2},${archR} 0 0 1 ${totalWidth},${archR} V${totalHeight - frameRadius} Q${totalWidth},${totalHeight} ${totalWidth - frameRadius},${totalHeight} H${frameRadius} Q0,${totalHeight} 0,${totalHeight - frameRadius} Z`;
+      frameBg = `<path d="${archPath}" fill="${style.frameColor}" />`;
+      frameBg += renderInnerSurface(innerCardRadius, true);
+      frameFg = `<text x="${totalWidth / 2}" y="${(archR * 0.42).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${Math.max(10, Math.round(topSpace * 0.34))}" letter-spacing="2.2" fill="${style.frameTextColor}">SCAN</text>`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(qrPanelBottomY + (bottomSpace + outerPad) * 0.52).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${calcFont(bottomSpace * 0.42)}" fill="${style.frameTextColor}">${labelText}</text>`;
+      break;
+    }
+
+    case 'luxe-monogram': {
+      const strokeW = Math.max(2.5, Math.round(renderSize * 0.012));
+      frameBg = `<rect x="${strokeW / 2}" y="${strokeW / 2}" width="${totalWidth - strokeW}" height="${totalHeight - strokeW}" rx="${frameRadius}" fill="${isTransparent ? '#FFFFFF' : qrCardFill}" stroke="${style.frameColor}" stroke-width="${strokeW}" />`;
+      const embW = Math.round(renderSize * 0.38);
+      const embH = Math.round(topSpace * 0.68);
+      const embY = Math.round(outerPad * 0.45 + (topSpace - embH) * 0.5);
+      frameFg = `<rect x="${((totalWidth - embW) / 2).toFixed(1)}" y="${embY}" width="${embW}" height="${embH}" rx="${(embH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(embY + embH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.max(9, Math.round(embH * 0.46))}" letter-spacing="1.6" fill="${style.frameTextColor}">QR</text>`;
+      const padL = Math.round(renderSize * 0.08);
+      frameFg += `<line x1="${qrOriginX + padL}" y1="${(qrPanelBottomY + outerPad * 0.32).toFixed(1)}" x2="${qrOriginX + renderSize - padL}" y2="${(qrPanelBottomY + outerPad * 0.32).toFixed(1)}" stroke="${style.frameColor}" stroke-opacity="0.35" stroke-width="1.5" />`;
+      const pillW = Math.round(renderSize * 0.72);
+      const pillH = Math.round(bottomSpace * 0.58);
+      const pillY = qrPanelBottomY + (bottomSpace + outerPad - pillH) * 0.54;
+      frameFg += `<rect x="${((totalWidth - pillW) / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${Math.round(pillH * 0.22)}" fill="${style.frameColor}" />`;
+      frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${calcFont(pillH * 0.46)}" fill="${style.frameTextColor}">${labelText}</text>`;
       break;
     }
   }
@@ -1342,7 +1728,6 @@ export function buildQRSvg(
       cardBgLayer = `<g clip-path="url(#qrb-img-bg-clip)"><image href="${escapeXml(style.bgImageDataUrl)}" x="0" y="0" width="${totalWidth}" height="${totalHeight}" preserveAspectRatio="xMidYMid slice" /></g>`;
     }
 
-    // Wrap inner QR / frame content shifted by cardOuterPad, resting on a rounded light panel
     const innerW = totalWidth - rawDecorOffset * 2;
     const innerH = totalHeight - rawDecorOffset * 2;
     const panelRx = Math.round(renderSize * 0.055);
@@ -1355,14 +1740,13 @@ export function buildQRSvg(
       const strokeW = Math.max(3, Math.round(renderSize * 0.015));
       const isDashed = style.frameStyle === 'dashed-border';
       const isFilledBottom =
-        style.frameStyle === 'bottom' ||
-        style.frameStyle === 'banner' ||
-        style.frameStyle === 'rounded-card' ||
-        style.frameStyle === 'badge' ||
-        style.frameStyle === 'phone-frame' ||
-        style.frameStyle === 'speech-bubble' ||
-        style.frameStyle === 'ticket' ||
-        style.frameStyle === 'ribbon-banner';
+        style.frameStyle !== 'card' &&
+        style.frameStyle !== 'brackets' &&
+        style.frameStyle !== 'minimal-line' &&
+        style.frameStyle !== 'double-border' &&
+        style.frameStyle !== 'shadow-card' &&
+        style.frameStyle !== 'polaroid-frame' &&
+        style.frameStyle !== 'certificate';
       const dashAttr = isDashed
         ? ` stroke-dasharray="${Math.round(renderSize * 0.036)} ${Math.round(renderSize * 0.024)}" stroke-linecap="round"`
         : '';
@@ -1373,30 +1757,66 @@ export function buildQRSvg(
 
       if (topSpace > 0) {
         const topPillW = Math.round(renderSize * 0.44);
-        const topPillH = Math.round(topSpace * 0.62);
+        const topPillH = Math.round(Math.min(topSpace * 0.62, renderSize * 0.08));
         const topPillY = rawDecorOffset + outerPad * 0.55 + (topSpace - topPillH) * 0.5;
-        const topTag = style.frameStyle === 'badge' ? 'SCAN' : 'QR CODE';
+        const topTag =
+          style.frameStyle === 'badge' || style.frameStyle === 'arch-window'
+            ? 'SCAN'
+            : style.frameStyle === 'menu-card'
+              ? 'MENU'
+              : style.frameStyle === 'event-pass'
+                ? 'PASS'
+                : 'QR CODE';
         frameFg += `<rect x="${((totalWidth - topPillW) / 2).toFixed(1)}" y="${topPillY.toFixed(1)}" width="${topPillW}" height="${topPillH}" rx="${(topPillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
-        frameFg += `<text x="${totalWidth / 2}" y="${(topPillY + topPillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.max(10, Math.round(topPillH * 0.46))}" letter-spacing="1.2" fill="${style.frameTextColor}">${topTag}</text>`;
+        frameFg += `<text x="${totalWidth / 2}" y="${(topPillY + topPillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${Math.max(9, Math.round(topPillH * 0.46))}" letter-spacing="1.2" fill="${style.frameTextColor}">${topTag}</text>`;
       }
 
       if (rawLabel && bottomSpace > 0) {
         if (isFilledBottom) {
           const pillW = Math.round(renderSize * 0.78);
           const pillH = Math.round(bottomSpace * 0.62);
-          const pillY = qrOriginY + renderSize + (bottomSpace + outerPad - pillH) * 0.48;
+          const pillY = qrPanelBottomY + (bottomSpace + outerPad - pillH) * 0.48;
           const labelFontSize = calcFont(pillH * 0.48);
           frameFg += `<rect x="${((totalWidth - pillW) / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${(pillH / 2).toFixed(1)}" fill="${style.frameColor}" />`;
           frameFg += `<text x="${totalWidth / 2}" y="${(pillY + pillH / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="700" font-size="${labelFontSize}" fill="${style.frameTextColor}">${labelText}</text>`;
         } else {
-          const bottomLabelY = qrOriginY + renderSize + (bottomSpace + outerPad) * 0.5;
+          const bottomLabelY = qrPanelBottomY + (bottomSpace + outerPad) * 0.5;
           const labelFontSize = calcFont(Math.max(16, bottomSpace * 0.42));
-          const textFill =
-            style.frameTextColor === '#FFFFFF' ? style.frameColor : style.frameTextColor;
-          frameFg += `<text x="${totalWidth / 2}" y="${bottomLabelY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${labelFontSize}" fill="${textFill}">${labelText}</text>`;
+          frameFg += `<text x="${totalWidth / 2}" y="${bottomLabelY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${labelFontSize}" fill="${labelColorOnLight}">${labelText}</text>`;
         }
       }
     }
+  }
+
+  // Bottom-right QRBloom brand watermark (strictly inside reserved strip BELOW the 4-module ISO quiet zone)
+  let watermarkSvg = '';
+  if (style.showWatermark && wmReserve > 0) {
+    const pillH = Math.max(15, Math.round(wmReserve * 0.78));
+    const iconSize = Math.round(pillH * 0.78);
+    const wmFontSize = Math.max(8, Math.round(pillH * 0.56));
+    const textEstW = Math.round(wmFontSize * 4.55);
+    const padX = Math.max(4, Math.round(pillH * 0.28));
+    const gap = Math.max(3, Math.round(pillH * 0.22));
+    const pillW = padX + iconSize + gap + textEstW + padX;
+    const rightInset = Math.max(4, Math.round(renderSize * 0.018));
+    const pillX = qrOriginX + renderSize - rightInset - pillW;
+    const pillY = qrOriginY + renderSize + Math.round((wmReserve - pillH) * 0.42);
+    const iconX = pillX + padX;
+    const iconY = pillY + (pillH - iconSize) / 2;
+    const iconRx = Math.max(2, Math.round(iconSize * 0.22));
+    const textX = iconX + iconSize + gap;
+    const textY = pillY + pillH / 2;
+
+    defsParts.push(
+      `<linearGradient id="qrb-wm-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#06B6D4" /><stop offset="50%" stop-color="#2563EB" /><stop offset="100%" stop-color="#1D4ED8" /></linearGradient>`,
+      `<clipPath id="qrb-wm-icon-clip"><rect x="${iconX.toFixed(1)}" y="${iconY.toFixed(1)}" width="${iconSize}" height="${iconSize}" rx="${iconRx}" /></clipPath>`
+    );
+
+    watermarkSvg = `<g id="qrbloom-watermark" aria-label="QRBloom watermark">
+    <rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="${(pillH / 2).toFixed(1)}" fill="#FFFFFF" stroke="#CBD5E1" stroke-opacity="0.72" stroke-width="${Math.max(0.6, pillH * 0.045).toFixed(2)}" />
+    <image href="${QRBLOOM_LOGO_ICON_DATA_URL}" x="${iconX.toFixed(1)}" y="${iconY.toFixed(1)}" width="${iconSize}" height="${iconSize}" preserveAspectRatio="xMidYMid slice" clip-path="url(#qrb-wm-icon-clip)" />
+    <text x="${textX.toFixed(1)}" y="${textY.toFixed(1)}" dominant-baseline="central" font-family="${fontFamily}" font-weight="800" font-size="${wmFontSize}" letter-spacing="0.2" fill="url(#qrb-wm-grad)">QRBloom</text>
+  </g>`;
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${totalHeight}" width="${totalWidth}" height="${totalHeight}">
@@ -1410,6 +1830,7 @@ export function buildQRSvg(
   ${eyesSvg}
   ${logoSvg}
   ${frameFg}
+  ${watermarkSvg}
   ${contentWrapperEnd}
 </svg>`;
 }

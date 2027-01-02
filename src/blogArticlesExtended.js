@@ -1095,7 +1095,7 @@ export const EXTENDED_BLOG_ARTICLES = [
     faqs: [
       {
         q: 'Can I make a QR code for small business free without monthly fees?',
-        a: 'Yes. Static QR codes created on QRBloom work directly without expiration or middleman redirect tracking. If you need Dynamic QRs with analytics, plans start at Free ($0/mo, 3 Dynamic QRs, 500 tracked scans/mo), Pro ($1/mo), and Premium ($3/mo).',
+        a: 'Yes. Static QR codes created on QRBloom work directly without expiration or middleman redirect tracking. If you need Dynamic QRs with analytics, plans start at Free ($0/mo, 3 Dynamic QRs, 5 tracked scans/mo), Pro ($1/mo), and Premium ($3/mo).',
       },
       {
         q: 'What is the best QR format for a payment shop counter?',

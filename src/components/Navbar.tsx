@@ -574,13 +574,13 @@ export function Navbar({
             className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded-xl"
           >
             <img
-              src="/favicon-v2.svg?v=blue3"
+              src="/assets/aistudio/file_00000000f654921194e0cdc3b35f5081_6def4b74.png"
               alt="QRBloom logo"
               width={40}
               height={40}
               decoding="sync"
               fetchPriority="high"
-              className="w-10 h-10 rounded-xl bg-[#090B10] border border-[#2563EB]/65 shadow-xs shrink-0"
+              className="w-10 h-10 rounded-lg object-contain shrink-0"
             />
             <span className="font-display">QRBloom</span>
           </Link>

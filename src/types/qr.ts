@@ -155,18 +155,39 @@ export type GradientMode = 'none' | 'linear' | 'radial';
 
 export type FrameStyle =
   | 'none'
+  // Free (5)
   | 'bottom'
-  | 'banner'
   | 'card'
+  | 'rounded-card'
   | 'brackets'
+  | 'minimal-line'
+  // Pro (10)
+  | 'banner'
+  | 'badge'
   | 'speech-bubble'
   | 'ticket'
   | 'phone-frame'
-  | 'badge'
   | 'ribbon-banner'
-  | 'rounded-card'
   | 'dashed-border'
-  | 'shadow-card';
+  | 'shadow-card'
+  | 'double-border'
+  | 'menu-card'
+  // Premium (15)
+  | 'geometric-tech'
+  | 'gift-tag'
+  | 'polaroid-frame'
+  | 'shopping-bag'
+  | 'event-pass'
+  | 'vip-crest'
+  | 'magazine-cover'
+  | 'social-post'
+  | 'table-tent'
+  | 'promo-burst'
+  | 'certificate'
+  | 'neon-glow'
+  | 'stamp-edge'
+  | 'arch-window'
+  | 'luxe-monogram';
 
 export type LogoShape = 'circle' | 'rounded' | 'square' | 'none';
 export type StickerIconId =
@@ -396,6 +417,8 @@ export interface QRStyleConfig {
   frameFontSize: FrameFontSize;
   exportSize: number;
   errorCorrection: ErrorCorrectionLevel;
+  showWatermark?: boolean;
+  watermarkScale?: number;
 }
 
 export interface QRHistoryItem {

@@ -33,19 +33,14 @@ export function AboutPage({
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-            <div className="inline-block w-fit rounded-2xl bg-[#050814] p-1.5 border-2 border-[#2563EB]/85 shadow-md shadow-blue-900/20 shrink-0">
-              <picture>
-                <source srcSet="/logo-v2.webp?v=blue3" type="image/webp" />
-                <img
-                  src="/logo-v2.png?v=blue3"
-                  alt="QRBloom logo"
-                  width={120}
-                  height={120}
-                  decoding="async"
-                  className="w-[120px] h-[120px] rounded-xl object-contain block"
-                />
-              </picture>
-            </div>
+            <img
+              src="/assets/aistudio/file_00000000f654921194e0cdc3b35f5081_6def4b74.png"
+              alt="QRBloom logo"
+              width={112}
+              height={112}
+              decoding="async"
+              className="w-[112px] h-[112px] rounded-xl object-contain block shrink-0"
+            />
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
               Built to make custom QR codes fast, free, and genuinely private
             </h1>
@@ -127,7 +122,7 @@ export function AboutPage({
             </li>
             <li className="flex items-start gap-2.5">
               <Ban className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>No signup, no watermark</span>
+              <span>No signup required for static QRs</span>
             </li>
             <li className="flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />

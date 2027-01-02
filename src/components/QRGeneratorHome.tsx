@@ -404,7 +404,7 @@ export const QRGeneratorHome = memo(function QRGeneratorHome({
               </li>
               <li className="flex items-center gap-2 min-w-0">
                 <Ban className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                <span>No signup, no watermark</span>
+                <span>No signup for static QRs</span>
               </li>
               <li className="flex items-start gap-2 min-w-0">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 lg:mt-0" aria-hidden="true" />

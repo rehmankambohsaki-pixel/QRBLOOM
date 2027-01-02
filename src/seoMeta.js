@@ -451,7 +451,7 @@ const CORE_META_PAGES = {
   '/about': {
     path: '/about',
     title: 'About QRBloom – Free Browser-Based QR Generator',
-    description: `Learn how QRBloom generates ${QR_FORMAT_COUNT} static QR formats and ${BARCODE_FORMAT_COUNT} barcodes in your browser with no data storage, no watermark, and zero login.`,
+    description: `Learn how QRBloom generates ${QR_FORMAT_COUNT} static QR formats and ${BARCODE_FORMAT_COUNT} barcodes in your browser with no data storage and zero login.`,
     ogType: 'website',
   },
   '/faq': {
@@ -633,7 +633,7 @@ export function buildLightweightJsonLdForSeoPath(pathname, page) {
           '@type': 'Organization',
           name: 'QRBloom',
           url: SITE_URL,
-          logo: `${SITE_URL}/logo-v2.png`,
+          logo: `${SITE_URL}/logo-v3.png`,
         },
         {
           '@type': 'WebSite',
@@ -687,7 +687,7 @@ export function buildLightweightJsonLdForSeoPath(pathname, page) {
           url: `${SITE_URL}/`,
           logo: {
             '@type': 'ImageObject',
-            url: `${SITE_URL}/logo-v2.png`,
+            url: `${SITE_URL}/logo-v3.png`,
           },
         },
       };

@@ -92,6 +92,17 @@ export function DynamicRedirectPage() {
   return (
     <div className="min-h-screen bg-[#060d1f] text-slate-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border border-cyan-500/40 bg-[#0a1628] p-7 text-center space-y-5 shadow-[0_0_40px_-10px_rgba(0,212,255,0.28)]">
+        <div className="inline-flex items-center justify-center gap-2 mx-auto">
+          <img
+            src="/assets/aistudio/file_00000000f654921194e0cdc3b35f5081_6def4b74.png"
+            alt="QRBloom logo"
+            width={36}
+            height={36}
+            className="w-9 h-9 rounded-lg object-contain shrink-0"
+          />
+          <span className="font-display text-lg font-bold tracking-tight text-white">QRBloom</span>
+        </div>
+
         <div className="mx-auto w-12 h-12 rounded-2xl bg-[#060d1f] border border-cyan-500/40 flex items-center justify-center">
           {state.status === 'loading' || state.status === 'redirecting' ? (
             <Loader2 className="w-6 h-6 animate-spin text-cyan-400" aria-hidden="true" />

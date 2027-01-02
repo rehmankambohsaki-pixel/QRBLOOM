@@ -29,7 +29,7 @@ test('Pricing plans and limits remain unchanged', () => {
   assert.equal(getPlanPrice('premium', 'yearly'), 30);
 
   assert.equal(PLAN_ENTITLEMENTS.free.dynamicQrLimit, 3);
-  assert.equal(PLAN_ENTITLEMENTS.free.monthlyScanLimit, 500);
+  assert.equal(PLAN_ENTITLEMENTS.free.monthlyScanLimit, 5);
   assert.equal(PLAN_ENTITLEMENTS.free.analyticsRetentionDays, 7);
   assert.equal(PLAN_ENTITLEMENTS.free.features.qrCanvas, false);
 

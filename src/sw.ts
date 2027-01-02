@@ -94,8 +94,10 @@ const precacheUrls: string[] = Array.from(
       '/qrbloom-icon-192.png',
       '/qrbloom-icon-512.png',
       '/qrbloom-icon-maskable-512.png',
-      '/favicon-v2.svg',
-      '/favicon-v2-32x32.png',
+      '/favicon-v3-32x32.png',
+      '/apple-touch-icon-v3.png',
+      '/logo-v3.png',
+      '/assets/aistudio/file_00000000f654921194e0cdc3b35f5081_6def4b74.png',
       '/fonts/dm-sans-latin.woff2',
       ...rawManifest
         .map((entry) => (typeof entry === 'string' ? entry : entry.url))

@@ -10,7 +10,7 @@ import {
   Mail,
   User,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { ProtectedAuthError, useAuth } from '../../contexts/AuthContext';
 import {
   getSafeNextPath,
   isValidEmailFormat,
@@ -18,6 +18,14 @@ import {
 } from '../../utils/authHelpers';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
+import { TurnstileWidget } from './TurnstileWidget';
+
+function formatCooldownTimer(totalSeconds: number): string {
+  const safe = Math.max(0, Math.ceil(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+}
 
 type AuthMode = 'login' | 'signup';
 
@@ -60,6 +68,18 @@ export function AuthExperience({ initialMode }: AuthExperienceProps) {
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
+  // Cloudflare Turnstile & backend lockout cooldown UX
+  const [turnstileToken, setTurnstileToken] = useState<string>('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
+  const [lockoutUntilMs, setLockoutUntilMs] = useState<number | null>(null);
+  const [cooldownSecondsLeft, setCooldownSecondsLeft] = useState(0);
+
+  const resetTurnstile = useCallback(() => {
+    setTurnstileToken('');
+    setTurnstileResetKey((k) => k + 1);
+  }, []);
+
   useEffect(() => {
     void ensureInitialized();
   }, [ensureInitialized]);
@@ -70,7 +90,33 @@ export function AuthExperience({ initialMode }: AuthExperienceProps) {
     setFieldErrors({});
     setFormError(null);
     setSuccessMessage(null);
-  }, [initialMode]);
+    setTurnstileError(null);
+    resetTurnstile();
+  }, [initialMode, resetTurnstile]);
+
+  // Live cooldown countdown that automatically re-enables the form when cooldown ends
+  useEffect(() => {
+    if (!lockoutUntilMs) {
+      setCooldownSecondsLeft(0);
+      return;
+    }
+
+    const tick = () => {
+      const remaining = Math.ceil((lockoutUntilMs - Date.now()) / 1000);
+      if (remaining <= 0) {
+        setCooldownSecondsLeft(0);
+        setLockoutUntilMs(null);
+        setFormError(null);
+        resetTurnstile();
+        return;
+      }
+      setCooldownSecondsLeft(remaining);
+    };
+
+    tick();
+    const intervalId = window.setInterval(tick, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [lockoutUntilMs, resetTurnstile]);
 
   useEffect(() => {
     return () => {
@@ -167,26 +213,53 @@ export function AuthExperience({ initialMode }: AuthExperienceProps) {
     e.preventDefault();
     setFormError(null);
     setSuccessMessage(null);
+    setTurnstileError(null);
+
+    if (cooldownSecondsLeft > 0) {
+      setFormError(
+        `Too many attempts. Please wait ${formatCooldownTimer(cooldownSecondsLeft)} before trying again.`
+      );
+      return;
+    }
 
     const errors = validate();
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
+    if (!turnstileToken) {
+      setTurnstileError('Please complete the Cloudflare security verification first.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       if (mode === 'signup') {
-        await signUpWithEmail(fullName, email, password);
+        await signUpWithEmail(fullName, email, password, turnstileToken);
         setSuccessMessage(
           'Account created! We sent a verification link to your email. Redirecting...'
         );
         window.setTimeout(() => navigate(destination, { replace: true }), 900);
       } else {
-        await signInWithEmail(email, password);
+        await signInWithEmail(email, password, turnstileToken);
+        setLockoutUntilMs(null);
+        setCooldownSecondsLeft(0);
         setSuccessMessage('Login successful! Redirecting to your dashboard...');
         window.setTimeout(() => navigate(destination, { replace: true }), 600);
       }
     } catch (error) {
-      setFormError(mapFirebaseAuthError(error));
+      if (error instanceof ProtectedAuthError) {
+        setFormError(error.message);
+        if (error.retryAfterSec && error.retryAfterSec > 0) {
+          setLockoutUntilMs(error.blockedUntil ?? Date.now() + error.retryAfterSec * 1000);
+          setCooldownSecondsLeft(error.retryAfterSec);
+        }
+        if (error.resetTurnstile) {
+          resetTurnstile();
+        }
+      } else {
+        setFormError(mapFirebaseAuthError(error));
+        resetTurnstile();
+      }
     } finally {
       setSubmitting(false);
     }
@@ -231,11 +304,11 @@ export function AuthExperience({ initialMode }: AuthExperienceProps) {
           <div className="flex items-center justify-between gap-2 mb-4">
             <Link to="/" className="inline-flex items-center gap-2 text-white">
               <img
-                src="/favicon-v2.svg?v=blue3"
+                src="/assets/aistudio/file_00000000f654921194e0cdc3b35f5081_6def4b74.png"
                 alt="QRBloom logo"
                 width={32}
                 height={32}
-                className="w-8 h-8 rounded-lg bg-[#050a14] border border-cyan-200/80 shrink-0"
+                className="w-8 h-8 rounded-lg object-contain shrink-0"
               />
               <span className="font-display text-base font-bold tracking-tight">QRBloom</span>
             </Link>
@@ -283,11 +356,11 @@ export function AuthExperience({ initialMode }: AuthExperienceProps) {
               className="inline-flex items-center gap-2.5 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-lg"
             >
               <img
-                src="/favicon-v2.svg?v=blue3"
+                src="/assets/aistudio/file_00000000f654921194e0cdc3b35f5081_6def4b74.png"
                 alt="QRBloom logo"
                 width={36}
                 height={36}
-                className="w-9 h-9 rounded-lg bg-[#050a14] border border-cyan-200/80 shrink-0"
+                className="w-9 h-9 rounded-lg object-contain shrink-0"
               />
               <span className="font-display text-lg font-bold tracking-tight">QRBloom</span>
             </Link>
@@ -531,20 +604,59 @@ export function AuthExperience({ initialMode }: AuthExperienceProps) {
                   </div>
                 )}
 
+                <div className="pt-1">
+                  <TurnstileWidget
+                    action={isSignup ? 'signup' : 'login'}
+                    resetKey={turnstileResetKey}
+                    onVerify={(token) => {
+                      setTurnstileToken(token);
+                      setTurnstileError(null);
+                    }}
+                    onExpire={() => {
+                      setTurnstileToken('');
+                      setTurnstileError('Security verification expired. Please verify again.');
+                    }}
+                    onError={(msg) => {
+                      setTurnstileToken('');
+                      setTurnstileError(msg);
+                    }}
+                  />
+                  {turnstileError && (
+                    <p role="alert" className="mt-1.5 text-xs text-rose-400">
+                      {turnstileError}
+                    </p>
+                  )}
+                </div>
+
+                {cooldownSecondsLeft > 0 && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="rounded-lg border border-amber-500/50 bg-amber-950/50 px-3 py-2 text-xs text-amber-200 flex items-center justify-between gap-2"
+                  >
+                    <span>Temporary cooldown active. Retry in</span>
+                    <span className="font-mono font-bold tabular-nums text-amber-100">
+                      {formatCooldownTimer(cooldownSecondsLeft)}
+                    </span>
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  disabled={submitting || googleLoading}
+                  disabled={submitting || googleLoading || cooldownSecondsLeft > 0}
                   className="qrb-auth-pill-btn w-full min-h-[44px] mt-2 px-5 py-2.5 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00d4ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080d16]"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                   <span>
-                    {submitting
-                      ? isSignup
-                        ? 'Creating Account...'
-                        : 'Logging In...'
-                      : isSignup
-                        ? 'Create Account'
-                        : 'Login'}
+                    {cooldownSecondsLeft > 0
+                      ? `Wait ${formatCooldownTimer(cooldownSecondsLeft)}`
+                      : submitting
+                        ? isSignup
+                          ? 'Creating Account...'
+                          : 'Logging In...'
+                        : isSignup
+                          ? 'Create Account'
+                          : 'Login'}
                   </span>
                 </button>
               </form>

@@ -59,6 +59,34 @@ interface AuthActionResult {
   isNewUser: boolean;
 }
 
+export class ProtectedAuthError extends Error {
+  code: string;
+  status: number;
+  retryAfterSec?: number;
+  blockedUntil?: number;
+  remainingAttempts?: number;
+  resetTurnstile: boolean;
+
+  constructor(params: {
+    message: string;
+    code: string;
+    status: number;
+    retryAfterSec?: number;
+    blockedUntil?: number;
+    remainingAttempts?: number;
+    resetTurnstile?: boolean;
+  }) {
+    super(params.message);
+    this.name = 'ProtectedAuthError';
+    this.code = params.code;
+    this.status = params.status;
+    this.retryAfterSec = params.retryAfterSec;
+    this.blockedUntil = params.blockedUntil;
+    this.remainingAttempts = params.remainingAttempts;
+    this.resetTurnstile = params.resetTurnstile !== false;
+  }
+}
+
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
@@ -75,9 +103,14 @@ interface AuthContextValue {
   signUpWithEmail: (
     displayName: string,
     email: string,
-    password: string
+    password: string,
+    turnstileToken: string
   ) => Promise<AuthActionResult>;
-  signInWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
+  signInWithEmail: (
+    email: string,
+    password: string,
+    turnstileToken: string
+  ) => Promise<AuthActionResult>;
   signInWithGoogle: () => Promise<AuthActionResult>;
   sendResetEmail: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
@@ -483,45 +516,111 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [applySyncedProfile, checkAdminAccess, syncUserProfile]);
 
   const signUpWithEmail = useCallback(
-    async (displayName: string, email: string, password: string): Promise<AuthActionResult> => {
-      await ensureInitialized();
-      const [{ auth }, { createUserWithEmailAndPassword, updateProfile, sendEmailVerification }] =
-        await Promise.all([import('../firebase'), import('firebase/auth')]);
-
+    async (
+      displayName: string,
+      email: string,
+      password: string,
+      turnstileToken: string
+    ): Promise<AuthActionResult> => {
       const cleanName = displayName.trim().slice(0, 80);
       const cleanEmail = email.trim();
-      const credential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
 
-      if (cleanName) {
-        await updateProfile(credential.user, { displayName: cleanName });
+      // Enforce Cloudflare Turnstile verification & signup IP rate limits on the backend first
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          displayName: cleanName,
+          email: cleanEmail,
+          password,
+          turnstileToken,
+        }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        code?: string;
+        retryAfterSec?: number;
+        blockedUntil?: number;
+        resetTurnstile?: boolean;
+      };
+      if (!res.ok || !body.ok) {
+        throw new ProtectedAuthError({
+          message: body.error || 'Unable to create your account right now. Please try again.',
+          code: body.code || 'signup_failed',
+          status: res.status,
+          retryAfterSec: typeof body.retryAfterSec === 'number' ? body.retryAfterSec : undefined,
+          blockedUntil: typeof body.blockedUntil === 'number' ? body.blockedUntil : undefined,
+          resetTurnstile: body.resetTurnstile !== false,
+        });
       }
 
-      // Send email verification link (non-blocking if email rate limit is hit)
-      try {
-        await sendEmailVerification(credential.user);
-      } catch {
-        // User can resend verification from Dashboard or Login notice
-      }
-
-      setSessionHint(true);
-      setUser(credential.user);
-      const synced = await syncUserProfile(credential.user, cleanName);
-      applySyncedProfile(credential.user, synced);
-      await checkAdminAccess(credential.user);
-      return { user: credential.user, profile: synced.profile, isNewUser: synced.isNewUser };
-    },
-    [applySyncedProfile, checkAdminAccess, ensureInitialized, syncUserProfile]
-  );
-
-  const signInWithEmail = useCallback(
-    async (email: string, password: string): Promise<AuthActionResult> => {
+      // Account was created & verification email sent by backend; now bind the Firebase client session
       await ensureInitialized();
       const [{ auth }, { signInWithEmailAndPassword }] = await Promise.all([
         import('../firebase'),
         import('firebase/auth'),
       ]);
 
-      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+      setSessionHint(true);
+      setUser(credential.user);
+      const synced = await syncUserProfile(credential.user, cleanName);
+      applySyncedProfile(credential.user, synced);
+      await checkAdminAccess(credential.user);
+      return { user: credential.user, profile: synced.profile, isNewUser: true };
+    },
+    [applySyncedProfile, checkAdminAccess, ensureInitialized, syncUserProfile]
+  );
+
+  const signInWithEmail = useCallback(
+    async (
+      email: string,
+      password: string,
+      turnstileToken: string
+    ): Promise<AuthActionResult> => {
+      const cleanEmail = email.trim();
+
+      // Enforce Cloudflare Turnstile, IP rate limits, 4-attempt lockout, and credential check on backend first
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: cleanEmail,
+          password,
+          turnstileToken,
+        }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        code?: string;
+        retryAfterSec?: number;
+        blockedUntil?: number;
+        remainingAttempts?: number;
+        resetTurnstile?: boolean;
+      };
+      if (!res.ok || !body.ok) {
+        throw new ProtectedAuthError({
+          message: body.error || 'Incorrect email or password. Please try again.',
+          code: body.code || 'login_failed',
+          status: res.status,
+          retryAfterSec: typeof body.retryAfterSec === 'number' ? body.retryAfterSec : undefined,
+          blockedUntil: typeof body.blockedUntil === 'number' ? body.blockedUntil : undefined,
+          remainingAttempts:
+            typeof body.remainingAttempts === 'number' ? body.remainingAttempts : undefined,
+          resetTurnstile: body.resetTurnstile !== false,
+        });
+      }
+
+      // Backend verified Turnstile + cooldown + password and reset counter to 0; bind Firebase session
+      await ensureInitialized();
+      const [{ auth }, { signInWithEmailAndPassword }] = await Promise.all([
+        import('../firebase'),
+        import('firebase/auth'),
+      ]);
+
+      const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
       setSessionHint(true);
       setUser(credential.user);
       const synced = await syncUserProfile(credential.user);

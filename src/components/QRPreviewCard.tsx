@@ -46,6 +46,7 @@ import { TranslationDict } from '../utils/i18n';
 import { BouncingDotsLoader } from './SkeletonLoaders';
 import { useAuth } from '../contexts/AuthContext';
 import { canUseFeature, getEntitlements } from '../config/plans';
+import { enforcePlanStyle, isWatermarkMandatory } from '../config/entitlementEnforcer';
 import { PlanBadge, useUpgradePrompt } from './PlanLockUI';
 
 const LIVE_PREVIEW_RENDER_SIZE = 280;
@@ -114,16 +115,17 @@ export const QRPreviewCard = memo(function QRPreviewCard({
   const canSvgExport = canUseFeature(plan, 'svgExport');
   const canPdfExport = canUseFeature(plan, 'pdfExport');
   const canTransparentPng = canUseFeature(plan, 'transparentPngExport');
-  const normalizedStyle = useMemo(() => normalizeQRStyle(style), [style]);
-  const exportStyle = useMemo(
-    () => ({
-      ...normalizedStyle,
-      exportSize: Math.min(normalizedStyle.exportSize || 1024, entitlements.maxExportSize),
-      bgMode: !canTransparentPng && normalizedStyle.bgMode === 'transparent' ? 'solid' : normalizedStyle.bgMode,
-      transparentBg: !canTransparentPng ? false : normalizedStyle.transparentBg,
-    }),
-    [normalizedStyle, entitlements.maxExportSize, canTransparentPng]
-  );
+  const watermarkMandatory = isWatermarkMandatory(plan);
+  const [includeWatermarkPaid, setIncludeWatermarkPaid] = useState(false);
+  const normalizedStyle = useMemo(() => {
+    const base = normalizeQRStyle(style);
+    const withRequestedWatermark: QRStyleConfig = {
+      ...base,
+      showWatermark: watermarkMandatory ? true : includeWatermarkPaid,
+    };
+    return enforcePlanStyle(withRequestedWatermark, plan);
+  }, [style, plan, watermarkMandatory, includeWatermarkPaid]);
+  const exportStyle = normalizedStyle;
   const [payloadExpanded, setPayloadExpanded] = useState(false);
   const [savingCloud, setSavingCloud] = useState(false);
   const [cloudNotice, setCloudNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -725,6 +727,54 @@ export const QRPreviewCard = memo(function QRPreviewCard({
 
       {/* Download & Share Actions */}
       <div className="p-5 space-y-3">
+        {/* QRBloom Watermark Status / Toggle */}
+        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <img
+              src="/assets/aistudio/file_00000000f654921194e0cdc3b35f5081_6def4b74.png"
+              alt="QRBloom"
+              width={18}
+              height={18}
+              className="w-[18px] h-[18px] object-contain shrink-0"
+            />
+            <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+              {watermarkMandatory
+                ? 'QRBloom watermark included (Free plan)'
+                : 'QRBloom watermark'}
+            </span>
+          </div>
+          {watermarkMandatory ? (
+            <button
+              type="button"
+              onClick={() =>
+                openUpgradePrompt({
+                  featureName: 'Remove QRBloom Watermark',
+                  requiredPlan: 'pro',
+                  description:
+                    'Remove the bottom-right QRBloom watermark from all previews and PNG, SVG, and PDF exports on Pro ($1/mo or $10/yr) and Premium ($3/mo or $30/yr).',
+                })
+              }
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 text-[11px] font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/60 transition-colors cursor-pointer shrink-0"
+            >
+              <Lock className="w-3 h-3 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <span>Remove</span>
+              <PlanBadge tier="pro" locked={false} compact />
+            </button>
+          ) : (
+            <label className="inline-flex items-center gap-2 cursor-pointer shrink-0 select-none">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                {includeWatermarkPaid ? 'On' : 'Off'}
+              </span>
+              <input
+                type="checkbox"
+                checked={includeWatermarkPaid}
+                onChange={(e) => setIncludeWatermarkPaid(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+              />
+            </label>
+          )}
+        </div>
+
         <div className="grid grid-cols-3 gap-2.5">
           <button
             type="button"

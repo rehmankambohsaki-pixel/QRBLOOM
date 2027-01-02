@@ -224,13 +224,35 @@ function triggerBlobDownload(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export async function ensureScannableWatermarkedStyle(
+  payload: string,
+  style: QRStyleConfig
+): Promise<QRStyleConfig> {
+  const normalized = normalizeQRStyle(style);
+  if (!normalized.showWatermark) return normalized;
+
+  const scales = [normalized.watermarkScale ?? 1, 0.85, 0.72];
+  for (const scale of scales) {
+    const candidate = { ...normalized, watermarkScale: scale };
+    try {
+      const result = await runAutoScanTest(payload, candidate);
+      if (result.scanned && result.matches) {
+        return candidate;
+      }
+    } catch {
+      return candidate;
+    }
+  }
+  return { ...normalized, watermarkScale: 0.72 };
+}
+
 export async function downloadQRAsPng(
   payload: string,
   style: QRStyleConfig,
   filename = 'qrbloom-code.png'
 ) {
-  const normalized = normalizeQRStyle(style);
-  const canvas = await renderQRToCanvas(payload, normalized);
+  const verified = await ensureScannableWatermarkedStyle(payload, style);
+  const canvas = await renderQRToCanvas(payload, verified);
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((b) => resolve(b), 'image/png')
   );
@@ -257,7 +279,7 @@ export async function downloadQRAsPdf(
   style: QRStyleConfig,
   filename = 'qrbloom-code.pdf'
 ) {
-  const normalized = normalizeQRStyle(style);
+  const normalized = await ensureScannableWatermarkedStyle(payload, style);
   const pdfStyle: QRStyleConfig =
     normalized.transparentBg || normalized.bgMode === 'transparent'
       ? { ...normalized, transparentBg: false, bgMode: 'solid', bgColor: '#FFFFFF', qrPanelColor: '#FFFFFF' }

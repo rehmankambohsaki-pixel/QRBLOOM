@@ -66,7 +66,7 @@ export const HOME_SEO_GUIDE_HTML = `
 export const FAQ_SEO_ITEMS = [
   {
     q: 'Are QR codes created on QRBloom really free?',
-    a: `Static QR code generation across all ${QR_FORMAT_COUNT} formats, ${BARCODE_FORMAT_COUNT} barcodes, standard templates, and image scanning are free with no account required. Optional accounts start on the Free plan ($0/month, 3 Dynamic QRs, 500 tracked scans/month), with Pro ($1/month or $10/year) and Premium ($3/month or $30/year) adding full QR Canvas, logo & gradient styling, SVG/PDF exports, advanced analytics, and higher limits.`,
+    a: `Static QR code generation across all ${QR_FORMAT_COUNT} formats, ${BARCODE_FORMAT_COUNT} barcodes, standard templates, and image scanning are free with no account required. Optional accounts start on the Free plan ($0/month, 3 Dynamic QRs, 5 tracked scans/month), with Pro ($1/month or $10/year) and Premium ($3/month or $30/year) adding watermark removal, full QR Canvas, logo & gradient styling, SVG/PDF exports, advanced analytics, and higher limits.`,
   },
   {
     q: 'Do QRBloom QR codes ever expire?',
@@ -328,10 +328,10 @@ export const CORE_SEO_PAGES = {
   '/about': {
     path: '/about',
     title: 'About QRBloom – Free Browser-Based QR Generator',
-    description: `Learn how QRBloom generates ${QR_FORMAT_COUNT} static QR formats and ${BARCODE_FORMAT_COUNT} barcodes in your browser with no data storage, no watermark, and zero login.`,
+    description: `Learn how QRBloom generates ${QR_FORMAT_COUNT} static QR formats and ${BARCODE_FORMAT_COUNT} barcodes in your browser with no data storage and zero login.`,
     ogType: 'website',
     h1: 'Built to make custom QR codes fast, free, and genuinely private',
-    intro: `QRBloom is an independent, browser-first QR code and barcode studio offering ${QR_FORMAT_COUNT} static QR formats and ${BARCODE_FORMAT_COUNT} barcode formats without accounts or watermarks. All matrix rendering, SVG/PDF export, logo embedding, and scanning run directly inside your browser.`,
+    intro: `QRBloom is an independent, browser-first QR code and barcode studio offering ${QR_FORMAT_COUNT} static QR formats and ${BARCODE_FORMAT_COUNT} barcode formats with zero login required. All matrix rendering, export formatting, logo embedding, and scanning run directly inside your browser.`,
   },
   '/faq': {
     path: '/faq',
@@ -601,7 +601,7 @@ export function buildJsonLdForSeoPath(pathname, page) {
             email: SUPPORT_EMAIL,
             logo: {
               '@type': 'ImageObject',
-              url: `${SITE_URL}/logo-v2.png`,
+              url: `${SITE_URL}/logo-v3.png`,
             },
           },
         };
@@ -642,13 +642,13 @@ export function buildJsonLdForSeoPath(pathname, page) {
           name: 'QRBloom',
           url: SITE_URL,
           email: SUPPORT_EMAIL,
-          logo: `${SITE_URL}/logo-v2.png`,
+          logo: `${SITE_URL}/logo-v3.png`,
         },
         {
           '@type': 'WebSite',
           name: 'QRBloom',
           url: `${SITE_URL}/`,
-          logo: `${SITE_URL}/logo-v2.png`,
+          logo: `${SITE_URL}/logo-v3.png`,
           description: page.description,
         },
         {
