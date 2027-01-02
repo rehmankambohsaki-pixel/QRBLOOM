@@ -9,6 +9,7 @@ import React, {
 import type { User } from 'firebase/auth';
 import {
   buildFirestoreErrorInfo,
+  isFirestoreOfflineError,
   OperationType,
 } from '../utils/authFirestoreTypes';
 import { sanitizePhotoUrl } from '../utils/authHelpers';
@@ -25,6 +26,7 @@ import {
   SubscriptionStatus,
   UserBillingCycle,
 } from '../utils/manualSalesService';
+import type { UserUsageRecord } from '../utils/qrAccountService';
 
 export type { AccountPlan, PlanTier };
 export type AccountRole = 'user' | 'admin';
@@ -66,6 +68,8 @@ interface AuthContextValue {
   effectiveSubscriptionStatus: SubscriptionStatus;
   isSubscriptionExpired: boolean;
   entitlements: PlanEntitlements;
+  usage: UserUsageRecord | null;
+  refreshUsage: () => Promise<UserUsageRecord | null>;
   emailVerified: boolean;
   ensureInitialized: () => Promise<void>;
   signUpWithEmail: (
@@ -150,17 +154,55 @@ function toJsDate(value: unknown): Date | null {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [usage, setUsage] = useState<UserUsageRecord | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isAdminDoc, setIsAdminDoc] = useState(false);
 
   const initPromiseRef = useRef<Promise<void> | null>(null);
   const unsubscribeRef = useRef<(() => void) | null>(null);
+  const needsProfileResyncRef = useRef(false);
+
+  const buildFallbackProfile = useCallback(
+    (firebaseUser: User, preferredName?: string): UserProfile => ({
+      uid: firebaseUser.uid,
+      displayName: normalizeDisplayName(
+        preferredName || firebaseUser.displayName,
+        firebaseUser.email
+      ),
+      email: (firebaseUser.email || '').trim().slice(0, 160),
+      photoURL: sanitizePhotoUrl(firebaseUser.photoURL),
+      provider: inferProviderKind(firebaseUser),
+      plan: 'free',
+      role: 'user',
+      emailVerified: Boolean(firebaseUser.emailVerified),
+      createdAt: null,
+      updatedAt: null,
+      lastLoginAt: null,
+    }),
+    []
+  );
+
+  const applySyncedProfile = useCallback(
+    (
+      firebaseUser: User,
+      synced: { profile: UserProfile | null; isFallback?: boolean }
+    ) => {
+      needsProfileResyncRef.current = Boolean(synced.isFallback);
+      setProfile((prev) => {
+        if (synced.isFallback && prev && prev.uid === firebaseUser.uid) {
+          return prev;
+        }
+        return synced.profile;
+      });
+    },
+    []
+  );
 
   const syncUserProfile = useCallback(
     async (
       firebaseUser: User,
       preferredName?: string
-    ): Promise<{ profile: UserProfile | null; isNewUser: boolean }> => {
+    ): Promise<{ profile: UserProfile | null; isNewUser: boolean; isFallback?: boolean }> => {
       const { db, auth } = await import('../firebase');
       const { doc, getDoc, setDoc, updateDoc, serverTimestamp } = await import(
         'firebase/firestore'
@@ -168,11 +210,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const userPath = `users/${firebaseUser.uid}`;
       const userRef = doc(db, 'users', firebaseUser.uid);
+      let currentOp: OperationType = OperationType.GET;
 
       try {
-        const snap = await getDoc(userRef);
+        let snap;
+        try {
+          snap = await getDoc(userRef);
+        } catch (readError) {
+          if (isFirestoreOfflineError(readError)) {
+            await new Promise((r) => setTimeout(r, 1500));
+            snap = await getDoc(userRef);
+          } else {
+            throw readError;
+          }
+        }
 
         if (!snap.exists()) {
+          currentOp = OperationType.CREATE;
           const newProfileData = {
             uid: firebaseUser.uid,
             displayName: normalizeDisplayName(
@@ -222,6 +276,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const verified = Boolean(firebaseUser.emailVerified);
 
         // Preserve plan, role, createdAt, email; update only safe fields
+        currentOp = OperationType.UPDATE;
         await updateDoc(userRef, {
           displayName: resolvedName,
           photoURL: resolvedPhoto,
@@ -281,14 +336,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const info = buildFirestoreErrorInfo(
           auth.currentUser,
           error,
-          OperationType.WRITE,
+          currentOp,
           userPath
         );
+        if (isFirestoreOfflineError(error)) {
+          console.warn(
+            'Firestore profile sync unavailable while offline; using temporary fallback profile until connection recovers.',
+            info.operationType,
+            info.path
+          );
+          return {
+            profile: buildFallbackProfile(firebaseUser, preferredName),
+            isNewUser: false,
+            isFallback: true,
+          };
+        }
         console.error('Firestore Profile Sync Error:', JSON.stringify(info));
         return { profile: null, isNewUser: false };
       }
     },
-    []
+    [buildFallbackProfile]
   );
 
   const checkAdminAccess = useCallback(async (firebaseUser: User | null) => {
@@ -329,13 +396,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (redirectResult?.user) {
           setSessionHint(true);
           const synced = await syncUserProfile(redirectResult.user);
-          setProfile(synced.profile);
+          applySyncedProfile(redirectResult.user, synced);
         }
       } catch {
         // Redirect result error is non-fatal on initial load
       }
-
-      void testFirestoreConnection();
 
       await new Promise<void>((resolve) => {
         let resolved = false;
@@ -346,14 +411,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setSessionHint(Boolean(firebaseUser));
 
             if (firebaseUser) {
-              const [{ profile: syncedProfile }] = await Promise.all([
+              const [synced] = await Promise.all([
                 syncUserProfile(firebaseUser),
                 checkAdminAccess(firebaseUser),
               ]);
-              setProfile(syncedProfile);
+              applySyncedProfile(firebaseUser, synced);
+              void import('../utils/qrAccountService')
+                .then(({ getUserUsage }) => getUserUsage(firebaseUser.uid))
+                .then((u) => setUsage(u))
+                .catch(() => {});
             } else {
+              needsProfileResyncRef.current = false;
               setProfile(null);
+              setUsage(null);
               setIsAdminDoc(false);
+              void testFirestoreConnection();
             }
 
             if (!resolved) {
@@ -366,7 +438,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
     })();
     return initPromiseRef.current;
-  }, [checkAdminAccess, syncUserProfile]);
+  }, [applySyncedProfile, checkAdminAccess, syncUserProfile]);
 
   // Eagerly initialize on auth/admin routes or if a session hint exists; keep public guest routes Firebase-free
   useEffect(() => {
@@ -388,6 +460,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       unsubscribeRef.current = null;
     };
   }, [ensureInitialized]);
+
+  // Re-sync profile automatically when browser regains connectivity after an offline fallback
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOnline = async () => {
+      if (!needsProfileResyncRef.current) return;
+      try {
+        const { auth } = await import('../firebase');
+        if (!auth.currentUser) return;
+        const [synced] = await Promise.all([
+          syncUserProfile(auth.currentUser),
+          checkAdminAccess(auth.currentUser),
+        ]);
+        applySyncedProfile(auth.currentUser, synced);
+      } catch {
+        // Leave flag set for next reconnect attempt
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [applySyncedProfile, checkAdminAccess, syncUserProfile]);
 
   const signUpWithEmail = useCallback(
     async (displayName: string, email: string, password: string): Promise<AuthActionResult> => {
@@ -412,15 +505,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setSessionHint(true);
       setUser(credential.user);
-      const { profile: createdProfile, isNewUser } = await syncUserProfile(
-        credential.user,
-        cleanName
-      );
-      setProfile(createdProfile);
+      const synced = await syncUserProfile(credential.user, cleanName);
+      applySyncedProfile(credential.user, synced);
       await checkAdminAccess(credential.user);
-      return { user: credential.user, profile: createdProfile, isNewUser };
+      return { user: credential.user, profile: synced.profile, isNewUser: synced.isNewUser };
     },
-    [checkAdminAccess, ensureInitialized, syncUserProfile]
+    [applySyncedProfile, checkAdminAccess, ensureInitialized, syncUserProfile]
   );
 
   const signInWithEmail = useCallback(
@@ -434,12 +524,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
       setSessionHint(true);
       setUser(credential.user);
-      const { profile: loadedProfile, isNewUser } = await syncUserProfile(credential.user);
-      setProfile(loadedProfile);
+      const synced = await syncUserProfile(credential.user);
+      applySyncedProfile(credential.user, synced);
       await checkAdminAccess(credential.user);
-      return { user: credential.user, profile: loadedProfile, isNewUser };
+      return { user: credential.user, profile: synced.profile, isNewUser: synced.isNewUser };
     },
-    [checkAdminAccess, ensureInitialized, syncUserProfile]
+    [applySyncedProfile, checkAdminAccess, ensureInitialized, syncUserProfile]
   );
 
   const signInWithGoogle = useCallback(async (): Promise<AuthActionResult> => {
@@ -452,11 +542,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const credential = await signInWithPopup(auth, googleProvider);
     setSessionHint(true);
     setUser(credential.user);
-    const { profile: syncedProfile, isNewUser } = await syncUserProfile(credential.user);
-    setProfile(syncedProfile);
+    const synced = await syncUserProfile(credential.user);
+    applySyncedProfile(credential.user, synced);
     await checkAdminAccess(credential.user);
-    return { user: credential.user, profile: syncedProfile, isNewUser };
-  }, [checkAdminAccess, ensureInitialized, syncUserProfile]);
+    return { user: credential.user, profile: synced.profile, isNewUser: synced.isNewUser };
+  }, [applySyncedProfile, checkAdminAccess, ensureInitialized, syncUserProfile]);
 
   const sendResetEmail = useCallback(
     async (email: string) => {
@@ -491,12 +581,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await auth.currentUser.getIdToken(true);
     const updatedUser = auth.currentUser;
     setUser(updatedUser);
-    const [{ profile: syncedProfile }] = await Promise.all([
+    const [synced] = await Promise.all([
       syncUserProfile(updatedUser),
       checkAdminAccess(updatedUser),
     ]);
-    setProfile(syncedProfile);
-  }, [checkAdminAccess, ensureInitialized, syncUserProfile]);
+    applySyncedProfile(updatedUser, synced);
+  }, [applySyncedProfile, checkAdminAccess, ensureInitialized, syncUserProfile]);
 
   const updateDisplayName = useCallback(
     async (nextName: string) => {
@@ -513,11 +603,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Please sign in first.');
       }
       await updateProfile(auth.currentUser, { displayName: cleanName });
-      const { profile: updatedProfile } = await syncUserProfile(auth.currentUser, cleanName);
-      setProfile(updatedProfile);
+      const synced = await syncUserProfile(auth.currentUser, cleanName);
+      applySyncedProfile(auth.currentUser, synced);
     },
-    [ensureInitialized, syncUserProfile]
+    [applySyncedProfile, ensureInitialized, syncUserProfile]
   );
+
+  const refreshUsage = useCallback(async (): Promise<UserUsageRecord | null> => {
+    if (!user) {
+      setUsage(null);
+      return null;
+    }
+    try {
+      const { getUserUsage } = await import('../utils/qrAccountService');
+      const next = await getUserUsage(user.uid);
+      setUsage(next);
+      return next;
+    } catch {
+      return null;
+    }
+  }, [user]);
 
   const signOutUser = useCallback(async () => {
     await ensureInitialized();
@@ -529,6 +634,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSessionHint(false);
     setUser(null);
     setProfile(null);
+    setUsage(null);
     setIsAdminDoc(false);
   }, [ensureInitialized]);
 
@@ -561,6 +667,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         effectiveSubscriptionStatus,
         isSubscriptionExpired,
         entitlements,
+        usage,
+        refreshUsage,
         emailVerified,
         ensureInitialized,
         signUpWithEmail,

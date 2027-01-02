@@ -66,9 +66,9 @@ export function DynamicRedirectPage() {
         hostname,
       });
 
-      // Record scan with a tight timeout so redirects remain fast
+      // Record scan with a tight timeout so redirects remain fast (monthly cap enforced by Firestore rules)
       await Promise.race([
-        recordDynamicQrScan(record.shortId).catch(() => undefined),
+        recordDynamicQrScan(record.shortId, record.ownerUid).catch(() => false),
         new Promise((resolve) => window.setTimeout(resolve, 900)),
       ]);
 

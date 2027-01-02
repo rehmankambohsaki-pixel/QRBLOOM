@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Upload,
   ShieldCheck,
+  Lock,
 } from 'lucide-react';
 import {
   BgMode,
@@ -48,6 +49,14 @@ import {
 } from '../utils/historyStorage';
 import { BUILTIN_STICKERS, getStickerIconDataUrl } from '../utils/platformIcons';
 import { TranslationDict } from '../utils/i18n';
+import { useAuth } from '../contexts/AuthContext';
+import { canUseFeature } from '../config/plans';
+import { PlanBadge, useUpgradePrompt } from './PlanLockUI';
+
+const FREE_DOT_SHAPES = new Set<DotShape>(['square', 'round', 'rounded']);
+const FREE_EYE_FRAME_SHAPES = new Set<EyeFrameShape>(['square', 'rounded', 'circle']);
+const FREE_EYE_CENTER_SHAPES = new Set<EyeCenterShape>(['square', 'circle', 'rounded']);
+const FREE_FRAME_STYLES = new Set<FrameStyle>(['none', 'bottom', 'banner', 'card']);
 
 interface QRCustomizationPanelProps {
   style: QRStyleConfig;
@@ -613,19 +622,24 @@ const ShapesSection = memo(function ShapesSection({
   dotShape,
   eyeFrameShape,
   eyeCenterShape,
+  allowAdvanced,
+  onLock,
   onUpdate,
 }: {
   dotShape: DotShape;
   eyeFrameShape: EyeFrameShape;
   eyeCenterShape: EyeCenterShape;
+  allowAdvanced: boolean;
+  onLock: (featureName: string, description: string) => void;
   onUpdate: (patch: Partial<QRStyleConfig>) => void;
 }) {
   return (
     <div className="px-5 sm:px-6 pb-5 space-y-5">
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-            Dot Shape ({DOT_OPTIONS.length})
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <span>Dot Shape ({DOT_OPTIONS.length})</span>
+            {!allowAdvanced && <PlanBadge tier="pro" />}
           </span>
           <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
             {DOT_OPTIONS.find((d) => d.id === dotShape)?.label}
@@ -634,19 +648,34 @@ const ShapesSection = memo(function ShapesSection({
         <div className="flex sm:grid sm:grid-cols-4 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
           {DOT_OPTIONS.map((opt) => {
             const active = dotShape === opt.id;
+            const locked = !allowAdvanced && !FREE_DOT_SHAPES.has(opt.id);
             return (
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => onUpdate({ dotShape: opt.id })}
-                className={`shrink-0 snap-start w-[92px] sm:w-auto flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 px-2.5 py-2 text-[11px] sm:text-xs ${OPTION_BTN_BASE} ${
-                  active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                onClick={() => {
+                  if (locked) {
+                    onLock(
+                      'Advanced Dot Shapes',
+                      `Unlock "${opt.label}" and all 16 designer dot shapes with the Pro plan.`
+                    );
+                    return;
+                  }
+                  onUpdate({ dotShape: opt.id });
+                }}
+                className={`relative shrink-0 snap-start w-[92px] sm:w-auto flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 px-2.5 py-2 text-[11px] sm:text-xs ${OPTION_BTN_BASE} ${
+                  locked
+                    ? 'border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 hover:border-blue-400'
+                    : active
+                      ? OPTION_BTN_ACTIVE
+                      : OPTION_BTN_IDLE
                 }`}
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" className="shrink-0" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" className={`shrink-0 ${locked ? 'opacity-60' : ''}`} aria-hidden="true">
                   {renderDotPreviewSvg(opt.id)}
                 </svg>
                 <span className="truncate max-w-full">{opt.label}</span>
+                {locked && <Lock className="w-3 h-3 text-blue-600 dark:text-blue-400 shrink-0 sm:ml-auto" />}
               </button>
             );
           })}
@@ -656,8 +685,9 @@ const ShapesSection = memo(function ShapesSection({
       <div className="space-y-4">
         <div>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              Corner Frame / Outer Eye ({EYE_FRAME_OPTIONS.length})
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <span>Corner Frame / Outer Eye ({EYE_FRAME_OPTIONS.length})</span>
+              {!allowAdvanced && <PlanBadge tier="pro" />}
             </span>
             <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
               {EYE_FRAME_OPTIONS.find((e) => e.id === eyeFrameShape)?.label}
@@ -666,16 +696,31 @@ const ShapesSection = memo(function ShapesSection({
           <div className="flex sm:grid sm:grid-cols-4 lg:grid-cols-5 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
             {EYE_FRAME_OPTIONS.map((opt) => {
               const active = eyeFrameShape === opt.id;
+              const locked = !allowAdvanced && !FREE_EYE_FRAME_SHAPES.has(opt.id);
               return (
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => onUpdate({ eyeFrameShape: opt.id })}
-                  className={`shrink-0 snap-start w-[88px] sm:w-auto flex flex-col items-center gap-1 px-2 py-2 text-[11px] ${OPTION_BTN_BASE} ${
-                    active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                  onClick={() => {
+                    if (locked) {
+                      onLock(
+                        'Advanced Corner Eye Frames',
+                        `Unlock "${opt.label}" and all 13 outer eye styles with the Pro plan.`
+                      );
+                      return;
+                    }
+                    onUpdate({ eyeFrameShape: opt.id });
+                  }}
+                  className={`relative shrink-0 snap-start w-[88px] sm:w-auto flex flex-col items-center gap-1 px-2 py-2 text-[11px] ${OPTION_BTN_BASE} ${
+                    locked
+                      ? 'border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 hover:border-blue-400'
+                      : active
+                        ? OPTION_BTN_ACTIVE
+                        : OPTION_BTN_IDLE
                   }`}
                 >
-                  <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+                  {locked && <Lock className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 absolute top-1.5 right-1.5" />}
+                  <svg width="18" height="18" viewBox="0 0 20 20" className={locked ? 'opacity-60' : ''} aria-hidden="true">
                     {renderEyeFramePreviewSvg(opt.id)}
                   </svg>
                   <span className="truncate max-w-full">{opt.label}</span>
@@ -687,8 +732,9 @@ const ShapesSection = memo(function ShapesSection({
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              Corner Center / Inner Eye ({EYE_CENTER_OPTIONS.length})
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <span>Corner Center / Inner Eye ({EYE_CENTER_OPTIONS.length})</span>
+              {!allowAdvanced && <PlanBadge tier="pro" />}
             </span>
             <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
               {EYE_CENTER_OPTIONS.find((e) => e.id === eyeCenterShape)?.label}
@@ -697,16 +743,31 @@ const ShapesSection = memo(function ShapesSection({
           <div className="flex sm:grid sm:grid-cols-5 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
             {EYE_CENTER_OPTIONS.map((opt) => {
               const active = eyeCenterShape === opt.id;
+              const locked = !allowAdvanced && !FREE_EYE_CENTER_SHAPES.has(opt.id);
               return (
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => onUpdate({ eyeCenterShape: opt.id })}
-                  className={`shrink-0 snap-start w-[80px] sm:w-auto flex flex-col items-center gap-1 px-2 py-2 text-[11px] ${OPTION_BTN_BASE} ${
-                    active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                  onClick={() => {
+                    if (locked) {
+                      onLock(
+                        'Advanced Corner Eye Centers',
+                        `Unlock "${opt.label}" and all 10 inner eye styles with the Pro plan.`
+                      );
+                      return;
+                    }
+                    onUpdate({ eyeCenterShape: opt.id });
+                  }}
+                  className={`relative shrink-0 snap-start w-[80px] sm:w-auto flex flex-col items-center gap-1 px-2 py-2 text-[11px] ${OPTION_BTN_BASE} ${
+                    locked
+                      ? 'border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 hover:border-blue-400'
+                      : active
+                        ? OPTION_BTN_ACTIVE
+                        : OPTION_BTN_IDLE
                   }`}
                 >
-                  <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+                  {locked && <Lock className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 absolute top-1.5 right-1.5" />}
+                  <svg width="18" height="18" viewBox="0 0 20 20" className={locked ? 'opacity-60' : ''} aria-hidden="true">
                     {renderEyeCenterPreviewSvg(opt.id)}
                   </svg>
                   <span className="truncate max-w-full">{opt.label}</span>
@@ -728,6 +789,9 @@ const ColorsSection = memo(function ColorsSection({
   customEyeColors,
   eyeFrameColor,
   eyeCenterColor,
+  allowGradients,
+  allowEyeColors,
+  onLock,
   onUpdate,
 }: {
   gradientMode: GradientMode;
@@ -737,13 +801,17 @@ const ColorsSection = memo(function ColorsSection({
   customEyeColors: boolean;
   eyeFrameColor: string;
   eyeCenterColor: string;
+  allowGradients: boolean;
+  allowEyeColors: boolean;
+  onLock: (featureName: string, description: string) => void;
   onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
 }) {
   return (
     <div className="px-5 sm:px-6 pb-5 space-y-4">
       <div>
-        <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-          Foreground Fill Type
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+          <span>Foreground Fill Type</span>
+          {!allowGradients && <PlanBadge tier="pro" />}
         </span>
         <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
           {(
@@ -752,20 +820,35 @@ const ColorsSection = memo(function ColorsSection({
               { id: 'linear', label: 'Linear Gradient' },
               { id: 'radial', label: 'Radial Gradient' },
             ] as { id: GradientMode; label: string }[]
-          ).map((mode) => (
-            <button
-              key={mode.id}
-              type="button"
-              onClick={() => onUpdate({ gradientMode: mode.id })}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors duration-75 cursor-pointer ${
-                gradientMode === mode.id
-                  ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {mode.label}
-            </button>
-          ))}
+          ).map((mode) => {
+            const locked = mode.id !== 'none' && !allowGradients;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => {
+                  if (locked) {
+                    onLock(
+                      'QR Gradient Colors',
+                      'Unlock linear and radial gradient fills for custom branded QR codes with the Pro plan.'
+                    );
+                    return;
+                  }
+                  onUpdate({ gradientMode: mode.id });
+                }}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md transition-colors duration-75 cursor-pointer ${
+                  gradientMode === mode.id
+                    ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs'
+                    : locked
+                      ? 'text-slate-500 dark:text-slate-400 hover:text-blue-600'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {locked && <Lock className="w-3 h-3 text-blue-600 dark:text-blue-400" />}
+                <span>{mode.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -837,14 +920,35 @@ const ColorsSection = memo(function ColorsSection({
       )}
 
       <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
-        <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+        <label
+          onClick={(e) => {
+            if (!allowEyeColors) {
+              e.preventDefault();
+              onLock(
+                'Custom Corner Eye Colors',
+                'Style outer finder frames and inner centers separately with your brand palette on the Pro plan.'
+              );
+            }
+          }}
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+        >
           <input
             type="checkbox"
             checked={customEyeColors}
-            onChange={(e) => onUpdate({ customEyeColors: e.target.checked })}
+            onChange={(e) => {
+              if (!allowEyeColors) {
+                onLock(
+                  'Custom Corner Eye Colors',
+                  'Style outer finder frames and inner centers separately with your brand palette on the Pro plan.'
+                );
+                return;
+              }
+              onUpdate({ customEyeColors: e.target.checked });
+            }}
             className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
           />
           <span>Separate color for Corner Frame &amp; Corner Center</span>
+          {!allowEyeColors && <PlanBadge tier="pro" />}
         </label>
 
         {customEyeColors && (
@@ -918,6 +1022,9 @@ const BackgroundSection = memo(function BackgroundSection({
   bgImageBlur,
   bgImageBrightness,
   qrPanelColor,
+  allowCanvas,
+  allowTransparent,
+  onLock,
   onUpdate,
 }: {
   bgMode: BgMode;
@@ -932,6 +1039,9 @@ const BackgroundSection = memo(function BackgroundSection({
   bgImageBlur: number;
   bgImageBrightness: number;
   qrPanelColor: string;
+  allowCanvas: boolean;
+  allowTransparent: boolean;
+  onLock: (featureName: string, description: string) => void;
   onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
 }) {
   const rawBgImageRef = useRef<string | null>(bgImageDataUrl);
@@ -1002,8 +1112,9 @@ const BackgroundSection = memo(function BackgroundSection({
   return (
     <div className="px-5 sm:px-6 pb-5 space-y-4">
       <div>
-        <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-          Background Mode
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+          <span>Background Mode</span>
+          {!allowCanvas && <PlanBadge tier="pro" />}
         </span>
         <div className="flex flex-wrap gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg w-fit">
           {(
@@ -1014,34 +1125,53 @@ const BackgroundSection = memo(function BackgroundSection({
               { id: 'image', label: 'Custom Image' },
               { id: 'transparent', label: 'Transparent' },
             ] as { id: BgMode; label: string }[]
-          ).map((mode) => (
-            <button
-              key={mode.id}
-              type="button"
-              onClick={() => {
-                if (mode.id === 'preset' && (!bgPresetId || bgPresetId === 'none')) {
-                  onUpdate({
-                    bgMode: 'preset',
-                    bgPresetId: QR_CARD_BG_PRESETS[0].id,
-                    qrPanelColor: QR_CARD_BG_PRESETS[0].recommendedPanel,
-                    transparentBg: false,
-                  });
-                } else {
-                  onUpdate({
-                    bgMode: mode.id,
-                    transparentBg: mode.id === 'transparent',
-                  });
-                }
-              }}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors duration-75 cursor-pointer ${
-                bgMode === mode.id
-                  ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {mode.label}
-            </button>
-          ))}
+          ).map((mode) => {
+            const locked =
+              (mode.id === 'transparent' && !allowTransparent) ||
+              ((mode.id === 'gradient' || mode.id === 'preset' || mode.id === 'image') && !allowCanvas);
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => {
+                  if (locked) {
+                    onLock(
+                      mode.id === 'transparent'
+                        ? 'Transparent Background & PNG'
+                        : 'QR Code Canvas Studio',
+                      mode.id === 'transparent'
+                        ? 'Export crisp transparent-background QR codes ready for print and design overlays on Pro.'
+                        : 'Unlock gradient backgrounds, 10 ready-made decorated cards, and custom background image uploads with Pro.'
+                    );
+                    return;
+                  }
+                  if (mode.id === 'preset' && (!bgPresetId || bgPresetId === 'none')) {
+                    onUpdate({
+                      bgMode: 'preset',
+                      bgPresetId: QR_CARD_BG_PRESETS[0].id,
+                      qrPanelColor: QR_CARD_BG_PRESETS[0].recommendedPanel,
+                      transparentBg: false,
+                    });
+                  } else {
+                    onUpdate({
+                      bgMode: mode.id,
+                      transparentBg: mode.id === 'transparent',
+                    });
+                  }
+                }}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md transition-colors duration-75 cursor-pointer ${
+                  bgMode === mode.id
+                    ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs'
+                    : locked
+                      ? 'text-slate-500 dark:text-slate-400 hover:text-blue-600'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {locked && <Lock className="w-3 h-3 text-blue-600 dark:text-blue-400" />}
+                <span>{mode.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -1281,22 +1411,38 @@ const BackgroundSection = memo(function BackgroundSection({
           )}
 
           <div>
-            <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-              Subtle Background Pattern
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+              <span>Subtle Background Pattern</span>
+              {!allowCanvas && <PlanBadge tier="pro" />}
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {BG_PATTERNS.map((pat) => {
                 const active = bgPattern === pat.id;
+                const locked = pat.id !== 'none' && !allowCanvas;
                 return (
                   <button
                     key={pat.id}
                     type="button"
-                    onClick={() => onUpdate({ bgPattern: pat.id })}
-                    className={`px-3 py-2 text-xs ${OPTION_BTN_BASE} ${
-                      active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                    onClick={() => {
+                      if (locked) {
+                        onLock(
+                          'Background Patterns & Textures',
+                          'Unlock Subtle Dots, Fine Grid, and Soft Waves card textures with the Pro plan.'
+                        );
+                        return;
+                      }
+                      onUpdate({ bgPattern: pat.id });
+                    }}
+                    className={`inline-flex items-center justify-center gap-1 px-3 py-2 text-xs ${OPTION_BTN_BASE} ${
+                      locked
+                        ? 'border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 hover:border-blue-400'
+                        : active
+                          ? OPTION_BTN_ACTIVE
+                          : OPTION_BTN_IDLE
                     }`}
                   >
-                    {pat.label}
+                    {locked && <Lock className="w-3 h-3 text-blue-600 dark:text-blue-400" />}
+                    <span>{pat.label}</span>
                   </button>
                 );
               })}
@@ -1346,6 +1492,8 @@ const LogoSection = memo(function LogoSection({
   logoSizePercent,
   logoPaddingPercent,
   logoBgEnabled,
+  allowLogo,
+  onLock,
   onUpdate,
 }: {
   stickerId: StickerIconId | null;
@@ -1355,6 +1503,8 @@ const LogoSection = memo(function LogoSection({
   logoSizePercent: number;
   logoPaddingPercent: number;
   logoBgEnabled: boolean;
+  allowLogo: boolean;
+  onLock: (featureName: string, description: string) => void;
   onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -1371,6 +1521,13 @@ const LogoSection = memo(function LogoSection({
   );
 
   const handleSelectSticker = (id: StickerIconId) => {
+    if (!allowLogo) {
+      onLock(
+        'Logo & Brand Stickers',
+        'Add center logos, social icons, and built-in vector stickers to your QR codes with the Pro plan.'
+      );
+      return;
+    }
     if (stickerId === id) {
       onUpdate({ stickerId: null, logoDataUrl: null });
       return;
@@ -1409,8 +1566,9 @@ const LogoSection = memo(function LogoSection({
     <div className="px-5 sm:px-6 pb-5 space-y-4">
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-            Built-In Vector Stickers
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <span>Built-In Vector Stickers</span>
+            {!allowLogo && <PlanBadge tier="pro" />}
           </span>
           {stickerId && (
             <button
@@ -1430,10 +1588,15 @@ const LogoSection = memo(function LogoSection({
                 key={stk.id}
                 type="button"
                 onClick={() => handleSelectSticker(stk.id)}
-                className={`flex flex-col items-center gap-1 p-2 text-[11px] ${OPTION_BTN_BASE} ${
-                  active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+                className={`relative flex flex-col items-center gap-1 p-2 text-[11px] ${OPTION_BTN_BASE} ${
+                  !allowLogo
+                    ? 'border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 hover:border-blue-400'
+                    : active
+                      ? OPTION_BTN_ACTIVE
+                      : OPTION_BTN_IDLE
                 }`}
               >
+                {!allowLogo && <Lock className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 absolute top-1.5 right-1.5" />}
                 <img
                   src={stk.iconUrl}
                   alt={stk.label}
@@ -1441,7 +1604,7 @@ const LogoSection = memo(function LogoSection({
                   height={28}
                   loading="lazy"
                   decoding="async"
-                  className="w-7 h-7 rounded-lg"
+                  className={`w-7 h-7 rounded-lg ${!allowLogo ? 'opacity-65' : ''}`}
                 />
                 <span className="truncate max-w-full">{stk.label}</span>
               </button>
@@ -1463,12 +1626,26 @@ const LogoSection = memo(function LogoSection({
       {!hasActiveLogo ? (
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => {
+            if (!allowLogo) {
+              onLock(
+                'Custom Logo Upload',
+                'Upload your company logo (PNG, JPG, SVG, WebP) with automatic clean cutouts and Error Correction H on Pro.'
+              );
+              return;
+            }
+            fileInputRef.current?.click();
+          }}
           className="w-full py-5 px-4 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 rounded-xl flex flex-col items-center justify-center gap-1.5 text-center transition-colors duration-75 cursor-pointer"
         >
-          <ImagePlus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-          <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-            Or Upload Custom Logo Image
+          {allowLogo ? (
+            <ImagePlus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+          ) : (
+            <Lock className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+          )}
+          <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
+            <span>Or Upload Custom Logo Image</span>
+            {!allowLogo && <PlanBadge tier="pro" />}
           </span>
           <span className="text-xs text-slate-500 dark:text-slate-400">
             PNG, JPG, SVG, or WebP · Error correction upgrades to H automatically
@@ -1622,6 +1799,8 @@ const FrameSection = memo(function FrameSection({
   frameColor,
   frameTextColor,
   frameFontSize,
+  allowAdvanced,
+  onLock,
   onUpdate,
 }: {
   frameStyle: FrameStyle;
@@ -1629,23 +1808,46 @@ const FrameSection = memo(function FrameSection({
   frameColor: string;
   frameTextColor: string;
   frameFontSize: FrameFontSize;
+  allowAdvanced: boolean;
+  onLock: (featureName: string, description: string) => void;
   onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
 }) {
   return (
     <div className="px-5 sm:px-6 pb-5 space-y-4">
+      {!allowAdvanced && (
+        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>4 basic frames included on Free. Designer frames require Pro.</span>
+          <PlanBadge tier="pro" />
+        </div>
+      )}
       <div className="flex sm:grid sm:grid-cols-5 lg:grid-cols-7 gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 snap-x">
         {FRAME_OPTIONS.map((opt) => {
           const active = frameStyle === opt.id;
+          const locked = !allowAdvanced && !FREE_FRAME_STYLES.has(opt.id);
           return (
             <button
               key={opt.id}
               type="button"
-              onClick={() => onUpdate({ frameStyle: opt.id })}
-              className={`shrink-0 snap-start w-[78px] sm:w-auto flex flex-col items-center justify-center gap-1.5 p-2 text-[11px] ${OPTION_BTN_BASE} ${
-                active ? OPTION_BTN_ACTIVE : OPTION_BTN_IDLE
+              onClick={() => {
+                if (locked) {
+                  onLock(
+                    'Designer QR Frames',
+                    `Unlock the "${opt.label}" frame and all 13 call-to-action frame layouts with the Pro plan.`
+                  );
+                  return;
+                }
+                onUpdate({ frameStyle: opt.id });
+              }}
+              className={`relative shrink-0 snap-start w-[78px] sm:w-auto flex flex-col items-center justify-center gap-1.5 p-2 text-[11px] ${OPTION_BTN_BASE} ${
+                locked
+                  ? 'border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 hover:border-blue-400'
+                  : active
+                    ? OPTION_BTN_ACTIVE
+                    : OPTION_BTN_IDLE
               }`}
             >
-              <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true">
+              {locked && <Lock className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 absolute top-1.5 right-1.5" />}
+              <svg width="26" height="30" viewBox="0 0 28 32" className={locked ? 'opacity-60' : ''} aria-hidden="true">
                 {renderFramePreviewSvg(opt.id)}
               </svg>
               <span className="truncate max-w-full">{opt.label}</span>
@@ -1771,44 +1973,72 @@ const FrameSection = memo(function FrameSection({
 const QualitySection = memo(function QualitySection({
   exportSize,
   errorCorrection,
+  maxExportSize,
+  onLock,
   onUpdate,
 }: {
   exportSize: number;
   errorCorrection: ErrorCorrectionLevel;
+  maxExportSize: number;
+  onLock: (featureName: string, description: string, tier: 'pro' | 'premium') => void;
   onUpdate: (patch: Partial<QRStyleConfig>, coalesce?: boolean) => void;
 }) {
+  const effectiveDisplaySize = Math.min(exportSize, maxExportSize);
   return (
     <div className="px-5 sm:px-6 pb-5 space-y-5">
       <div>
         <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
-          <label htmlFor="export-size-slider">PNG Export Resolution</label>
+          <label htmlFor="export-size-slider" className="inline-flex items-center gap-1.5">
+            <span>PNG Export Resolution</span>
+            <span className="font-normal text-[11px] text-slate-400">(max {maxExportSize}px on your plan)</span>
+          </label>
           <span className="font-mono tabular-nums text-blue-700 dark:text-blue-400">
-            {exportSize} &times; {exportSize} px
+            {effectiveDisplaySize} &times; {effectiveDisplaySize} px
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2 mb-2.5">
-          {EXPORT_SIZES.map((sz) => (
-            <button
-              key={sz}
-              type="button"
-              onClick={() => onUpdate({ exportSize: sz })}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition-colors duration-75 cursor-pointer tabular-nums ${
-                exportSize === sz
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
-              }`}
-            >
-              {sz}px
-            </button>
-          ))}
+          {EXPORT_SIZES.map((sz) => {
+            const locked = sz > maxExportSize;
+            const requiredTier: 'pro' | 'premium' = sz >= 4000 ? 'premium' : 'pro';
+            return (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => {
+                  if (locked) {
+                    onLock(
+                      `${sz}px Ultra High-Res Export`,
+                      sz >= 4000
+                        ? 'Download massive 4000px print-ready QR codes for banners, billboards, and packaging with Premium.'
+                        : 'Download crisp 2048px high-resolution QR codes for brochures, signage, and print with Pro.',
+                      requiredTier
+                    );
+                    return;
+                  }
+                  onUpdate({ exportSize: sz });
+                }}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition-colors duration-75 cursor-pointer tabular-nums ${
+                  effectiveDisplaySize === sz && !locked
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : locked
+                      ? 'bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-blue-400'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                }`}
+              >
+                {locked && <Lock className="w-3 h-3 text-blue-600 dark:text-blue-400" />}
+                <span>{sz}px</span>
+                {locked && <PlanBadge tier={requiredTier} className="ml-0.5 text-[9px] px-1 py-0" />}
+              </button>
+            );
+          })}
         </div>
         <input
           id="export-size-slider"
           type="range"
           min={256}
-          max={4000}
+          max={Math.min(4000, maxExportSize)}
           step={64}
-          value={exportSize}
+          value={effectiveDisplaySize}
           onChange={(e) => onUpdate({ exportSize: Number(e.target.value) }, true)}
           className="w-full accent-blue-600 cursor-pointer"
         />
@@ -1850,6 +2080,30 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
   initialOpenSection = null,
   t,
 }: QRCustomizationPanelProps) {
+  const { plan, entitlements } = useAuth();
+  const { openUpgradePrompt } = useUpgradePrompt();
+
+  const allowAdvanced = canUseFeature(plan, 'advancedCustomization');
+  const allowGradients = canUseFeature(plan, 'customGradients');
+  const allowEyeColors = canUseFeature(plan, 'customEyeColors');
+  const allowCanvas =
+    canUseFeature(plan, 'qrCanvas') || canUseFeature(plan, 'customBackgrounds');
+  const allowTransparent = canUseFeature(plan, 'transparentPngExport');
+  const allowLogo = canUseFeature(plan, 'customLogo');
+  const allowStylePresets = canUseFeature(plan, 'customStylePresets');
+  const maxExportSize = entitlements.maxExportSize;
+
+  const handleLock = useCallback(
+    (featureName: string, description: string, requiredTier: 'pro' | 'premium' = 'pro') => {
+      openUpgradePrompt({
+        requiredPlan: requiredTier,
+        featureName,
+        description,
+      });
+    },
+    [openUpgradePrompt]
+  );
+
   // Keep instant local draft so taps & sliders highlight immediately before preview commits
   const [draftStyle, setDraftStyle] = useState<QRStyleConfig>(() => normalizeQRStyle(rawStyle));
   const draftRef = useRef<QRStyleConfig>(draftStyle);
@@ -1921,14 +2175,21 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
   const handleApplySafeStandard = useCallback(() => {
     const safe = normalizeQRStyle({
       ...STANDARD_SAFE_QR_STYLE,
-      exportSize: Math.max(1024, draftRef.current.exportSize || 1024),
+      exportSize: Math.min(Math.max(1024, draftRef.current.exportSize || 1024), maxExportSize),
     });
     draftRef.current = safe;
     setDraftStyle(safe);
     commitStyleAsync(safe);
-  }, [commitStyleAsync]);
+  }, [commitStyleAsync, maxExportSize]);
 
   const handleRandomStyle = useCallback(() => {
+    if (!allowAdvanced) {
+      handleLock(
+        'Random Designer Style',
+        'Generate instant branded QR combinations with custom shapes, gradients, and frames on the Pro plan.'
+      );
+      return;
+    }
     const preset = pickRandom(COLOR_PRESETS.filter((p) => p.name !== 'Classic Ink'));
     const dotShape = pickRandom(SAFE_RANDOM_DOTS);
     const eyeFrameShape = pickRandom(EYE_FRAME_OPTIONS.filter((e) => e.id !== 'dotted-ring')).id;
@@ -1966,18 +2227,25 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
       frameColor: preset.eyeFrame,
       frameTextColor: '#FFFFFF',
     });
-  }, [update]);
+  }, [allowAdvanced, handleLock, update]);
 
   const handleSaveMyStyle = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
+      if (!allowStylePresets) {
+        handleLock(
+          'Saved Brand Style Presets',
+          'Save and reuse your custom brand QR styles with one click on the Pro plan.'
+        );
+        return;
+      }
       const next = addSavedStylePreset(savedStyles, styleNameInput, draftRef.current);
       setSavedStyles(next);
       setStyleNameInput('');
       setStyleSavedToast(true);
       window.setTimeout(() => setStyleSavedToast(false), 2000);
     },
-    [savedStyles, styleNameInput]
+    [allowStylePresets, handleLock, savedStyles, styleNameInput]
   );
 
   const handleDeleteSavedStyle = useCallback((id: string) => {
@@ -2013,8 +2281,13 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
             onClick={handleRandomStyle}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg transition-colors duration-75 active:scale-[0.98] cursor-pointer"
           >
-            <Shuffle className="w-3.5 h-3.5" />
+            {allowAdvanced ? (
+              <Shuffle className="w-3.5 h-3.5" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+            )}
             <span>Random style</span>
+            {!allowAdvanced && <PlanBadge tier="pro" className="text-[9px] px-1 py-0" />}
           </button>
           <button
             type="button"
@@ -2038,11 +2311,21 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
               style.fgColor === preset.fg &&
               style.gradientMode === preset.gradMode &&
               style.gradientColor2 === preset.grad2;
+            const locked =
+              (preset.gradMode !== 'none' && !allowGradients) ||
+              (preset.customEyes && !allowEyeColors);
             return (
               <button
                 key={preset.name}
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  if (locked) {
+                    handleLock(
+                      `${preset.name} Color Preset`,
+                      'Unlock gradient and multi-tone brand color presets with the Pro plan.'
+                    );
+                    return;
+                  }
                   update({
                     fgColor: preset.fg,
                     gradientColor2: preset.grad2,
@@ -2053,16 +2336,18 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
                     bgColor: preset.bgColor || '#FFFFFF',
                     bgMode: preset.bgMode || 'solid',
                     transparentBg: false,
-                  })
-                }
+                  });
+                }}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors duration-75 active:scale-[0.97] cursor-pointer ${
-                  isSelected
+                  isSelected && !locked
                     ? 'bg-white dark:bg-slate-900 border-blue-600 text-blue-700 dark:text-blue-300 shadow-xs'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                    : locked
+                      ? 'bg-white/70 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-blue-400'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                 }`}
               >
                 <span
-                  className="w-3 h-3 rounded-xs shrink-0"
+                  className={`w-3 h-3 rounded-xs shrink-0 ${locked ? 'opacity-70' : ''}`}
                   style={{
                     background:
                       preset.gradMode === 'none'
@@ -2071,6 +2356,7 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
                   }}
                 />
                 <span>{preset.name}</span>
+                {locked && <Lock className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400" />}
               </button>
             );
           })}
@@ -2092,8 +2378,13 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
               type="submit"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 border border-blue-200 dark:border-blue-800 rounded-lg transition-colors duration-75 cursor-pointer"
             >
-              <BookmarkPlus className="w-3.5 h-3.5" />
+              {allowStylePresets ? (
+                <BookmarkPlus className="w-3.5 h-3.5" />
+              ) : (
+                <Lock className="w-3.5 h-3.5" />
+              )}
               <span>{styleSavedToast ? 'Style saved!' : 'Save my style'}</span>
+              {!allowStylePresets && <PlanBadge tier="pro" className="text-[9px] px-1 py-0" />}
             </button>
           </form>
 
@@ -2169,6 +2460,8 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
               dotShape={style.dotShape}
               eyeFrameShape={style.eyeFrameShape}
               eyeCenterShape={style.eyeCenterShape}
+              allowAdvanced={allowAdvanced}
+              onLock={handleLock}
               onUpdate={update}
             />
           )}
@@ -2185,6 +2478,7 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Palette className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               <span>Dot Colors, Gradients &amp; Separate Eye Colors</span>
+              {(!allowGradients || !allowEyeColors) && <PlanBadge tier="pro" />}
             </span>
             <ChevronDown
               className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
@@ -2202,6 +2496,9 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
               customEyeColors={style.customEyeColors}
               eyeFrameColor={style.eyeFrameColor}
               eyeCenterColor={style.eyeCenterColor}
+              allowGradients={allowGradients}
+              allowEyeColors={allowEyeColors}
+              onLock={handleLock}
               onUpdate={update}
             />
           )}
@@ -2218,6 +2515,7 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Layers className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               <span>Background Color, Gradient, Texture &amp; Card</span>
+              {!allowCanvas && <PlanBadge tier="pro" />}
             </span>
             <ChevronDown
               className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
@@ -2240,6 +2538,9 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
               bgImageBlur={style.bgImageBlur}
               bgImageBrightness={style.bgImageBrightness}
               qrPanelColor={style.qrPanelColor}
+              allowCanvas={allowCanvas}
+              allowTransparent={allowTransparent}
+              onLock={handleLock}
               onUpdate={update}
             />
           )}
@@ -2256,6 +2557,7 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
             <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <ImagePlus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               <span>Center Logo &amp; Built-In Stickers</span>
+              {!allowLogo && <PlanBadge tier="pro" />}
               {hasActiveLogo && (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                   <Check className="w-3.5 h-3.5" />
@@ -2279,6 +2581,8 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
               logoSizePercent={style.logoSizePercent}
               logoPaddingPercent={style.logoPaddingPercent}
               logoBgEnabled={style.logoBgEnabled}
+              allowLogo={allowLogo}
+              onLock={handleLock}
               onUpdate={update}
             />
           )}
@@ -2310,6 +2614,8 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
               frameColor={style.frameColor}
               frameTextColor={style.frameTextColor}
               frameFontSize={style.frameFontSize}
+              allowAdvanced={allowAdvanced}
+              onLock={handleLock}
               onUpdate={update}
             />
           )}
@@ -2338,6 +2644,8 @@ export const QRCustomizationPanel = memo(function QRCustomizationPanel({
             <QualitySection
               exportSize={style.exportSize}
               errorCorrection={style.errorCorrection}
+              maxExportSize={maxExportSize}
+              onLock={handleLock}
               onUpdate={update}
             />
           )}

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   BarChart3,
   Download,
@@ -17,6 +16,7 @@ import {
   listDynamicQrScans,
 } from '../../utils/qrAccountService';
 import { downloadCsvFile } from '../admin/adminTypes';
+import { PlanBadge, useUpgradePrompt } from '../PlanLockUI';
 
 interface QrAnalyticsPanelProps {
   plan: AccountPlan;
@@ -26,6 +26,7 @@ interface QrAnalyticsPanelProps {
 type DateRangeKey = '7' | '30' | '90' | '365';
 
 export function QrAnalyticsPanel({ plan, dynamicQrs }: QrAnalyticsPanelProps) {
+  const { openUpgradePrompt } = useUpgradePrompt();
   const entitlements = getEntitlements(plan);
   const hasAdvanced = canUseFeature(plan, 'advancedAnalytics');
   const hasCharts = canUseFeature(plan, 'analyticsCharts');
@@ -154,7 +155,14 @@ export function QrAnalyticsPanel({ plan, dynamicQrs }: QrAnalyticsPanelProps) {
   }, [filteredScans]);
 
   const handleExportCsv = () => {
-    if (!hasCsvExport) return;
+    if (!hasCsvExport) {
+      openUpgradePrompt({
+        requiredPlan: 'pro',
+        featureName: 'CSV Analytics Export',
+        description: 'Export raw Dynamic QR scan events, timestamps, device types, browsers, and region hints to CSV with Pro.',
+      });
+      return;
+    }
     const scope = selectedQrRecord ? selectedQrRecord.shortId : 'all-dynamic-qrs';
     downloadCsvFile(
       `qrbloom-analytics-${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -174,7 +182,14 @@ export function QrAnalyticsPanel({ plan, dynamicQrs }: QrAnalyticsPanelProps) {
   };
 
   const handleExportPdf = async () => {
-    if (!hasPdfExport) return;
+    if (!hasPdfExport) {
+      openUpgradePrompt({
+        requiredPlan: 'pro',
+        featureName: 'PDF Analytics Reports',
+        description: 'Generate downloadable executive PDF scan reports for clients and stakeholders with the Pro plan.',
+      });
+      return;
+    }
     setExportingPdf(true);
     try {
       const { jsPDF } = await import('jspdf');
@@ -281,10 +296,21 @@ export function QrAnalyticsPanel({ plan, dynamicQrs }: QrAnalyticsPanelProps) {
               )}
             </select>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs text-slate-500 dark:text-slate-400">
-              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Date filters (Pro)</span>
-            </span>
+            <button
+              type="button"
+              onClick={() =>
+                openUpgradePrompt({
+                  requiredPlan: 'pro',
+                  featureName: 'Analytics Date Filters',
+                  description: 'Filter scan history across 7, 30, and 90 days (up to 365 days on Premium).',
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:border-blue-400 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <span>Date filters</span>
+              <PlanBadge tier="pro" className="text-[9px] px-1 py-0" />
+            </button>
           )}
         </div>
 
@@ -302,27 +328,35 @@ export function QrAnalyticsPanel({ plan, dynamicQrs }: QrAnalyticsPanelProps) {
           <button
             type="button"
             onClick={handleExportCsv}
-            disabled={!hasCsvExport || filteredScans.length === 0}
+            disabled={hasCsvExport && filteredScans.length === 0}
             title={hasCsvExport ? 'Export CSV report' : 'Available on Pro and Premium'}
             className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>CSV {!hasCsvExport && '(Pro)'}</span>
+            {hasCsvExport ? (
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            )}
+            <span>CSV</span>
+            {!hasCsvExport && <PlanBadge tier="pro" className="text-[9px] px-1 py-0" />}
           </button>
 
           <button
             type="button"
             onClick={() => void handleExportPdf()}
-            disabled={!hasPdfExport || exportingPdf}
+            disabled={hasPdfExport && exportingPdf}
             title={hasPdfExport ? 'Export PDF report' : 'Available on Pro and Premium'}
             className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {exportingPdf ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-            ) : (
+            ) : hasPdfExport ? (
               <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             )}
-            <span>PDF {!hasPdfExport && '(Pro)'}</span>
+            <span>PDF</span>
+            {!hasPdfExport && <PlanBadge tier="pro" className="text-[9px] px-1 py-0" />}
           </button>
         </div>
       </div>
@@ -363,15 +397,25 @@ export function QrAnalyticsPanel({ plan, dynamicQrs }: QrAnalyticsPanelProps) {
               <p className="mt-0.5 text-[11px] text-slate-500">Duplicate/bot filtered</p>
             </>
           ) : (
-            <div className="mt-1.5 space-y-1">
-              <p className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Pro &amp; Premium</span>
+            <button
+              type="button"
+              onClick={() =>
+                openUpgradePrompt({
+                  requiredPlan: 'pro',
+                  featureName: 'Unique Scan Estimates',
+                  description: 'See deduplicated, bot-filtered unique scanner counts with the Pro or Premium plan.',
+                })
+              }
+              className="mt-1.5 space-y-1 text-left cursor-pointer group"
+            >
+              <p className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <Lock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                <PlanBadge tier="pro" />
               </p>
-              <Link to="/pricing" className="block text-[11px] font-semibold text-cyan-700 dark:text-cyan-400 hover:underline">
-                View plans
-              </Link>
-            </div>
+              <span className="block text-[11px] font-semibold text-cyan-700 dark:text-cyan-400 group-hover:underline">
+                Unlock via Contact Sales
+              </span>
+            </button>
           )}
         </div>
 
@@ -389,9 +433,21 @@ export function QrAnalyticsPanel({ plan, dynamicQrs }: QrAnalyticsPanelProps) {
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Daily Scan Activity</h3>
           {!hasCharts && (
-            <Link to="/pricing" className="text-[11px] font-semibold text-cyan-700 dark:text-cyan-400 hover:underline">
-              Unlock visual charts (Pro)
-            </Link>
+            <button
+              type="button"
+              onClick={() =>
+                openUpgradePrompt({
+                  requiredPlan: 'pro',
+                  featureName: 'Visual Analytics Charts',
+                  description: 'Unlock interactive daily trend bar charts and up to 90-day scan history (365 days on Premium).',
+                })
+              }
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-cyan-700 dark:text-cyan-400 hover:underline cursor-pointer"
+            >
+              <Lock className="w-3 h-3" aria-hidden="true" />
+              <span>Unlock visual charts</span>
+              <PlanBadge tier="pro" className="text-[9px] px-1 py-0" />
+            </button>
           )}
         </div>
 
@@ -497,14 +553,25 @@ export function QrAnalyticsPanel({ plan, dynamicQrs }: QrAnalyticsPanelProps) {
               </ul>
             )
           ) : (
-            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4 text-center space-y-1.5">
-              <Lock className="w-4 h-4 text-slate-400 mx-auto" aria-hidden="true" />
+            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4 text-center space-y-2">
+              <Lock className="w-4 h-4 text-blue-600 dark:text-blue-400 mx-auto" aria-hidden="true" />
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 Browser breakdown is included in Pro &amp; Premium.
               </p>
-              <Link to="/pricing" className="inline-block text-xs font-semibold text-cyan-700 dark:text-cyan-400 hover:underline">
-                Compare Plans
-              </Link>
+              <button
+                type="button"
+                onClick={() =>
+                  openUpgradePrompt({
+                    requiredPlan: 'pro',
+                    featureName: 'Browser & Platform Analytics',
+                    description: 'Identify Chrome, Safari, Firefox, Edge, and in-app scanners across your QR campaigns on Pro.',
+                  })
+                }
+                className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 dark:text-cyan-400 hover:underline cursor-pointer"
+              >
+                <span>Unlock with Pro</span>
+                <PlanBadge tier="pro" className="text-[9px] px-1 py-0" />
+              </button>
             </div>
           )}
         </section>

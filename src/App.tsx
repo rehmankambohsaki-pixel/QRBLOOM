@@ -697,7 +697,7 @@ export default function App() {
                 path="/bulk-qr-code-generator"
                 element={
                   <BulkQrPage
-                    maxBulkItems={siteSettings.maxBulkItems}
+                    maxBulkItems={Math.max(siteSettings.maxBulkItems || 0, 500)}
                     adsenseEnabled={siteSettings.adsenseEnabled}
                   />
                 }

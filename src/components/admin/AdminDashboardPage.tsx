@@ -34,6 +34,10 @@ import {
   syncExpiredSubscriptions,
   updateSubscriptionRequestStatus,
 } from '../../utils/manualSalesService';
+import {
+  listAllUserUsageForAdmin,
+  syncUserUsageByAdmin,
+} from '../../utils/qrAccountService';
 import { AdminAnalyticsTab } from './AdminAnalyticsTab';
 import { AdminCatalogTab, AdminSecurityTab } from './AdminCatalogSecurityTab';
 import { AdminInboxTab } from './AdminInboxTab';
@@ -124,7 +128,7 @@ export function AdminDashboardPage() {
       const [{ db }, { collection, doc, getDoc, getDocs, limit, query }] =
         await Promise.all([import('../../firebase'), import('firebase/firestore')]);
 
-      const [usersRes, visitorsRes, messagesRes, adminsRes, settingsRes, subReqRes, auditRes, salesCfgRes] =
+      const [usersRes, visitorsRes, messagesRes, adminsRes, settingsRes, subReqRes, auditRes, salesCfgRes, usageRes] =
         await Promise.allSettled([
           getDocs(query(collection(db, 'users'), limit(200))),
           getDocs(query(collection(db, 'visitors'), limit(200))),
@@ -134,9 +138,11 @@ export function AdminDashboardPage() {
           listAllSubscriptionRequests(),
           listSubscriptionAuditLogs(),
           fetchSalesContactConfig(),
+          listAllUserUsageForAdmin(),
         ]);
 
       const errors: string[] = [];
+      const usageMap = usageRes.status === 'fulfilled' ? usageRes.value : {};
 
       if (subReqRes.status === 'fulfilled') {
         setSubRequests(subReqRes.value);
@@ -156,8 +162,9 @@ export function AdminDashboardPage() {
         setUsers(
           usersRes.value.docs.map((snap) => {
             const d = snap.data() as Record<string, unknown>;
+            const uidStr = String(d.uid || snap.id);
             return {
-              uid: String(d.uid || snap.id),
+              uid: uidStr,
               displayName: String(d.displayName || 'QRBloom User'),
               email: String(d.email || ''),
               photoURL: String(d.photoURL || ''),
@@ -192,6 +199,7 @@ export function AdminDashboardPage() {
                   ? d.subscriptionNotice
                   : 'none',
               subscriptionNoticeAt: toDateOrNull(d.subscriptionNoticeAt),
+              usage: usageMap[uidStr] || null,
             };
           })
         );
@@ -300,7 +308,7 @@ export function AdminDashboardPage() {
             defaultExportSize: safeSize,
             maxBulkItems:
               typeof d.maxBulkItems === 'number'
-                ? Math.min(200, Math.max(10, Math.round(d.maxBulkItems)))
+                ? Math.min(500, Math.max(10, Math.round(d.maxBulkItems)))
                 : DEFAULT_SITE_SETTINGS.maxBulkItems,
             supportEmail:
               typeof d.supportEmail === 'string' && d.supportEmail
@@ -346,10 +354,25 @@ export function AdminDashboardPage() {
         import('../../firebase'),
         import('firebase/firestore'),
       ]);
-      await updateDoc(doc(db, 'users', uid), {
-        plan: nextPlan,
-        updatedAt: serverTimestamp(),
-      });
+      const isDowngradeToFree = nextPlan === 'free';
+      const patch = isDowngradeToFree
+        ? {
+            plan: 'free' as const,
+            subscriptionStatus: 'deactivated' as const,
+            billingCycle: 'none' as const,
+            subscriptionExpiresAt: null,
+            subscriptionNotice: 'deactivated' as const,
+            subscriptionNoticeAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }
+        : {
+            plan: nextPlan,
+            subscriptionStatus: 'active' as const,
+            subscriptionNotice: 'activated' as const,
+            subscriptionNoticeAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+      await updateDoc(doc(db, 'users', uid), patch);
       if (user && user.email && targetUser) {
         await recordPlanChangeAudit(
           { uid: user.uid, email: user.email },
@@ -362,12 +385,37 @@ export function AdminDashboardPage() {
         );
       }
       setUsers((prev) =>
-        prev.map((u) => (u.uid === uid ? { ...u, plan: nextPlan, updatedAt: new Date() } : u))
+        prev.map((u) =>
+          u.uid === uid
+            ? {
+                ...u,
+                plan: nextPlan,
+                subscriptionStatus: isDowngradeToFree ? 'deactivated' : 'active',
+                billingCycle: isDowngradeToFree ? 'none' : u.billingCycle,
+                subscriptionExpiresAt: isDowngradeToFree ? null : u.subscriptionExpiresAt,
+                subscriptionNotice: isDowngradeToFree ? 'deactivated' : 'activated',
+                subscriptionNoticeAt: new Date(),
+                updatedAt: new Date(),
+              }
+            : u
+        )
       );
       showToast('ok', `Updated account plan to ${nextPlan.toUpperCase()}.`);
       void listSubscriptionAuditLogs().then(setAuditLogs).catch(() => {});
     } catch (err) {
       showToast('err', err instanceof Error ? err.message : 'Failed to update user plan.');
+    }
+  };
+
+  const handleSyncUserUsage = async (uid: string) => {
+    try {
+      const synced = await syncUserUsageByAdmin(uid);
+      setUsers((prev) =>
+        prev.map((u) => (u.uid === uid ? { ...u, usage: synced } : u))
+      );
+      showToast('ok', 'Usage counters reconciled from live Firestore records.');
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to reconcile usage counters.');
     }
   };
 
@@ -612,7 +660,7 @@ export function AdminDashboardPage() {
         enableBlog: Boolean(next.enableBlog),
         defaultErrorCorrection: next.defaultErrorCorrection,
         defaultExportSize: next.defaultExportSize,
-        maxBulkItems: Math.min(200, Math.max(10, Math.round(next.maxBulkItems))),
+        maxBulkItems: Math.min(500, Math.max(10, Math.round(next.maxBulkItems))),
         supportEmail: next.supportEmail.trim().slice(0, 160),
         updatedAt: serverTimestamp(),
         updatedBy: user.uid,
@@ -853,6 +901,8 @@ export function AdminDashboardPage() {
                   onUpdatePlan={handleUpdateUserPlan}
                   onUpdateRole={handleUpdateUserRole}
                   onDeleteUserProfile={handleDeleteUser}
+                  onManageUser={() => setActiveTab('subscriptions')}
+                  onSyncUsage={handleSyncUserUsage}
                 />
               )}
               {activeTab === 'inbox' && (

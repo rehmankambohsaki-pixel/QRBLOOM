@@ -12,7 +12,7 @@ const BULK_PAGE_DATA = TOOL_PAGES_DATA.find(
 )!;
 
 export function BulkQrPage({
-  maxBulkItems = 200,
+  maxBulkItems = 500,
   adsenseEnabled = true,
 }: BulkQrPageProps) {
   return (

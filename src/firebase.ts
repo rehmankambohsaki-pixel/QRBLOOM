@@ -12,6 +12,9 @@ import {
   initializeFirestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { isFirestoreOfflineError } from './utils/authFirestoreTypes';
+
+export { isFirestoreOfflineError };
 
 const envAuthDomain =
   typeof import.meta !== 'undefined' &&
@@ -26,13 +29,13 @@ const resolvedConfig = envAuthDomain
 const app = getApps().length > 0 ? getApp() : initializeApp(resolvedConfig);
 
 // Pass firestoreDatabaseId explicitly — never rely on (default).
-// Force long-polling to avoid 10s WebChannel stalls behind proxies, VPNs, or preview iframes.
+// Auto-detect long-polling so healthy clients stream immediately while proxied networks fall back cleanly.
 function initFirestoreClient() {
   try {
     return initializeFirestore(
       app,
       {
-        experimentalForceLongPolling: true,
+        experimentalAutoDetectLongPolling: true,
         ...(typeof window !== 'undefined' ? { ignoreUndefinedProperties: true } : {}),
       },
       firebaseConfig.firestoreDatabaseId
@@ -130,10 +133,7 @@ export async function testFirestoreConnection(): Promise<void> {
     if (code === 'permission-denied' || code === 'not-found') {
       return;
     }
-    if (
-      error instanceof Error &&
-      error.message.toLowerCase().includes('the client is offline')
-    ) {
+    if (isFirestoreOfflineError(error)) {
       console.warn(
         'Firestore backend did not respond in time; continuing in offline mode until connection recovers.'
       );

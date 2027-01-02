@@ -41,6 +41,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'WhatsApp-inspired green card background with circular center icon and crisp scan panel.',
     qrType: 'whatsapp',
     sampleLabel: 'Chat on WhatsApp',
+    tier: 'pro',
     inputPatch: {
       whatsapp: {
         phone: '+14155550199',
@@ -78,6 +79,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Soft pastel blobs card with Instagram badge centered inside a clean white panel.',
     qrType: 'instagram',
     sampleLabel: 'Follow Us',
+    tier: 'premium',
     inputPatch: {
       instagram: {
         handleOrUrl: '@example_studio',
@@ -115,6 +117,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Soft blue abstract card paired with high-contrast dots and circular UPI icon.',
     qrType: 'upi',
     sampleLabel: 'Scan & Pay',
+    tier: 'pro',
     inputPatch: {
       upi: {
         vpa: 'demo@okaxis',
@@ -154,6 +157,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Fresh mint leaves card with circular WiFi emblem for cafes, homes, and offices.',
     qrType: 'wifi',
     sampleLabel: 'Join WiFi',
+    tier: 'pro',
     inputPatch: {
       wifi: {
         ssid: 'Guest_WiFi',
@@ -193,6 +197,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Warm beige waves card with cream quiet-zone panel tailored for dining tables.',
     qrType: 'url',
     sampleLabel: 'View Menu',
+    tier: 'pro',
     inputPatch: {
       url: 'https://example.com/sample-menu',
     },
@@ -221,6 +226,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Executive dark navy card with crisp white panel for instant vCard contact saving.',
     qrType: 'vcard',
     sampleLabel: 'Save Contact',
+    tier: 'pro',
     inputPatch: {
       vcard: {
         firstName: 'Jordan',
@@ -258,6 +264,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Vibrant sunset gradient card ready for conference passes, concerts, and invites.',
     qrType: 'event',
     sampleLabel: 'Event Pass',
+    tier: 'premium',
     inputPatch: {
       event: {
         title: 'Design & Tech Meetup',
@@ -293,6 +300,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Minimal cream decorative card designed for checkout counters and thank-you slips.',
     qrType: 'googlemaps',
     sampleLabel: 'Leave a Review',
+    tier: 'pro',
     inputPatch: {
       googlemaps: {
         placeOrUrl: 'https://g.page/r/example/review',
@@ -325,6 +333,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Clean cobalt-blue rounded modules with vCard contact sharing and a bold bottom callout.',
     qrType: 'vcard',
     sampleLabel: 'Save Contact',
+    tier: 'pro',
     inputPatch: {
       vcard: {
         firstName: 'Jordan',
@@ -363,6 +372,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Elegant connected rounded dots with leaf corners and a refined framed card for invitations and table signage.',
     qrType: 'url',
     sampleLabel: 'RSVP & Photos',
+    tier: 'free',
     inputPatch: {
       url: 'https://example.com/wedding-rsvp',
     },
@@ -392,6 +402,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'High-contrast emerald and slate styling framed for table tents and laminated menus.',
     qrType: 'url',
     sampleLabel: 'View Menu',
+    tier: 'free',
     inputPatch: {
       url: 'https://example.com/sample-menu',
     },
@@ -421,6 +432,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Adds event title, date, time, and venue directly to the attendee’s calendar with viewfinder brackets.',
     qrType: 'event',
     sampleLabel: 'Add to Calendar',
+    tier: 'pro',
     inputPatch: {
       event: {
         title: 'Product Design Summit 2026',
@@ -457,6 +469,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Includes the center platform badge with crisp cobalt gradient dots to boost social profile scans.',
     qrType: 'instagram',
     sampleLabel: 'Follow Us',
+    tier: 'pro',
     inputPatch: {
       instagram: {
         handleOrUrl: '@example_studio',
@@ -494,6 +507,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Lets visitors join your WiFi automatically without typing passwords—ideal for lobbies and rentals.',
     qrType: 'wifi',
     sampleLabel: 'Join WiFi',
+    tier: 'free',
     inputPatch: {
       wifi: {
         ssid: 'BloomCafe_Guest',
@@ -528,6 +542,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Classy leaf-corner dots inside a crisp speech-bubble frame with subtle dot texture for cafe tables.',
     qrType: 'url',
     sampleLabel: 'Menu',
+    tier: 'pro',
     inputPatch: {
       url: 'https://example.com/bistro-menu',
     },
@@ -559,6 +574,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Romantic rose palette with soft extra-rounded modules, rounded card, and a center heart sticker.',
     qrType: 'url',
     sampleLabel: 'Wedding Details',
+    tier: 'premium',
     inputPatch: {
       url: 'https://example.com/wedding-celebration',
     },
@@ -598,6 +614,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Vertical bar modules, cut-corner eyes, and layered graphic shadow card for crisp corporate cards.',
     qrType: 'vcard',
     sampleLabel: 'Save Contact',
+    tier: 'free',
     inputPatch: {
       vcard: {
         firstName: 'Amina',
@@ -635,6 +652,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Extra-rounded ocean dots with a built-in circular WiFi sticker inside a sleek smartphone bezel frame.',
     qrType: 'wifi',
     sampleLabel: 'Connect WiFi',
+    tier: 'pro',
     inputPatch: {
       wifi: {
         ssid: 'HarborRoasters_5G',
@@ -675,6 +693,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'High-trust emerald payment badge with shield corners and crisp UPI icon sticker for retail checkouts.',
     qrType: 'upi',
     sampleLabel: 'Pay Here',
+    tier: 'pro',
     inputPatch: {
       upi: {
         vpa: 'demo@okaxis',
@@ -715,6 +734,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Deep violet rounded modules styled inside a tear-stub ticket frame for admissions and raffles.',
     qrType: 'url',
     sampleLabel: 'Scan & Win',
+    tier: 'premium',
     inputPatch: {
       url: 'https://example.com/vip-ticket',
     },
@@ -745,6 +765,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'High-contrast magenta-violet gradient, crisp rounded finder eyes, YouTube badge, and ribbon banner.',
     qrType: 'youtube',
     sampleLabel: 'Follow Us',
+    tier: 'premium',
     inputPatch: {
       youtube: {
         handleOrUrl: '@ExampleStudio',
@@ -783,6 +804,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Precision indigo-cyan rounded dots and crisp finder eyes inside a phone showcase frame for app installs.',
     qrType: 'appstore',
     sampleLabel: 'Download App',
+    tier: 'pro',
     inputPatch: {
       appstore: {
         platform: 'apple',
@@ -817,6 +839,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Horizontal bar pattern with subtle wave texture and a tactile dashed-border frame for printed portfolios.',
     qrType: 'url',
     sampleLabel: 'View Work',
+    tier: 'pro',
     inputPatch: {
       url: 'https://example.com/portfolio',
     },
@@ -847,6 +870,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Geo-pin sticker with crisp classy dots and emerald border card for yard signs and property brochures.',
     qrType: 'geo',
     sampleLabel: 'Tour Home',
+    tier: 'pro',
     inputPatch: {
       geo: {
         latitude: '37.7749',
@@ -886,6 +910,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Warm crimson gradient with crisp rounded corners, heart center sticker, and soft card padding.',
     qrType: 'paypal',
     sampleLabel: 'Support Cause',
+    tier: 'premium',
     inputPatch: {
       paypal: {
         usernameOrUrl: 'communityreliefdemo',
@@ -926,6 +951,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Clean cobalt rounded modules over a fine notebook grid texture for syllabi, parent handouts, and folders.',
     qrType: 'url',
     sampleLabel: 'Class Portal',
+    tier: 'free',
     inputPatch: {
       url: 'https://example.com/classroom-guide',
     },
@@ -954,6 +980,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Refined classy dots with bronze-gold gradient and soft speech-bubble label for appointment cards.',
     qrType: 'whatsapp',
     sampleLabel: 'Book Visit',
+    tier: 'pro',
     inputPatch: {
       whatsapp: {
         phone: '+14155550199',
@@ -995,6 +1022,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Repaired high-contrast navy & indigo banner template built specifically for gym timetables and member check-ins.',
     qrType: 'text',
     sampleLabel: 'Class Schedule',
+    tier: 'pro',
     inputPatch: {
       text: 'Class Schedule\nMon/Wed/Fri 07:00 - Strength Training\nTue/Thu 18:00 - HIIT Cardio\nSat 09:00 - Mobility & Yoga',
     },
@@ -1024,6 +1052,7 @@ export const QR_TEMPLATES: QRTemplateItem[] = [
     description: 'Vibrant sunset orange & crimson rounded modules, star center sticker, and festive ribbon banner.',
     qrType: 'url',
     sampleLabel: 'Stage Map',
+    tier: 'premium',
     inputPatch: {
       url: 'https://example.com/festival-lineup',
     },

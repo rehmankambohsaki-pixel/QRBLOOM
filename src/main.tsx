@@ -5,6 +5,7 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { TapTransitionProvider } from './hooks/useTapTransition.tsx';
 import { AuthProvider } from './contexts/AuthContext.tsx';
+import { UpgradePromptProvider } from './components/PlanLockUI.tsx';
 import './index.css';
 
 function removeInitialSplash() {
@@ -21,9 +22,11 @@ createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
     <BrowserRouter>
       <AuthProvider>
-        <TapTransitionProvider>
-          <App />
-        </TapTransitionProvider>
+        <UpgradePromptProvider>
+          <TapTransitionProvider>
+            <App />
+          </TapTransitionProvider>
+        </UpgradePromptProvider>
       </AuthProvider>
     </BrowserRouter>
   </ErrorBoundary>

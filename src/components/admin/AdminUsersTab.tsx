@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  CreditCard,
   Download,
   Eye,
   Loader2,
+  RefreshCw,
   Search,
   Trash2,
   X,
@@ -15,7 +17,12 @@ import {
   formatShortDate,
 } from './adminTypes';
 
-import type { PlanTier } from '../../config/plans';
+import {
+  getCurrentMonthPeriod,
+  getEntitlements,
+  isMonthlyCounterCurrent,
+  type PlanTier,
+} from '../../config/plans';
 
 interface AdminUsersTabProps {
   users: AdminUserRecord[];
@@ -23,6 +30,8 @@ interface AdminUsersTabProps {
   onUpdatePlan: (uid: string, nextPlan: PlanTier) => Promise<void>;
   onUpdateRole: (uid: string, nextRole: 'user' | 'admin') => Promise<void>;
   onDeleteUserProfile: (uid: string) => Promise<void>;
+  onManageUser?: (user: AdminUserRecord) => void;
+  onSyncUsage?: (uid: string) => Promise<void>;
 }
 
 type UserFilter = 'all' | 'free' | 'pro' | 'premium' | 'unverified' | 'google' | 'password' | 'admin';
@@ -33,12 +42,16 @@ export function AdminUsersTab({
   onUpdatePlan,
   onUpdateRole,
   onDeleteUserProfile,
+  onManageUser,
+  onSyncUsage,
 }: AdminUsersTabProps) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<UserFilter>('all');
   const [busyUid, setBusyUid] = useState<string | null>(null);
+  const [syncingUsageUid, setSyncingUsageUid] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUserRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminUserRecord | null>(null);
+  const currentPeriod = getCurrentMonthPeriod();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -185,6 +198,8 @@ export function AdminUsersTab({
                   <th className="px-3 py-3 font-semibold">Method</th>
                   <th className="px-3 py-3 font-semibold">Status</th>
                   <th className="px-3 py-3 font-semibold">Plan</th>
+                  <th className="px-3 py-3 font-semibold">Sub / Expiry</th>
+                  <th className="px-3 py-3 font-semibold">Usage ({currentPeriod})</th>
                   <th className="px-3 py-3 font-semibold">Role</th>
                   <th className="px-3 py-3 font-semibold">Joined</th>
                   <th className="px-4 py-3 font-semibold text-right">Actions</th>
@@ -194,6 +209,17 @@ export function AdminUsersTab({
                 {filtered.map((u) => {
                   const isBusy = busyUid === u.uid;
                   const isSelf = u.uid === currentAdminUid;
+                  const ent = getEntitlements(u.plan);
+                  const dynCount = u.usage?.activeDynamicQrCount ?? 0;
+                  const savedCount = u.usage?.savedQrCount ?? 0;
+                  const scanCount =
+                    u.usage && isMonthlyCounterCurrent(u.usage.monthlyScanPeriod)
+                      ? u.usage.monthlyScanCount
+                      : 0;
+                  const expired =
+                    u.plan !== 'free' &&
+                    u.subscriptionExpiresAt &&
+                    u.subscriptionExpiresAt.getTime() <= Date.now();
                   return (
                     <tr key={u.uid} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                       <td className="px-4 py-3">
@@ -241,6 +267,31 @@ export function AdminUsersTab({
                           <option value="premium" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Premium</option>
                         </select>
                       </td>
+                      <td className="px-3 py-3 text-xs whitespace-nowrap">
+                        <div className="space-y-0.5">
+                          <span
+                            className={`inline-block font-semibold capitalize ${
+                              expired
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : u.subscriptionStatus === 'active'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : u.subscriptionStatus === 'deactivated'
+                                    ? 'text-rose-700 dark:text-rose-400'
+                                    : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            {expired ? 'Expired' : u.subscriptionStatus || 'free'}
+                          </span>
+                          <p className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                            {u.subscriptionExpiresAt ? formatShortDate(u.subscriptionExpiresAt) : '—'}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-[11px] tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        <div>Dyn: <strong>{dynCount}</strong>/{ent.dynamicQrLimit}</div>
+                        <div>Scans: <strong>{scanCount.toLocaleString()}</strong>/{ent.monthlyScanLimit.toLocaleString()}</div>
+                        <div>Saved: <strong>{savedCount}</strong>/{ent.savedQrLimit}</div>
+                      </td>
                       <td className="px-3 py-3 whitespace-nowrap">
                         <button
                           type="button"
@@ -263,6 +314,17 @@ export function AdminUsersTab({
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
+                          {onManageUser && (
+                            <button
+                              type="button"
+                              onClick={() => onManageUser(u)}
+                              title="Manage subscription"
+                              aria-label={`Manage subscription for ${u.email}`}
+                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-cyan-700 dark:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-950/50 cursor-pointer"
+                            >
+                              <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => setSelectedUser(u)}
@@ -366,7 +428,60 @@ export function AdminUsersTab({
                   {formatDateTime(selectedUser.lastLoginAt)}
                 </dd>
               </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500 dark:text-slate-400">Subscription Expiry</dt>
+                <dd className="tabular-nums text-slate-800 dark:text-slate-200">
+                  {formatDateTime(selectedUser.subscriptionExpiresAt || null)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <dt className="text-slate-500 dark:text-slate-400">Active Dynamic QRs</dt>
+                <dd className="tabular-nums font-semibold text-slate-900 dark:text-white">
+                  {selectedUser.usage?.activeDynamicQrCount ?? 0} / {getEntitlements(selectedUser.plan).dynamicQrLimit}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500 dark:text-slate-400">Monthly Scans ({currentPeriod})</dt>
+                <dd className="tabular-nums font-semibold text-slate-900 dark:text-white">
+                  {(
+                    selectedUser.usage &&
+                    isMonthlyCounterCurrent(selectedUser.usage.monthlyScanPeriod)
+                      ? selectedUser.usage.monthlyScanCount
+                      : 0
+                  ).toLocaleString()}{' '}
+                  / {getEntitlements(selectedUser.plan).monthlyScanLimit.toLocaleString()}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500 dark:text-slate-400">Saved QRs</dt>
+                <dd className="tabular-nums font-semibold text-slate-900 dark:text-white">
+                  {selectedUser.usage?.savedQrCount ?? 0} / {getEntitlements(selectedUser.plan).savedQrLimit}
+                </dd>
+              </div>
             </dl>
+            {onSyncUsage && (
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Reconcile counters from live records
+                </span>
+                <button
+                  type="button"
+                  disabled={syncingUsageUid === selectedUser.uid}
+                  onClick={async () => {
+                    setSyncingUsageUid(selectedUser.uid);
+                    try {
+                      await onSyncUsage(selectedUser.uid);
+                    } finally {
+                      setSyncingUsageUid(null);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncingUsageUid === selectedUser.uid ? 'animate-spin' : ''}`} />
+                  <span>Sync Usage</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -37,6 +37,182 @@ service cloud.firestore {
       );
     }
 
+    // Plan, Expiry & Monthly Usage Helpers (Server-Time Authoritative)
+    function currentMonthPeriod() {
+      return string(request.time.year()) + '-' + (
+        request.time.month() < 10
+          ? '0' + string(request.time.month())
+          : string(request.time.month())
+      );
+    }
+
+    function effectivePlanForUid(uid) {
+      let u = get(/databases/$(database)/documents/users/$(uid)).data;
+      return (
+        u.plan in ['pro', 'premium']
+        && (!('subscriptionStatus' in u) || u.subscriptionStatus == 'active')
+        && (!('subscriptionExpiresAt' in u) || u.subscriptionExpiresAt == null || u.subscriptionExpiresAt > request.time)
+      ) ? u.plan : 'free';
+    }
+
+    function dynamicQrLimitFor(plan) {
+      return plan == 'premium' ? 200 : (plan == 'pro' ? 50 : 3);
+    }
+
+    function savedQrLimitFor(plan) {
+      return plan == 'premium' ? 500 : (plan == 'pro' ? 100 : 10);
+    }
+
+    function monthlyScanLimitFor(plan) {
+      return plan == 'premium' ? 100000 : (plan == 'pro' ? 20000 : 500);
+    }
+
+    function isValidUserUsage(data) {
+      return data.keys().hasAll([
+          'uid',
+          'activeDynamicQrCount',
+          'savedQrCount',
+          'monthlyScanCount',
+          'monthlyScanPeriod',
+          'lastDynamicQrId',
+          'lastSavedQrId',
+          'lastScanId',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'activeDynamicQrCount',
+          'savedQrCount',
+          'monthlyScanCount',
+          'monthlyScanPeriod',
+          'lastDynamicQrId',
+          'lastSavedQrId',
+          'lastScanId',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.activeDynamicQrCount is int && data.activeDynamicQrCount >= 0 && data.activeDynamicQrCount <= 500
+        && data.savedQrCount is int && data.savedQrCount >= 0 && data.savedQrCount <= 1000
+        && data.monthlyScanCount is int && data.monthlyScanCount >= 0 && data.monthlyScanCount <= 1000000
+        && data.monthlyScanPeriod is string && data.monthlyScanPeriod.size() == 7
+        && data.monthlyScanPeriod.matches('^[0-9]{4}-[0-9]{2}$')
+        && data.lastDynamicQrId is string && data.lastDynamicQrId.size() <= 64
+        && (data.lastDynamicQrId == '' || isValidShortId(data.lastDynamicQrId))
+        && data.lastSavedQrId is string && data.lastSavedQrId.size() <= 64
+        && (data.lastSavedQrId == '' || isValidId(data.lastSavedQrId))
+        && data.lastScanId is string && data.lastScanId.size() <= 64
+        && (data.lastScanId == '' || isValidId(data.lastScanId))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOwnerUsageCreate(userId, data) {
+      return isValidUserUsage(data)
+        && data.uid == userId
+        && data.monthlyScanCount == 0
+        && data.monthlyScanPeriod == currentMonthPeriod()
+        && data.lastScanId == ''
+        && data.updatedAt == request.time
+        && (
+          (
+            data.activeDynamicQrCount == 1
+            && data.savedQrCount == 0
+            && data.lastDynamicQrId != ''
+            && data.lastSavedQrId == ''
+            && !exists(/databases/$(database)/documents/dynamicQrs/$(data.lastDynamicQrId))
+            && getAfter(/databases/$(database)/documents/dynamicQrs/$(data.lastDynamicQrId)).data.ownerUid == userId
+            && getAfter(/databases/$(database)/documents/dynamicQrs/$(data.lastDynamicQrId)).data.active == true
+          )
+          || (
+            data.activeDynamicQrCount == 0
+            && data.savedQrCount == 1
+            && data.lastSavedQrId != ''
+            && data.lastDynamicQrId == ''
+            && !exists(/databases/$(database)/documents/users/$(userId)/savedQrs/$(data.lastSavedQrId))
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/savedQrs/$(data.lastSavedQrId))
+          )
+        );
+    }
+
+    function isValidOwnerUsageDelta(userId, next, prev) {
+      return next.uid == prev.uid
+        && next.monthlyScanCount == prev.monthlyScanCount
+        && next.monthlyScanPeriod == prev.monthlyScanPeriod
+        && next.lastScanId == prev.lastScanId
+        && next.updatedAt == request.time
+        && (
+          // Increment activeDynamicQrCount on create or reactivate
+          (
+            next.savedQrCount == prev.savedQrCount
+            && next.lastSavedQrId == prev.lastSavedQrId
+            && next.activeDynamicQrCount == prev.activeDynamicQrCount + 1
+            && next.activeDynamicQrCount <= dynamicQrLimitFor(effectivePlanForUid(userId))
+            && next.lastDynamicQrId != ''
+            && (
+              !exists(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId))
+              || (
+                get(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)).data.ownerUid == userId
+                && get(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)).data.active == false
+              )
+            )
+            && getAfter(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)).data.ownerUid == userId
+            && getAfter(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)).data.active == true
+          )
+          // Decrement activeDynamicQrCount on pause or delete
+          || (
+            next.savedQrCount == prev.savedQrCount
+            && next.lastSavedQrId == prev.lastSavedQrId
+            && prev.activeDynamicQrCount > 0
+            && next.activeDynamicQrCount == prev.activeDynamicQrCount - 1
+            && next.lastDynamicQrId != ''
+            && get(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)).data.ownerUid == userId
+            && get(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)).data.active == true
+            && (
+              !existsAfter(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId))
+              || getAfter(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)).data.active == false
+            )
+          )
+          // Increment savedQrCount on create
+          || (
+            next.activeDynamicQrCount == prev.activeDynamicQrCount
+            && next.lastDynamicQrId == prev.lastDynamicQrId
+            && next.savedQrCount == prev.savedQrCount + 1
+            && next.savedQrCount <= savedQrLimitFor(effectivePlanForUid(userId))
+            && next.lastSavedQrId != ''
+            && !exists(/databases/$(database)/documents/users/$(userId)/savedQrs/$(next.lastSavedQrId))
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/savedQrs/$(next.lastSavedQrId))
+          )
+          // Decrement savedQrCount on delete
+          || (
+            next.activeDynamicQrCount == prev.activeDynamicQrCount
+            && next.lastDynamicQrId == prev.lastDynamicQrId
+            && prev.savedQrCount > 0
+            && next.savedQrCount == prev.savedQrCount - 1
+            && next.lastSavedQrId != ''
+            && exists(/databases/$(database)/documents/users/$(userId)/savedQrs/$(next.lastSavedQrId))
+            && !existsAfter(/databases/$(database)/documents/users/$(userId)/savedQrs/$(next.lastSavedQrId))
+          )
+        );
+    }
+
+    function isValidScanUsageIncrement(userId, next, prev) {
+      let period = currentMonthPeriod();
+      let expectedCount = prev.monthlyScanPeriod == period ? prev.monthlyScanCount + 1 : 1;
+      return next.uid == prev.uid
+        && next.activeDynamicQrCount == prev.activeDynamicQrCount
+        && next.savedQrCount == prev.savedQrCount
+        && next.lastSavedQrId == prev.lastSavedQrId
+        && next.monthlyScanPeriod == period
+        && next.monthlyScanCount == expectedCount
+        && next.monthlyScanCount <= monthlyScanLimitFor(effectivePlanForUid(userId))
+        && next.lastDynamicQrId != ''
+        && next.lastScanId != ''
+        && get(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)).data.ownerUid == userId
+        && get(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)).data.active == true
+        && !exists(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)/scans/$(next.lastScanId))
+        && existsAfter(/databases/$(database)/documents/dynamicQrs/$(next.lastDynamicQrId)/scans/$(next.lastScanId))
+        && next.updatedAt == request.time;
+    }
+
     // Entity Validation Blueprints
     function isValidAdminUser(data) {
       return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
@@ -120,7 +296,7 @@ service cloud.firestore {
         && data.enableBlog is bool
         && data.defaultErrorCorrection in ['L', 'M', 'Q', 'H']
         && data.defaultExportSize in [256, 512, 1024, 2048]
-        && data.maxBulkItems is int && data.maxBulkItems >= 10 && data.maxBulkItems <= 200
+        && data.maxBulkItems is int && data.maxBulkItems >= 10 && data.maxBulkItems <= 500
         && data.supportEmail is string && data.supportEmail.size() >= 3 && data.supportEmail.size() <= 160
         && data.updatedAt is timestamp
         && isValidId(data.updatedBy);
@@ -354,6 +530,8 @@ service cloud.firestore {
           'active',
           'totalScans',
           'uniqueScans',
+          'monthlyScans',
+          'monthlyScanPeriod',
           'createdAt',
           'updatedAt'
         ])
@@ -366,6 +544,8 @@ service cloud.firestore {
         && data.active is bool
         && data.totalScans is int && data.totalScans >= 0 && data.totalScans <= 100000000
         && data.uniqueScans is int && data.uniqueScans >= 0 && data.uniqueScans <= 100000000
+        && (!('monthlyScans' in data) || (data.monthlyScans is int && data.monthlyScans >= 0 && data.monthlyScans <= 10000000))
+        && (!('monthlyScanPeriod' in data) || (data.monthlyScanPeriod is string && data.monthlyScanPeriod.size() == 7 && data.monthlyScanPeriod.matches('^[0-9]{4}-[0-9]{2}$')))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -466,7 +646,7 @@ service cloud.firestore {
         );
       allow delete: if isAdmin();
 
-      // Subcollection: /users/{userId}/savedQrs/{qrId} (Strictly isolated to owner or Admin)
+      // Subcollection: /users/{userId}/savedQrs/{qrId} (Strictly isolated to owner or Admin; plan cap enforced via /userUsage)
       match /savedQrs/{qrId} {
         allow get, list: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
         allow create: if isValidId(userId)
@@ -477,7 +657,9 @@ service cloud.firestore {
           && incoming().qrId == qrId
           && incoming().ownerUid == userId
           && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time;
+          && incoming().updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/userUsage/$(userId)).data.lastSavedQrId == qrId
+          && getAfter(/databases/$(database)/documents/userUsage/$(userId)).data.savedQrCount <= savedQrLimitFor(effectivePlanForUid(userId));
         allow update: if isValidId(userId)
           && isValidId(qrId)
           && isSignedIn()
@@ -489,6 +671,25 @@ service cloud.firestore {
           && incoming().updatedAt == request.time;
         allow delete: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
       }
+    }
+
+    // Collection: /userUsage/{userId} (Non-PII counters enforcing plan limits and monthly scan resets atomically; list strictly Admin)
+    match /userUsage/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && (
+          (isSignedIn() && request.auth.uid == userId && isValidOwnerUsageCreate(userId, incoming()))
+          || (isAdmin() && isValidUserUsage(incoming()) && incoming().uid == userId && incoming().updatedAt == request.time)
+        );
+      allow update: if isValidId(userId)
+        && isValidUserUsage(incoming())
+        && (
+          (isSignedIn() && request.auth.uid == userId && isValidOwnerUsageDelta(userId, incoming(), existing()))
+          || isValidScanUsageIncrement(userId, incoming(), existing())
+          || (isAdmin() && incoming().uid == existing().uid && incoming().updatedAt == request.time)
+        );
+      allow delete: if isAdmin();
     }
 
     // Collection: /dynamicQrs/{shortId} (Active doc readable publicly for redirect; owner/Admin manage)
@@ -505,8 +706,17 @@ service cloud.firestore {
         && incoming().ownerUid == request.auth.uid
         && incoming().totalScans == 0
         && incoming().uniqueScans == 0
+        && (!('monthlyScans' in incoming()) || incoming().monthlyScans == 0)
+        && (!('monthlyScanPeriod' in incoming()) || incoming().monthlyScanPeriod == currentMonthPeriod())
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          incoming().active == false
+          || (
+            getAfter(/databases/$(database)/documents/userUsage/$(request.auth.uid)).data.lastDynamicQrId == shortId
+            && getAfter(/databases/$(database)/documents/userUsage/$(request.auth.uid)).data.activeDynamicQrCount <= dynamicQrLimitFor(effectivePlanForUid(request.auth.uid))
+          )
+        );
       allow update: if isValidShortId(shortId)
         && isValidDynamicQr(incoming())
         && (
@@ -526,23 +736,47 @@ service cloud.firestore {
               'active',
               'updatedAt'
             ])
+            && (
+              isAdmin()
+              || !(existing().active == false && incoming().active == true)
+              || (
+                getAfter(/databases/$(database)/documents/userUsage/$(existing().ownerUid)).data.lastDynamicQrId == shortId
+                && getAfter(/databases/$(database)/documents/userUsage/$(existing().ownerUid)).data.activeDynamicQrCount <= dynamicQrLimitFor(effectivePlanForUid(existing().ownerUid))
+              )
+            )
           )
           || (
             existing().active == true
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'totalScans',
               'uniqueScans',
+              'monthlyScans',
+              'monthlyScanPeriod',
               'updatedAt'
             ])
             && incoming().totalScans == existing().totalScans + 1
             && incoming().uniqueScans >= existing().uniqueScans
             && incoming().uniqueScans <= existing().uniqueScans + 1
+            && incoming().monthlyScanPeriod == currentMonthPeriod()
+            && incoming().monthlyScans == (
+              ('monthlyScanPeriod' in existing() && existing().monthlyScanPeriod == currentMonthPeriod() && 'monthlyScans' in existing())
+                ? existing().monthlyScans + 1
+                : 1
+            )
+            && incoming().monthlyScans <= monthlyScanLimitFor(effectivePlanForUid(existing().ownerUid))
+            && (
+              !exists(/databases/$(database)/documents/userUsage/$(existing().ownerUid))
+              || (
+                getAfter(/databases/$(database)/documents/userUsage/$(existing().ownerUid)).data.monthlyScanPeriod == currentMonthPeriod()
+                && getAfter(/databases/$(database)/documents/userUsage/$(existing().ownerUid)).data.monthlyScanCount <= monthlyScanLimitFor(effectivePlanForUid(existing().ownerUid))
+              )
+            )
             && incoming().updatedAt == request.time
           )
         );
       allow delete: if isValidShortId(shortId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
 
-      // Subcollection: /dynamicQrs/{shortId}/scans/{scanId} (Public append only for active QRs; read/delete owner or Admin)
+      // Subcollection: /dynamicQrs/{shortId}/scans/{scanId} (Public append only for active QRs within owner monthly scan cap; read/delete owner or Admin)
       match /scans/{scanId} {
         allow get, list, delete: if isValidShortId(shortId)
           && isSignedIn()
@@ -556,7 +790,14 @@ service cloud.firestore {
           && isValidDynamicQrScan(incoming())
           && incoming().scanId == scanId
           && incoming().shortId == shortId
-          && incoming().scannedAt == request.time;
+          && incoming().scannedAt == request.time
+          && (
+            !exists(/databases/$(database)/documents/userUsage/$(get(/databases/$(database)/documents/dynamicQrs/$(shortId)).data.ownerUid))
+            || (
+              getAfter(/databases/$(database)/documents/userUsage/$(get(/databases/$(database)/documents/dynamicQrs/$(shortId)).data.ownerUid)).data.lastScanId == scanId
+              && getAfter(/databases/$(database)/documents/userUsage/$(get(/databases/$(database)/documents/dynamicQrs/$(shortId)).data.ownerUid)).data.monthlyScanCount <= monthlyScanLimitFor(effectivePlanForUid(get(/databases/$(database)/documents/dynamicQrs/$(shortId)).data.ownerUid))
+            )
+          );
         allow update: if false;
       }
     }

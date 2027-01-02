@@ -1,4 +1,5 @@
 import type { QRStyleConfig, QRType } from '../types/qr';
+import { getCurrentMonthPeriod, getEffectiveMonthlyScanCount } from '../config/plans';
 import { DEFAULT_QR_STYLE } from './qrSvgCore';
 
 export interface SavedQrRecord {
@@ -22,6 +23,8 @@ export interface DynamicQrRecord {
   active: boolean;
   totalScans: number;
   uniqueScans: number;
+  monthlyScans: number;
+  monthlyScanPeriod: string;
   createdAt: Date | null;
   updatedAt: Date | null;
 }
@@ -37,6 +40,18 @@ export interface DynamicQrScanRecord {
   isBot: boolean;
   visitorHash: string;
   scannedAt: Date | null;
+}
+
+export interface UserUsageRecord {
+  uid: string;
+  activeDynamicQrCount: number;
+  savedQrCount: number;
+  monthlyScanCount: number;
+  monthlyScanPeriod: string;
+  lastDynamicQrId: string;
+  lastSavedQrId: string;
+  lastScanId: string;
+  updatedAt: Date | null;
 }
 
 const SHORT_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -243,6 +258,133 @@ function getTodayBucket(): string {
   return `${y}-${m}-${d}`;
 }
 
+function mapUserUsageDoc(uid: string, d: Record<string, unknown>): UserUsageRecord {
+  const storedPeriod = typeof d.monthlyScanPeriod === 'string' ? d.monthlyScanPeriod : getCurrentMonthPeriod();
+  const storedScanCount = typeof d.monthlyScanCount === 'number' && Number.isFinite(d.monthlyScanCount)
+    ? Math.max(0, Math.floor(d.monthlyScanCount))
+    : 0;
+  return {
+    uid: String(d.uid || uid),
+    activeDynamicQrCount:
+      typeof d.activeDynamicQrCount === 'number' && Number.isFinite(d.activeDynamicQrCount)
+        ? Math.max(0, Math.floor(d.activeDynamicQrCount))
+        : 0,
+    savedQrCount:
+      typeof d.savedQrCount === 'number' && Number.isFinite(d.savedQrCount)
+        ? Math.max(0, Math.floor(d.savedQrCount))
+        : 0,
+    monthlyScanCount: getEffectiveMonthlyScanCount(storedScanCount, storedPeriod),
+    monthlyScanPeriod: storedPeriod,
+    lastDynamicQrId: typeof d.lastDynamicQrId === 'string' ? d.lastDynamicQrId : '',
+    lastSavedQrId: typeof d.lastSavedQrId === 'string' ? d.lastSavedQrId : '',
+    lastScanId: typeof d.lastScanId === 'string' ? d.lastScanId : '',
+    updatedAt: toDateOrNull(d.updatedAt),
+  };
+}
+
+function mapDynamicQrDoc(id: string, uidFallback: string, d: Record<string, unknown>): DynamicQrRecord {
+  const period = typeof d.monthlyScanPeriod === 'string' ? d.monthlyScanPeriod : '';
+  const rawMonthly = typeof d.monthlyScans === 'number' && Number.isFinite(d.monthlyScans) ? d.monthlyScans : 0;
+  return {
+    shortId: String(d.shortId || id),
+    ownerUid: String(d.ownerUid || uidFallback),
+    label: String(d.label || 'Dynamic QR'),
+    qrType: 'url',
+    targetUrl: String(d.targetUrl || ''),
+    style: parseStyleJson(d.styleJson),
+    active: Boolean(d.active),
+    totalScans: typeof d.totalScans === 'number' && Number.isFinite(d.totalScans) ? d.totalScans : 0,
+    uniqueScans: typeof d.uniqueScans === 'number' && Number.isFinite(d.uniqueScans) ? d.uniqueScans : 0,
+    monthlyScans: getEffectiveMonthlyScanCount(rawMonthly, period),
+    monthlyScanPeriod: period || getCurrentMonthPeriod(),
+    createdAt: toDateOrNull(d.createdAt),
+    updatedAt: toDateOrNull(d.updatedAt),
+  };
+}
+
+function mapUsageError(error: unknown, fallback: string): Error {
+  const code = (error as { code?: unknown })?.code;
+  if (code === 'permission-denied') {
+    return new Error('Plan limit reached or action not permitted for your active subscription. Please upgrade to continue.');
+  }
+  return error instanceof Error ? error : new Error(fallback);
+}
+
+// ---------- Usage Tracking (/userUsage/{uid}) ----------
+
+export async function getUserUsage(uid: string): Promise<UserUsageRecord | null> {
+  const [{ db }, { doc, getDoc }] = await Promise.all([
+    import('../firebase'),
+    import('firebase/firestore'),
+  ]);
+  try {
+    const snap = await getDoc(doc(db, 'userUsage', uid));
+    if (!snap.exists()) return null;
+    return mapUserUsageDoc(uid, snap.data() as Record<string, unknown>);
+  } catch {
+    return null;
+  }
+}
+
+export async function listAllUserUsageForAdmin(maxDocs = 250): Promise<Record<string, UserUsageRecord>> {
+  const [{ db }, { collection, getDocs, limit, query }] = await Promise.all([
+    import('../firebase'),
+    import('firebase/firestore'),
+  ]);
+  const snap = await getDocs(query(collection(db, 'userUsage'), limit(maxDocs)));
+  const map: Record<string, UserUsageRecord> = {};
+  for (const docSnap of snap.docs) {
+    map[docSnap.id] = mapUserUsageDoc(docSnap.id, docSnap.data() as Record<string, unknown>);
+  }
+  return map;
+}
+
+export async function syncUserUsageByAdmin(uid: string): Promise<UserUsageRecord> {
+  const [{ db }, { collection, doc, getDocs, query, serverTimestamp, setDoc, where }] =
+    await Promise.all([import('../firebase'), import('firebase/firestore')]);
+
+  const currentPeriod = getCurrentMonthPeriod();
+  const [savedSnap, dynSnap] = await Promise.all([
+    getDocs(collection(db, 'users', uid, 'savedQrs')),
+    getDocs(query(collection(db, 'dynamicQrs'), where('ownerUid', '==', uid))),
+  ]);
+
+  let activeDynamicQrCount = 0;
+  let monthlyScanCount = 0;
+  for (const dSnap of dynSnap.docs) {
+    const d = dSnap.data() as Record<string, unknown>;
+    if (d.active === true) activeDynamicQrCount += 1;
+    const p = typeof d.monthlyScanPeriod === 'string' ? d.monthlyScanPeriod : '';
+    const m = typeof d.monthlyScans === 'number' && Number.isFinite(d.monthlyScans) ? d.monthlyScans : 0;
+    monthlyScanCount += getEffectiveMonthlyScanCount(m, p);
+  }
+
+  const payload = {
+    uid,
+    activeDynamicQrCount,
+    savedQrCount: savedSnap.size,
+    monthlyScanCount,
+    monthlyScanPeriod: currentPeriod,
+    lastDynamicQrId: '',
+    lastSavedQrId: '',
+    lastScanId: '',
+    updatedAt: serverTimestamp(),
+  };
+
+  await setDoc(doc(db, 'userUsage', uid), payload);
+  return {
+    uid,
+    activeDynamicQrCount,
+    savedQrCount: savedSnap.size,
+    monthlyScanCount,
+    monthlyScanPeriod: currentPeriod,
+    lastDynamicQrId: '',
+    lastSavedQrId: '',
+    lastScanId: '',
+    updatedAt: new Date(),
+  };
+}
+
 // ---------- Cloud Saved Static QRs (/users/{uid}/savedQrs) ----------
 
 export async function saveQrToAccount(
@@ -261,13 +403,19 @@ export async function saveQrToAccount(
   const qrId = generateRecordId('qr');
   const label = sanitizeLabel(input.label, `${input.qrType.toUpperCase()} QR`);
   const styleJson = serializeStyleCompact(input.style);
+  const currentPeriod = getCurrentMonthPeriod();
 
-  const [{ db }, { doc, serverTimestamp, setDoc }] = await Promise.all([
+  const [{ db }, { doc, getDoc, serverTimestamp, writeBatch }] = await Promise.all([
     import('../firebase'),
     import('firebase/firestore'),
   ]);
 
-  await setDoc(doc(db, 'users', uid, 'savedQrs', qrId), {
+  const usageRef = doc(db, 'userUsage', uid);
+  const qrRef = doc(db, 'users', uid, 'savedQrs', qrId);
+  const usageSnap = await getDoc(usageRef);
+  const batch = writeBatch(db);
+
+  batch.set(qrRef, {
     qrId,
     ownerUid: uid,
     qrType: input.qrType.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'url',
@@ -277,6 +425,34 @@ export async function saveQrToAccount(
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
+
+  if (usageSnap.exists()) {
+    const prev = usageSnap.data() as Record<string, unknown>;
+    const prevSaved = typeof prev.savedQrCount === 'number' ? Math.max(0, Math.floor(prev.savedQrCount)) : 0;
+    batch.update(usageRef, {
+      savedQrCount: prevSaved + 1,
+      lastSavedQrId: qrId,
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.set(usageRef, {
+      uid,
+      activeDynamicQrCount: 0,
+      savedQrCount: 1,
+      monthlyScanCount: 0,
+      monthlyScanPeriod: currentPeriod,
+      lastDynamicQrId: '',
+      lastSavedQrId: qrId,
+      lastScanId: '',
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    throw mapUsageError(err, 'Unable to save QR code.');
+  }
 
   const now = new Date();
   return {
@@ -306,7 +482,7 @@ export async function countSavedQrs(uid: string): Promise<number> {
   }
 }
 
-export async function listSavedQrs(uid: string, maxDocs = 100): Promise<SavedQrRecord[]> {
+export async function listSavedQrs(uid: string, maxDocs = 500): Promise<SavedQrRecord[]> {
   const [{ db }, { collection, getDocs, limit, query }] = await Promise.all([
     import('../firebase'),
     import('firebase/firestore'),
@@ -331,11 +507,30 @@ export async function listSavedQrs(uid: string, maxDocs = 100): Promise<SavedQrR
 }
 
 export async function deleteSavedQr(uid: string, qrId: string): Promise<void> {
-  const [{ db }, { deleteDoc, doc }] = await Promise.all([
+  const [{ db }, { deleteDoc, doc, getDoc, serverTimestamp, writeBatch }] = await Promise.all([
     import('../firebase'),
     import('firebase/firestore'),
   ]);
-  await deleteDoc(doc(db, 'users', uid, 'savedQrs', qrId));
+  const qrRef = doc(db, 'users', uid, 'savedQrs', qrId);
+  const usageRef = doc(db, 'userUsage', uid);
+  const usageSnap = await getDoc(usageRef);
+
+  if (usageSnap.exists()) {
+    const prev = usageSnap.data() as Record<string, unknown>;
+    const prevSaved = typeof prev.savedQrCount === 'number' ? Math.max(0, Math.floor(prev.savedQrCount)) : 0;
+    const batch = writeBatch(db);
+    batch.delete(qrRef);
+    if (prevSaved > 0) {
+      batch.update(usageRef, {
+        savedQrCount: prevSaved - 1,
+        lastSavedQrId: qrId,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } else {
+    await deleteDoc(qrRef);
+  }
 }
 
 // ---------- Dynamic QRs (/dynamicQrs/{shortId}) ----------
@@ -355,8 +550,9 @@ export async function createDynamicQr(
   const label = sanitizeLabel(input.label, 'Dynamic QR Link');
   const style = input.style || DEFAULT_QR_STYLE;
   const styleJson = serializeStyleCompact(style);
+  const currentPeriod = getCurrentMonthPeriod();
 
-  const [{ db }, { doc, getDoc, serverTimestamp, setDoc }] = await Promise.all([
+  const [{ db }, { doc, getDoc, serverTimestamp, writeBatch }] = await Promise.all([
     import('../firebase'),
     import('firebase/firestore'),
   ]);
@@ -372,7 +568,12 @@ export async function createDynamicQr(
     }
   }
 
-  await setDoc(doc(db, 'dynamicQrs', shortId), {
+  const qrRef = doc(db, 'dynamicQrs', shortId);
+  const usageRef = doc(db, 'userUsage', uid);
+  const usageSnap = await getDoc(usageRef);
+  const batch = writeBatch(db);
+
+  batch.set(qrRef, {
     shortId,
     ownerUid: uid,
     label,
@@ -382,9 +583,40 @@ export async function createDynamicQr(
     active: true,
     totalScans: 0,
     uniqueScans: 0,
+    monthlyScans: 0,
+    monthlyScanPeriod: currentPeriod,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
+
+  if (usageSnap.exists()) {
+    const prev = usageSnap.data() as Record<string, unknown>;
+    const prevActive =
+      typeof prev.activeDynamicQrCount === 'number' ? Math.max(0, Math.floor(prev.activeDynamicQrCount)) : 0;
+    batch.update(usageRef, {
+      activeDynamicQrCount: prevActive + 1,
+      lastDynamicQrId: shortId,
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.set(usageRef, {
+      uid,
+      activeDynamicQrCount: 1,
+      savedQrCount: 0,
+      monthlyScanCount: 0,
+      monthlyScanPeriod: currentPeriod,
+      lastDynamicQrId: shortId,
+      lastSavedQrId: '',
+      lastScanId: '',
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    throw mapUsageError(err, 'Unable to create Dynamic QR.');
+  }
 
   const now = new Date();
   return {
@@ -397,6 +629,8 @@ export async function createDynamicQr(
     active: true,
     totalScans: 0,
     uniqueScans: 0,
+    monthlyScans: 0,
+    monthlyScanPeriod: currentPeriod,
     createdAt: now,
     updatedAt: now,
   };
@@ -413,22 +647,9 @@ export async function listDynamicQrs(uid: string, maxDocs = 250): Promise<Dynami
     limit(maxDocs)
   );
   const snap = await getDocs(q);
-  const items = snap.docs.map((docSnap) => {
-    const d = docSnap.data() as Record<string, unknown>;
-    return {
-      shortId: String(d.shortId || docSnap.id),
-      ownerUid: String(d.ownerUid || uid),
-      label: String(d.label || 'Dynamic QR'),
-      qrType: 'url' as const,
-      targetUrl: String(d.targetUrl || ''),
-      style: parseStyleJson(d.styleJson),
-      active: Boolean(d.active),
-      totalScans: typeof d.totalScans === 'number' && Number.isFinite(d.totalScans) ? d.totalScans : 0,
-      uniqueScans: typeof d.uniqueScans === 'number' && Number.isFinite(d.uniqueScans) ? d.uniqueScans : 0,
-      createdAt: toDateOrNull(d.createdAt),
-      updatedAt: toDateOrNull(d.updatedAt),
-    };
-  });
+  const items = snap.docs.map((docSnap) =>
+    mapDynamicQrDoc(docSnap.id, uid, docSnap.data() as Record<string, unknown>)
+  );
   return items.sort(
     (a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0)
   );
@@ -443,20 +664,7 @@ export async function getDynamicQrPublic(shortId: string): Promise<DynamicQrReco
   try {
     const snap = await getDoc(doc(db, 'dynamicQrs', shortId));
     if (!snap.exists()) return null;
-    const d = snap.data() as Record<string, unknown>;
-    return {
-      shortId: String(d.shortId || snap.id),
-      ownerUid: String(d.ownerUid || ''),
-      label: String(d.label || 'Dynamic QR'),
-      qrType: 'url',
-      targetUrl: String(d.targetUrl || ''),
-      style: parseStyleJson(d.styleJson),
-      active: Boolean(d.active),
-      totalScans: typeof d.totalScans === 'number' && Number.isFinite(d.totalScans) ? d.totalScans : 0,
-      uniqueScans: typeof d.uniqueScans === 'number' && Number.isFinite(d.uniqueScans) ? d.uniqueScans : 0,
-      createdAt: toDateOrNull(d.createdAt),
-      updatedAt: toDateOrNull(d.updatedAt),
-    };
+    return mapDynamicQrDoc(snap.id, '', snap.data() as Record<string, unknown>);
   } catch {
     return null;
   }
@@ -487,60 +695,191 @@ export async function updateDynamicQr(
   if (patch.active !== undefined) {
     updatePayload.active = Boolean(patch.active);
   }
-  const [{ db }, { doc, serverTimestamp, updateDoc }] = await Promise.all([
+  const [{ db }, { doc, getDoc, serverTimestamp, updateDoc, writeBatch }] = await Promise.all([
     import('../firebase'),
     import('firebase/firestore'),
   ]);
+
+  const qrRef = doc(db, 'dynamicQrs', shortId);
   updatePayload.updatedAt = serverTimestamp();
-  await updateDoc(doc(db, 'dynamicQrs', shortId), updatePayload);
+
+  if (patch.active === undefined) {
+    await updateDoc(qrRef, updatePayload);
+    return;
+  }
+
+  const existingSnap = await getDoc(qrRef);
+  if (!existingSnap.exists()) {
+    throw new Error('Dynamic QR code not found.');
+  }
+  const existingData = existingSnap.data() as Record<string, unknown>;
+  const ownerUid = String(existingData.ownerUid || '');
+  const wasActive = Boolean(existingData.active);
+  const nextActive = Boolean(patch.active);
+
+  if (!ownerUid || wasActive === nextActive) {
+    await updateDoc(qrRef, updatePayload);
+    return;
+  }
+
+  const usageRef = doc(db, 'userUsage', ownerUid);
+  const usageSnap = await getDoc(usageRef);
+  const batch = writeBatch(db);
+  batch.update(qrRef, updatePayload);
+
+  if (usageSnap.exists()) {
+    const prev = usageSnap.data() as Record<string, unknown>;
+    const prevActive =
+      typeof prev.activeDynamicQrCount === 'number' ? Math.max(0, Math.floor(prev.activeDynamicQrCount)) : 0;
+    const nextCount = nextActive ? prevActive + 1 : Math.max(0, prevActive - 1);
+    batch.update(usageRef, {
+      activeDynamicQrCount: nextCount,
+      lastDynamicQrId: shortId,
+      updatedAt: serverTimestamp(),
+    });
+  } else if (nextActive) {
+    batch.set(usageRef, {
+      uid: ownerUid,
+      activeDynamicQrCount: 1,
+      savedQrCount: 0,
+      monthlyScanCount: 0,
+      monthlyScanPeriod: getCurrentMonthPeriod(),
+      lastDynamicQrId: shortId,
+      lastSavedQrId: '',
+      lastScanId: '',
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    throw mapUsageError(err, 'Failed to update Dynamic QR status.');
+  }
 }
 
 export async function deleteDynamicQr(shortId: string): Promise<void> {
   if (!isValidShortId(shortId)) return;
-  const [{ db }, { deleteDoc, doc }] = await Promise.all([
+  const [{ db }, { deleteDoc, doc, getDoc, serverTimestamp, writeBatch }] = await Promise.all([
     import('../firebase'),
     import('firebase/firestore'),
   ]);
-  await deleteDoc(doc(db, 'dynamicQrs', shortId));
+  const qrRef = doc(db, 'dynamicQrs', shortId);
+  const snap = await getDoc(qrRef);
+  if (!snap.exists()) return;
+
+  const data = snap.data() as Record<string, unknown>;
+  const ownerUid = String(data.ownerUid || '');
+  const wasActive = Boolean(data.active);
+
+  if (wasActive && ownerUid) {
+    const usageRef = doc(db, 'userUsage', ownerUid);
+    const usageSnap = await getDoc(usageRef);
+    if (usageSnap.exists()) {
+      const prev = usageSnap.data() as Record<string, unknown>;
+      const prevActive =
+        typeof prev.activeDynamicQrCount === 'number' ? Math.max(0, Math.floor(prev.activeDynamicQrCount)) : 0;
+      const batch = writeBatch(db);
+      batch.delete(qrRef);
+      if (prevActive > 0) {
+        batch.update(usageRef, {
+          activeDynamicQrCount: prevActive - 1,
+          lastDynamicQrId: shortId,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      return;
+    }
+  }
+  await deleteDoc(qrRef);
 }
 
-export async function recordDynamicQrScan(shortId: string): Promise<void> {
-  if (!isValidShortId(shortId)) return;
+export async function recordDynamicQrScan(
+  shortId: string,
+  ownerUidHint?: string
+): Promise<boolean> {
+  if (!isValidShortId(shortId)) return false;
   const { deviceType, browserFamily, isBot } = parseUserAgentInfo();
   const isDuplicate = checkAndMarkDuplicateScan(shortId);
   const countryHint = getCoarseRegionHint();
   const visitorHash = getAnonVisitorHash();
   const dayBucket = getTodayBucket();
+  const currentPeriod = getCurrentMonthPeriod();
   const scanId = generateRecordId('sc');
   const countAsUnique = !isBot && !isDuplicate;
 
-  const [{ db }, { doc, increment, serverTimestamp, setDoc, updateDoc }] = await Promise.all([
+  const [{ db }, { doc, getDoc, serverTimestamp, writeBatch }] = await Promise.all([
     import('../firebase'),
     import('firebase/firestore'),
   ]);
 
-  const scanRef = doc(db, 'dynamicQrs', shortId, 'scans', scanId);
   const parentRef = doc(db, 'dynamicQrs', shortId);
+  const parentSnap = await getDoc(parentRef);
+  if (!parentSnap.exists()) return false;
+  const parentData = parentSnap.data() as Record<string, unknown>;
+  if (!parentData.active) return false;
 
-  await Promise.allSettled([
-    setDoc(scanRef, {
-      scanId,
-      shortId,
-      dayBucket,
-      deviceType,
-      browserFamily,
-      countryHint,
-      isDuplicate,
-      isBot,
-      visitorHash,
-      scannedAt: serverTimestamp(),
-    }),
-    updateDoc(parentRef, {
-      totalScans: increment(1),
-      ...(countAsUnique ? { uniqueScans: increment(1) } : {}),
-      updatedAt: serverTimestamp(),
-    }),
-  ]);
+  const ownerUid = ownerUidHint || String(parentData.ownerUid || '');
+  const prevTotal = typeof parentData.totalScans === 'number' ? parentData.totalScans : 0;
+  const prevUnique = typeof parentData.uniqueScans === 'number' ? parentData.uniqueScans : 0;
+  const prevPeriod = typeof parentData.monthlyScanPeriod === 'string' ? parentData.monthlyScanPeriod : '';
+  const prevMonthly =
+    prevPeriod === currentPeriod && typeof parentData.monthlyScans === 'number'
+      ? parentData.monthlyScans
+      : 0;
+
+  const scanRef = doc(db, 'dynamicQrs', shortId, 'scans', scanId);
+  const batch = writeBatch(db);
+
+  batch.set(scanRef, {
+    scanId,
+    shortId,
+    dayBucket,
+    deviceType,
+    browserFamily,
+    countryHint,
+    isDuplicate,
+    isBot,
+    visitorHash,
+    scannedAt: serverTimestamp(),
+  });
+
+  batch.update(parentRef, {
+    totalScans: prevTotal + 1,
+    uniqueScans: countAsUnique ? prevUnique + 1 : prevUnique,
+    monthlyScans: prevMonthly + 1,
+    monthlyScanPeriod: currentPeriod,
+    updatedAt: serverTimestamp(),
+  });
+
+  if (ownerUid) {
+    const usageRef = doc(db, 'userUsage', ownerUid);
+    const usageSnap = await getDoc(usageRef);
+    if (usageSnap.exists()) {
+      const u = usageSnap.data() as Record<string, unknown>;
+      const uPrevPeriod = typeof u.monthlyScanPeriod === 'string' ? u.monthlyScanPeriod : '';
+      const uNextMonthly =
+        uPrevPeriod === currentPeriod && typeof u.monthlyScanCount === 'number'
+          ? Math.max(0, Math.floor(u.monthlyScanCount)) + 1
+          : 1;
+      batch.update(usageRef, {
+        monthlyScanPeriod: currentPeriod,
+        monthlyScanCount: uNextMonthly,
+        lastDynamicQrId: shortId,
+        lastScanId: scanId,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  }
+
+  try {
+    await batch.commit();
+    return true;
+  } catch {
+    // Expected when the owner's monthly scan cap has been reached — redirect still proceeds safely
+    return false;
+  }
 }
 
 export async function listDynamicQrScans(

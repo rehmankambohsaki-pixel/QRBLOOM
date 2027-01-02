@@ -50,3 +50,25 @@ export function buildFirestoreErrorInfo(
     path,
   };
 }
+
+export function isFirestoreOfflineError(error: unknown): boolean {
+  if (!error) return false;
+  const code =
+    typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code || '').toLowerCase()
+      : '';
+  if (code === 'unavailable') return true;
+  const message =
+    error instanceof Error
+      ? error.message.toLowerCase()
+      : String(error).toLowerCase();
+  return (
+    message.includes('the client is offline') ||
+    message.includes('could not reach cloud firestore') ||
+    message.includes('client is offline') ||
+    message.includes('failed to fetch') ||
+    message.includes('network') ||
+    message.includes('offline')
+  );
+}
+

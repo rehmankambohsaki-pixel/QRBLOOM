@@ -97,8 +97,8 @@ test('WhatsApp message and URL generation include plan, cycle, email, and reques
   assert.match(msg, /sara@example\.com/);
   assert.match(msg, /subreq_12345678/);
 
-  const waUrl = buildWhatsappUrl('+923001234567', msg);
-  assert.ok(waUrl && waUrl.startsWith('https://wa.me/923001234567?text='));
+  const waUrl = buildWhatsappUrl('923326290405', msg);
+  assert.ok(waUrl && waUrl.startsWith('https://wa.me/923326290405?text='));
   assert.ok(waUrl.includes(encodeURIComponent('sara@example.com')));
 });
 
@@ -108,27 +108,30 @@ test('Telegram URL handles phone numbers (copyable), usernames (prefill), and bl
   assert.equal(phoneTg.url, 'https://t.me/+923001234567');
   assert.equal(phoneTg.supportsPrefill, false);
 
-  const userTg = buildTelegramUrl('@qrbloom_sales', 'Upgrade Pro');
+  const userTg = buildTelegramUrl('@PrimeDeveloperLtd', 'Upgrade Pro');
   assert.ok(userTg);
-  assert.equal(userTg.url, 'https://t.me/qrbloom_sales?text=Upgrade%20Pro');
+  assert.equal(userTg.url, 'https://t.me/PrimeDeveloperLtd?text=Upgrade%20Pro');
   assert.equal(userTg.supportsPrefill, true);
+  assert.equal(userTg.displayLabel, '@PrimeDeveloperLtd');
 
-  const linkTg = buildTelegramUrl('https://t.me/qrbloom_sales', 'Hi');
+  const linkTg = buildTelegramUrl('https://t.me/PrimeDeveloperLtd', 'Hi');
   assert.ok(linkTg);
+  assert.equal(linkTg.url, 'https://t.me/PrimeDeveloperLtd?text=Hi');
   assert.equal(linkTg.supportsPrefill, true);
+  assert.equal(linkTg.displayLabel, '@PrimeDeveloperLtd');
 
   assert.equal(buildTelegramUrl('javascript:alert(1)', 'Hi'), null);
   assert.equal(buildTelegramUrl('http://evil.example', 'Hi'), null);
 
   const badCfg = validateSalesContactInput({
-    whatsappNumber: '+923001234567',
+    whatsappNumber: '923326290405',
     telegramContact: 'javascript:alert(1)',
   });
   assert.equal(badCfg.ok, false);
 
   const goodCfg = validateSalesContactInput({
-    whatsappNumber: '+923001234567',
-    telegramContact: '+923001234567',
+    whatsappNumber: '923326290405',
+    telegramContact: 'https://t.me/PrimeDeveloperLtd',
     salesNotice: '9 AM - 10 PM',
   });
   assert.equal(goodCfg.ok, true);

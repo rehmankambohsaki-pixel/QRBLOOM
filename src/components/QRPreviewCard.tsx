@@ -14,6 +14,7 @@ import {
   FileText,
   Image as ImageIcon,
   Link2,
+  Lock,
   Mail,
   MessageCircle,
   Send,
@@ -44,7 +45,8 @@ import { renderQRAsync } from '../utils/qrWorkerClient';
 import { TranslationDict } from '../utils/i18n';
 import { BouncingDotsLoader } from './SkeletonLoaders';
 import { useAuth } from '../contexts/AuthContext';
-import { getEntitlements } from '../config/plans';
+import { canUseFeature, getEntitlements } from '../config/plans';
+import { PlanBadge, useUpgradePrompt } from './PlanLockUI';
 
 const LIVE_PREVIEW_RENDER_SIZE = 280;
 
@@ -106,8 +108,22 @@ export const QRPreviewCard = memo(function QRPreviewCard({
   onQrExported,
   t,
 }: QRPreviewCardProps) {
-  const { user, plan, ensureInitialized } = useAuth();
+  const { user, plan, ensureInitialized, refreshUsage } = useAuth();
+  const { openUpgradePrompt } = useUpgradePrompt();
+  const entitlements = useMemo(() => getEntitlements(plan), [plan]);
+  const canSvgExport = canUseFeature(plan, 'svgExport');
+  const canPdfExport = canUseFeature(plan, 'pdfExport');
+  const canTransparentPng = canUseFeature(plan, 'transparentPngExport');
   const normalizedStyle = useMemo(() => normalizeQRStyle(style), [style]);
+  const exportStyle = useMemo(
+    () => ({
+      ...normalizedStyle,
+      exportSize: Math.min(normalizedStyle.exportSize || 1024, entitlements.maxExportSize),
+      bgMode: !canTransparentPng && normalizedStyle.bgMode === 'transparent' ? 'solid' : normalizedStyle.bgMode,
+      transparentBg: !canTransparentPng ? false : normalizedStyle.transparentBg,
+    }),
+    [normalizedStyle, entitlements.maxExportSize, canTransparentPng]
+  );
   const [payloadExpanded, setPayloadExpanded] = useState(false);
   const [savingCloud, setSavingCloud] = useState(false);
   const [cloudNotice, setCloudNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -379,48 +395,80 @@ export const QRPreviewCard = memo(function QRPreviewCard({
 
   const handleDownloadPng = useCallback(async () => {
     if (validationError || previewState.error) return;
-    await downloadQRAsPng(livePayload, normalizedStyle, `qrbloom-${activeType}.png`);
-    onSaveHistorySnapshot(livePayload, normalizedStyle);
+    await downloadQRAsPng(livePayload, exportStyle, `qrbloom-${activeType}.png`);
+    onSaveHistorySnapshot(livePayload, exportStyle);
     onQrExported?.(activeType);
-    showToast('PNG downloaded');
-  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+    showToast(`PNG downloaded (${exportStyle.exportSize}px)`);
+  }, [validationError, previewState.error, livePayload, exportStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
 
   const handleDownloadSvg = useCallback(() => {
     if (validationError || previewState.error) return;
-    downloadQRAsSvg(livePayload, normalizedStyle, `qrbloom-${activeType}.svg`);
-    onSaveHistorySnapshot(livePayload, normalizedStyle);
+    if (!canSvgExport) {
+      openUpgradePrompt({
+        featureName: 'SVG Vector Export',
+        requiredPlan: 'pro',
+        description: 'Download infinitely crisp, print-ready SVG vector QR codes on Pro ($1/mo) and Premium ($3/mo).',
+      });
+      return;
+    }
+    downloadQRAsSvg(livePayload, exportStyle, `qrbloom-${activeType}.svg`);
+    onSaveHistorySnapshot(livePayload, exportStyle);
     onQrExported?.(activeType);
     showToast('SVG downloaded');
-  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+  }, [validationError, previewState.error, canSvgExport, openUpgradePrompt, livePayload, exportStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
 
   const handleDownloadPdf = useCallback(async () => {
     if (validationError || previewState.error) return;
-    await downloadQRAsPdf(livePayload, normalizedStyle, `qrbloom-${activeType}.pdf`);
-    onSaveHistorySnapshot(livePayload, normalizedStyle);
+    if (!canPdfExport) {
+      openUpgradePrompt({
+        featureName: 'PDF Print Export',
+        requiredPlan: 'pro',
+        description: 'Export high-resolution, print-ready PDF QR files on Pro ($1/mo) and Premium ($3/mo).',
+      });
+      return;
+    }
+    await downloadQRAsPdf(livePayload, exportStyle, `qrbloom-${activeType}.pdf`);
+    onSaveHistorySnapshot(livePayload, exportStyle);
     onQrExported?.(activeType);
     showToast('PDF downloaded');
-  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+  }, [validationError, previewState.error, canPdfExport, openUpgradePrompt, livePayload, exportStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
 
   const handleDownloadTransparentPng = useCallback(async () => {
     if (validationError || previewState.error) return;
+    if (!canTransparentPng) {
+      openUpgradePrompt({
+        featureName: 'Transparent PNG Export',
+        requiredPlan: 'pro',
+        description: 'Download QR codes with transparent backgrounds for packaging, overlays, and design tools on Pro ($1/mo) and Premium ($3/mo).',
+      });
+      return;
+    }
     await downloadQRAsTransparentPanelPng(
       livePayload,
-      normalizedStyle,
+      exportStyle,
       `qrbloom-${activeType}-transparent.png`
     );
-    onSaveHistorySnapshot(livePayload, normalizedStyle);
+    onSaveHistorySnapshot(livePayload, exportStyle);
     onQrExported?.(activeType);
     showToast('Transparent PNG downloaded');
-  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
+  }, [validationError, previewState.error, canTransparentPng, openUpgradePrompt, livePayload, exportStyle, activeType, onSaveHistorySnapshot, onQrExported, showToast]);
 
   const handleCopySvg = useCallback(async () => {
     if (validationError || previewState.error) return;
-    const svg = buildQRSvg(livePayload, normalizedStyle, normalizedStyle.exportSize);
+    if (!canSvgExport) {
+      openUpgradePrompt({
+        featureName: 'Copy SVG Markup',
+        requiredPlan: 'pro',
+        description: 'Copy clean vector SVG code directly into Figma, Illustrator, or HTML on Pro ($1/mo) and Premium ($3/mo).',
+      });
+      return;
+    }
+    const svg = buildQRSvg(livePayload, exportStyle, exportStyle.exportSize);
     await navigator.clipboard.writeText(svg);
     onQrExported?.(activeType);
     setCopiedType('svg');
     window.setTimeout(() => setCopiedType(null), 2000);
-  }, [validationError, previewState.error, livePayload, normalizedStyle, activeType, onQrExported]);
+  }, [validationError, previewState.error, canSvgExport, openUpgradePrompt, livePayload, exportStyle, activeType, onQrExported]);
 
   const handleCopyPayload = useCallback(async () => {
     await navigator.clipboard.writeText(livePayload);
@@ -507,9 +555,12 @@ export const QRPreviewCard = memo(function QRPreviewCard({
       const ent = getEntitlements(plan);
       const currentCount = await countSavedQrs(user.uid);
       if (currentCount >= ent.savedQrLimit) {
-        setCloudNotice({
-          kind: 'err',
-          text: `You reached your ${ent.label} plan limit (${ent.savedQrLimit} saved QRs). Visit Pricing to compare tiers.`,
+        const nextTier = plan === 'pro' ? 'premium' : 'pro';
+        openUpgradePrompt({
+          featureName: 'More Cloud Saved QR Codes',
+          requiredPlan: nextTier,
+          limitSummary: `You have reached your ${ent.label} plan limit (${currentCount} / ${ent.savedQrLimit} saved QR codes).`,
+          description: `Upgrade to ${nextTier === 'premium' ? 'Premium (500 saved QRs)' : 'Pro (100 saved QRs)'} to keep more static QR codes in your cloud dashboard.`,
         });
         return;
       }
@@ -518,8 +569,9 @@ export const QRPreviewCard = memo(function QRPreviewCard({
         qrType: activeType,
         label: shortLabel,
         payload: livePayload,
-        style: normalizedStyle,
+        style: exportStyle,
       });
+      void refreshUsage();
       setCloudNotice({ kind: 'ok', text: 'Saved to your QRBloom account dashboard.' });
     } catch (err) {
       setCloudNotice({
@@ -529,7 +581,7 @@ export const QRPreviewCard = memo(function QRPreviewCard({
     } finally {
       setSavingCloud(false);
     }
-  }, [validationError, previewState.error, isEmptyPlaceholder, ensureInitialized, user, plan, livePayload, activeType, normalizedStyle]);
+  }, [validationError, previewState.error, isEmptyPlaceholder, ensureInitialized, user, plan, openUpgradePrompt, livePayload, activeType, exportStyle, refreshUsage]);
 
   const isHttpUrl = /^https?:\/\//i.test(livePayload.trim());
   const isMultilinePayload = livePayload.includes('\n') || livePayload.length > 64;
@@ -688,20 +740,38 @@ export const QRPreviewCard = memo(function QRPreviewCard({
             type="button"
             disabled={Boolean(renderError)}
             onClick={handleDownloadSvg}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 active:bg-blue-200/70 disabled:opacity-50 rounded-xl border border-blue-200 dark:border-blue-800 transition-colors duration-75 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-semibold rounded-xl border transition-colors duration-75 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-50 ${
+              canSvgExport
+                ? 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 active:bg-blue-200/70 border-blue-200 dark:border-blue-800'
+                : 'text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 hover:bg-amber-50 dark:hover:bg-amber-950/30 border-slate-200 dark:border-slate-700'
+            }`}
           >
-            <FileCode2 className="w-4 h-4 shrink-0" />
+            {canSvgExport ? (
+              <FileCode2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            )}
             <span>SVG</span>
+            {!canSvgExport && <PlanBadge tier="pro" locked={false} compact />}
           </button>
 
           <button
             type="button"
             disabled={Boolean(renderError)}
             onClick={handleDownloadPdf}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 disabled:opacity-50 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors duration-75 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-semibold rounded-xl border transition-colors duration-75 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-50 ${
+              canPdfExport
+                ? 'text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 border-slate-200 dark:border-slate-700'
+                : 'text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 hover:bg-amber-50 dark:hover:bg-amber-950/30 border-slate-200 dark:border-slate-700'
+            }`}
           >
-            <FileText className="w-4 h-4 shrink-0" />
+            {canPdfExport ? (
+              <FileText className="w-4 h-4 shrink-0" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            )}
             <span>PDF</span>
+            {!canPdfExport && <PlanBadge tier="pro" locked={false} compact />}
           </button>
         </div>
 
@@ -709,10 +779,19 @@ export const QRPreviewCard = memo(function QRPreviewCard({
           type="button"
           disabled={Boolean(renderError)}
           onClick={handleDownloadTransparentPng}
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 transition-colors duration-75 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-dashed transition-colors duration-75 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-50 ${
+            canTransparentPng
+              ? 'text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700'
+              : 'text-slate-600 dark:text-slate-300 bg-slate-50/70 dark:bg-slate-900/60 hover:bg-amber-50/60 dark:hover:bg-amber-950/25 border-amber-300/70 dark:border-amber-800/70'
+          }`}
         >
-          <Download className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+          {canTransparentPng ? (
+            <Download className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+          ) : (
+            <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+          )}
           <span>Transparent PNG (QR Panel Only)</span>
+          {!canTransparentPng && <PlanBadge tier="pro" locked={false} compact />}
         </button>
 
         {/* Separated Checks: Visual Contrast vs Automated Decode (jsQR) vs Camera */}
@@ -932,8 +1011,13 @@ export const QRPreviewCard = memo(function QRPreviewCard({
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5" />
+                {canSvgExport ? (
+                  <Copy className="w-3.5 h-3.5" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                )}
                 <span>{t.copySvg}</span>
+                {!canSvgExport && <PlanBadge tier="pro" locked={false} compact />}
               </>
             )}
           </button>

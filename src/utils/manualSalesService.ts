@@ -234,9 +234,16 @@ export function resolveEffectiveSubscription(
       expired: false,
     };
   }
+  if (rawStatus === 'deactivated' || rawStatus === 'rejected' || rawStatus === 'expired') {
+    return {
+      effectivePlan: 'free',
+      effectiveStatus: rawStatus,
+      expired: rawStatus === 'expired',
+    };
+  }
   return {
     effectivePlan: rawPlan,
-    effectiveStatus: rawStatus === 'deactivated' ? 'deactivated' : 'active',
+    effectiveStatus: 'active',
     expired: false,
   };
 }
@@ -404,7 +411,7 @@ export function buildTelegramUrl(
     }
   }
 
-  // Case 2: Phone number (e.g., +923326280405)
+  // Case 2: Phone number (e.g., +923001234567)
   if (/^[+0-9][0-9\s\-()]{5,30}$/.test(cleaned)) {
     const digits = normalizeWhatsappDigits(cleaned);
     if (!digits) return null;

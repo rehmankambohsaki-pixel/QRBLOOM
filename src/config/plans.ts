@@ -11,8 +11,12 @@ export type PlanFeatureKey =
   | 'highResExport'
   | 'qrCanvas'
   | 'customShapesAndEyes'
+  | 'advancedCustomization'
+  | 'customEyeColors'
+  | 'customBackgrounds'
   | 'customGradients'
   | 'customLogo'
+  | 'customStylePresets'
   | 'customFrames'
   | 'proTemplates'
   | 'premiumTemplates'
@@ -68,14 +72,18 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
     features: {
       staticQrBasic: true,
       standardPngExport: true,
-      transparentPngExport: true,
-      svgExport: true,
-      pdfExport: true,
+      transparentPngExport: false,
+      svgExport: false,
+      pdfExport: false,
       highResExport: false,
       qrCanvas: false,
       customShapesAndEyes: true,
+      advancedCustomization: false,
+      customEyeColors: false,
+      customBackgrounds: false,
       customGradients: false,
       customLogo: false,
+      customStylePresets: false,
       customFrames: true,
       proTemplates: false,
       premiumTemplates: false,
@@ -96,7 +104,7 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
     },
     highlights: [
       'Basic static QR generation (36 formats)',
-      'Standard PNG downloads',
+      'Standard PNG downloads (up to 1024px)',
       'Browser-only local history',
     ],
   },
@@ -123,8 +131,12 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
       highResExport: false,
       qrCanvas: false,
       customShapesAndEyes: true,
+      advancedCustomization: false,
+      customEyeColors: false,
+      customBackgrounds: false,
       customGradients: false,
       customLogo: false,
+      customStylePresets: false,
       customFrames: true,
       proTemplates: false,
       premiumTemplates: false,
@@ -149,6 +161,7 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
       '500 tracked scans per month',
       '7-day scan history',
       'Basic Statistics (total, daily, region, device)',
+      'Standard PNG download (up to 1024px)',
       'No QR Canvas (available in Pro & Premium)',
     ],
   },
@@ -176,8 +189,12 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
       highResExport: true,
       qrCanvas: true,
       customShapesAndEyes: true,
+      advancedCustomization: true,
+      customEyeColors: true,
+      customBackgrounds: true,
       customGradients: true,
       customLogo: true,
+      customStylePresets: true,
       customFrames: true,
       proTemplates: true,
       premiumTemplates: false,
@@ -230,8 +247,12 @@ export const PLAN_ENTITLEMENTS: Record<AccountPlan, PlanEntitlements> = {
       highResExport: true,
       qrCanvas: true,
       customShapesAndEyes: true,
+      advancedCustomization: true,
+      customEyeColors: true,
+      customBackgrounds: true,
       customGradients: true,
       customLogo: true,
+      customStylePresets: true,
       customFrames: true,
       proTemplates: true,
       premiumTemplates: true,
@@ -280,6 +301,64 @@ export function getEntitlements(plan: AccountPlan): PlanEntitlements {
 
 export function canUseFeature(plan: AccountPlan, feature: PlanFeatureKey): boolean {
   return Boolean(getEntitlements(plan).features[feature]);
+}
+
+export function getRequiredPlanForFeature(feature: PlanFeatureKey): Exclude<PlanTier, 'free'> {
+  if (PLAN_ENTITLEMENTS.pro.features[feature]) return 'pro';
+  return 'premium';
+}
+
+export function getCurrentMonthPeriod(date: Date = new Date()): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+}
+
+export function getNextMonthResetDate(date: Date = new Date()): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1, 0, 0, 0, 0));
+}
+
+export function isMonthlyCounterCurrent(
+  storedPeriod: string | null | undefined,
+  date: Date = new Date()
+): boolean {
+  return storedPeriod === getCurrentMonthPeriod(date);
+}
+
+export function getEffectiveMonthlyScanCount(
+  storedCount: number | null | undefined,
+  storedPeriod: string | null | undefined,
+  date: Date = new Date()
+): number {
+  if (!isMonthlyCounterCurrent(storedPeriod, date)) return 0;
+  return typeof storedCount === 'number' && Number.isFinite(storedCount) && storedCount > 0
+    ? Math.floor(storedCount)
+    : 0;
+}
+
+export function getPlanFeatureMatrix(): Array<{
+  label: string;
+  free: string | boolean;
+  pro: string | boolean;
+  premium: string | boolean;
+}> {
+  return [
+    { label: 'Active Dynamic QR codes', free: '3', pro: '50', premium: '200' },
+    { label: 'Tracked scans / month', free: '500', pro: '20,000', premium: '100,000' },
+    { label: 'Scan history retention', free: '7 days', pro: '90 days', premium: '365 days' },
+    { label: 'Cloud saved static QRs', free: '10', pro: '100', premium: '500' },
+    { label: 'Basic QR generation & customization', free: true, pro: true, premium: true },
+    { label: 'Standard PNG download', free: 'Up to 1024px', pro: 'Up to 2048px', premium: 'Up to 4096px' },
+    { label: 'SVG, PDF & Transparent PNG exports', free: false, pro: true, premium: true },
+    { label: 'Pro QR Code Canvas & backgrounds', free: false, pro: true, premium: true },
+    { label: 'Logo, gradient & custom eye customization', free: false, pro: true, premium: true },
+    { label: 'Advanced statistics, charts & filters', free: false, pro: true, premium: true },
+    { label: 'Browser breakdown & CSV/PDF reports', free: false, pro: true, premium: true },
+    { label: 'Pro templates', free: false, pro: true, premium: true },
+    { label: 'Premium templates', free: false, pro: false, premium: true },
+    { label: 'Bulk QR generation limit', free: '25 items', pro: '200 items', premium: '500 items' },
+    { label: 'Advanced branding & 4K exports', free: false, pro: false, premium: true },
+  ];
 }
 
 export function formatLimit(limit: number): string {

@@ -17,6 +17,7 @@ import {
   LayoutTemplate,
   Link2,
   Loader2,
+  Lock,
   LogOut,
   MailWarning,
   PauseCircle,
@@ -54,6 +55,13 @@ import {
   REQUEST_STATUS_LABELS,
   SubscriptionRequestRecord,
 } from '../../utils/manualSalesService';
+import {
+  canUseFeature,
+  getCurrentMonthPeriod,
+  getNextMonthResetDate,
+  isMonthlyCounterCurrent,
+} from '../../config/plans';
+import { PlanBadge, useUpgradePrompt } from '../PlanLockUI';
 import { QrAnalyticsPanel } from './QrAnalyticsPanel';
 
 interface DashboardPageProps {
@@ -72,6 +80,8 @@ export function DashboardPage({ history }: DashboardPageProps) {
     effectiveSubscriptionStatus,
     isSubscriptionExpired,
     entitlements,
+    usage,
+    refreshUsage,
     emailVerified,
     ensureInitialized,
     resendVerificationEmail,
@@ -79,6 +89,7 @@ export function DashboardPage({ history }: DashboardPageProps) {
     updateDisplayName,
     signOutUser,
   } = useAuth();
+  const { openUpgradePrompt } = useUpgradePrompt();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -172,17 +183,18 @@ export function DashboardPage({ history }: DashboardPageProps) {
     setCloudError(null);
     try {
       const [saved, dyn] = await Promise.all([
-        listSavedQrs(user.uid, Math.max(10, entitlements.savedQrLimit)),
-        listDynamicQrs(user.uid, Math.max(10, entitlements.dynamicQrLimit)),
+        listSavedQrs(user.uid, 500),
+        listDynamicQrs(user.uid, 250),
       ]);
       setSavedQrs(saved);
       setDynamicQrs(dyn);
+      void refreshUsage();
     } catch (err) {
       setCloudError(err instanceof Error ? err.message : 'Unable to load saved QR data.');
     } finally {
       setLoadingCloud(false);
     }
-  }, [user, entitlements.savedQrLimit, entitlements.dynamicQrLimit]);
+  }, [user, refreshUsage]);
 
   const loadSubscriptionRequests = useCallback(async () => {
     if (!user) return;
@@ -276,6 +288,14 @@ export function DashboardPage({ history }: DashboardPageProps) {
   };
 
   const handleDownloadQrSvg = (payload: string, style: QRStyleConfig, name: string) => {
+    if (!canUseFeature(plan, 'svgExport')) {
+      openUpgradePrompt({
+        requiredPlan: 'pro',
+        featureName: 'SVG Vector Export',
+        description: 'Download crisp, infinitely scalable SVG vectors for print, signage, and design software with Pro.',
+      });
+      return;
+    }
     try {
       downloadQRAsSvg(payload, style, name);
       showToast('ok', 'Downloaded SVG vector.');
@@ -289,20 +309,28 @@ export function DashboardPage({ history }: DashboardPageProps) {
     try {
       await deleteSavedQr(user.uid, qrId);
       setSavedQrs((prev) => prev.filter((q) => q.qrId !== qrId));
+      void refreshUsage();
       showToast('ok', 'Saved QR deleted from your account.');
     } catch (err) {
       showToast('err', err instanceof Error ? err.message : 'Failed to delete saved QR.');
     }
   };
 
+  const activeDynamicCount = useMemo(
+    () => dynamicQrs.filter((q) => q.active).length,
+    [dynamicQrs]
+  );
+
   const handleCreateDynamic = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user) return;
-    if (dynamicQrs.length >= entitlements.dynamicQrLimit) {
-      showToast(
-        'err',
-        `You reached your ${entitlements.label} plan limit (${entitlements.dynamicQrLimit} Dynamic QRs). Check Pricing to compare plans.`
-      );
+    if (activeDynamicCount >= entitlements.dynamicQrLimit) {
+      const nextTier: 'pro' | 'premium' = plan === 'pro' ? 'premium' : 'pro';
+      openUpgradePrompt({
+        requiredPlan: nextTier,
+        featureName: 'More Active Dynamic QR Codes',
+        description: `Your ${entitlements.label} plan includes up to ${entitlements.dynamicQrLimit} active Dynamic QR codes. Upgrade to ${nextTier === 'premium' ? 'Premium (200 active Dynamic QRs)' : 'Pro (50 active Dynamic QRs)'} or pause an unused QR.`,
+      });
       return;
     }
     const normalized = normalizeSafeUrlInput(newDynUrl);
@@ -319,9 +347,20 @@ export function DashboardPage({ history }: DashboardPageProps) {
       setDynamicQrs((prev) => [created, ...prev]);
       setNewDynLabel('');
       setNewDynUrl('');
+      void refreshUsage();
       showToast('ok', `Dynamic QR created: /r/${created.shortId}`);
     } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Could not create Dynamic QR.');
+      const msg = err instanceof Error ? err.message : 'Could not create Dynamic QR.';
+      if (msg.toLowerCase().includes('limit')) {
+        const nextTier: 'pro' | 'premium' = plan === 'pro' ? 'premium' : 'pro';
+        openUpgradePrompt({
+          requiredPlan: nextTier,
+          featureName: 'More Active Dynamic QR Codes',
+          description: msg,
+        });
+      } else {
+        showToast('err', msg);
+      }
     } finally {
       setCreatingDyn(false);
     }
@@ -329,11 +368,21 @@ export function DashboardPage({ history }: DashboardPageProps) {
 
   const handleToggleDynamicActive = async (qr: DynamicQrRecord) => {
     const nextActive = !qr.active;
+    if (nextActive && activeDynamicCount >= entitlements.dynamicQrLimit) {
+      const nextTier: 'pro' | 'premium' = plan === 'pro' ? 'premium' : 'pro';
+      openUpgradePrompt({
+        requiredPlan: nextTier,
+        featureName: 'Reactivate Dynamic QR Code',
+        description: `Your ${entitlements.label} plan allows ${entitlements.dynamicQrLimit} active Dynamic QR codes at a time. Pause another QR or upgrade to reactivate this one.`,
+      });
+      return;
+    }
     try {
       await updateDynamicQr(qr.shortId, { active: nextActive });
       setDynamicQrs((prev) =>
         prev.map((item) => (item.shortId === qr.shortId ? { ...item, active: nextActive } : item))
       );
+      void refreshUsage();
       showToast('ok', nextActive ? 'Dynamic QR resumed.' : 'Dynamic QR paused.');
     } catch (err) {
       showToast('err', err instanceof Error ? err.message : 'Failed to update status.');
@@ -375,6 +424,7 @@ export function DashboardPage({ history }: DashboardPageProps) {
     try {
       await deleteDynamicQr(shortId);
       setDynamicQrs((prev) => prev.filter((item) => item.shortId !== shortId));
+      void refreshUsage();
       showToast('ok', 'Dynamic QR deleted.');
     } catch (err) {
       showToast('err', err instanceof Error ? err.message : 'Failed to delete Dynamic QR.');
@@ -465,7 +515,26 @@ export function DashboardPage({ history }: DashboardPageProps) {
 
   const photoUrl = !avatarFailed && (profile?.photoURL || user.photoURL) ? (profile?.photoURL || user.photoURL || '') : '';
   const initials = getUserInitials(resolvedName, user.email);
+  const currentPeriod = getCurrentMonthPeriod();
+  const nextResetDateLabel = getNextMonthResetDate().toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const monthlyScansUsed =
+    usage && isMonthlyCounterCurrent(usage.monthlyScanPeriod)
+      ? usage.monthlyScanCount
+      : dynamicQrs.reduce(
+          (sum, q) =>
+            sum + (isMonthlyCounterCurrent(q.monthlyScanPeriod) ? q.monthlyScans || 0 : 0),
+          0
+        );
   const totalDynamicScans = dynamicQrs.reduce((sum, q) => sum + q.totalScans, 0);
+  const canSvgExport = canUseFeature(plan, 'svgExport');
+  const savedPct = Math.min(100, Math.round((savedQrs.length / Math.max(1, entitlements.savedQrLimit)) * 100));
+  const dynPct = Math.min(100, Math.round((activeDynamicCount / Math.max(1, entitlements.dynamicQrLimit)) * 100));
+  const scanPct = Math.min(100, Math.round((monthlyScansUsed / Math.max(1, entitlements.monthlyScanLimit)) * 100));
 
   const quickTools = [
     { label: 'QR Generator', description: 'Create 36 static QR formats with custom frames and logos.', to: '/', icon: QrCode },
@@ -668,6 +737,35 @@ export function DashboardPage({ history }: DashboardPageProps) {
             </div>
           )}
 
+          {(isSubscriptionExpired || profile?.subscriptionNotice === 'expired') && (
+            <div role="status" className="rounded-2xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/35 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-0.5">
+                  <h2 className="text-sm font-bold text-amber-950 dark:text-amber-100">
+                    Subscription Expired — Switched to Free Plan
+                  </h2>
+                  <p className="text-xs text-amber-900/90 dark:text-amber-200/85 leading-relaxed">
+                    Your account, Dynamic QRs, Saved QRs, and scan history are safely preserved. Renew anytime to unlock Pro or Premium limits again.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  openUpgradePrompt({
+                    requiredPlan: 'pro',
+                    featureName: 'Renew Your Paid Subscription',
+                    description: 'Contact QRBloom Sales on WhatsApp or Telegram to reactivate Pro or Premium immediately.',
+                  })
+                }
+                className="inline-flex items-center justify-center min-h-[38px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Contact Sales to Renew
+              </button>
+            </div>
+          )}
+
           {/* Usage & Plan Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
@@ -689,7 +787,13 @@ export function DashboardPage({ history }: DashboardPageProps) {
               <p className="mt-1.5 font-display text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
                 {savedQrs.length} <span className="text-sm font-normal text-slate-400">/ {entitlements.savedQrLimit}</span>
               </p>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+              <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all ${savedPct >= 100 ? 'bg-amber-500' : 'bg-cyan-600'}`}
+                  style={{ width: `${savedPct}%` }}
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
                 {history.length} local browser item{history.length === 1 ? '' : 's'}
               </p>
             </button>
@@ -699,11 +803,19 @@ export function DashboardPage({ history }: DashboardPageProps) {
               onClick={() => handleSelectTab('dynamic')}
               className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 hover:border-cyan-500/50 transition-colors cursor-pointer"
             >
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Dynamic QRs</p>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Active Dynamic QRs</p>
               <p className="mt-1.5 font-display text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                {dynamicQrs.length} <span className="text-sm font-normal text-slate-400">/ {entitlements.dynamicQrLimit}</span>
+                {activeDynamicCount} <span className="text-sm font-normal text-slate-400">/ {entitlements.dynamicQrLimit}</span>
               </p>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Editable redirect destinations</p>
+              <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all ${dynPct >= 100 ? 'bg-amber-500' : 'bg-blue-600'}`}
+                  style={{ width: `${dynPct}%` }}
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
+                {dynamicQrs.length} total saved ({dynamicQrs.length - activeDynamicCount} paused)
+              </p>
             </button>
 
             <button
@@ -711,15 +823,23 @@ export function DashboardPage({ history }: DashboardPageProps) {
               onClick={() => handleSelectTab('analytics')}
               className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 hover:border-cyan-500/50 transition-colors cursor-pointer"
             >
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tracked Dynamic Scans</p>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Monthly Scans ({currentPeriod})
+              </p>
               <p className="mt-1.5 font-display text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                {totalDynamicScans.toLocaleString()}{' '}
+                {monthlyScansUsed.toLocaleString()}{' '}
                 <span className="text-sm font-normal text-slate-400">
                   / {entitlements.monthlyScanLimit.toLocaleString()}
                 </span>
               </p>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                {entitlements.analyticsRetentionDays}-day history · Joined {joinedDate}
+              <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all ${scanPct >= 100 ? 'bg-rose-500' : scanPct >= 80 ? 'bg-amber-500' : 'bg-emerald-600'}`}
+                  style={{ width: `${scanPct}%` }}
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
+                Resets {nextResetDateLabel} UTC · {totalDynamicScans.toLocaleString()} all-time
               </p>
             </button>
           </div>
@@ -907,8 +1027,13 @@ export function DashboardPage({ history }: DashboardPageProps) {
                       onClick={() => handleDownloadQrSvg(item.payload, item.style, `qrbloom-${item.qrType}`)}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                     >
-                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      {canSvgExport ? (
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                      )}
                       <span>SVG</span>
+                      {!canSvgExport && <PlanBadge tier="pro" className="text-[9px] px-1 py-0" />}
                     </button>
                     <button
                       type="button"
@@ -945,16 +1070,26 @@ export function DashboardPage({ history }: DashboardPageProps) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Create Dynamic QR ({dynamicQrs.length} / {entitlements.dynamicQrLimit})
+                  Create Dynamic QR ({activeDynamicCount} active / {entitlements.dynamicQrLimit} limit)
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Dynamic QRs use a short <code className="font-mono">/r/shortId</code> link so you can change the destination URL anytime and view scan stats.
+                  Dynamic QRs use a short <code className="font-mono">/r/shortId</code> link so you can change the destination URL anytime and view scan stats. Paused QRs stay preserved and do not count toward your active limit.
                 </p>
               </div>
-              {dynamicQrs.length >= entitlements.dynamicQrLimit && (
-                <Link to="/pricing" className="text-xs font-semibold text-cyan-700 dark:text-cyan-400 hover:underline">
-                  Limit reached — View Plans
-                </Link>
+              {activeDynamicCount >= entitlements.dynamicQrLimit && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    openUpgradePrompt({
+                      requiredPlan: plan === 'pro' ? 'premium' : 'pro',
+                      featureName: 'More Active Dynamic QR Codes',
+                      description: `You reached your ${entitlements.label} plan limit (${entitlements.dynamicQrLimit} active Dynamic QRs). Upgrade via WhatsApp or Telegram sales.`,
+                    })
+                  }
+                  className="text-xs font-semibold text-cyan-700 dark:text-cyan-400 hover:underline cursor-pointer"
+                >
+                  Limit reached — Upgrade Plan
+                </button>
               )}
             </div>
 
@@ -991,11 +1126,17 @@ export function DashboardPage({ history }: DashboardPageProps) {
               <div className="md:col-span-2 flex items-end">
                 <button
                   type="submit"
-                  disabled={creatingDyn || dynamicQrs.length >= entitlements.dynamicQrLimit}
+                  disabled={creatingDyn}
                   className="w-full inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891b2] to-[#2563eb] hover:brightness-110 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {creatingDyn ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Plus className="w-4 h-4" aria-hidden="true" />}
-                  <span>Create</span>
+                  {creatingDyn ? (
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  ) : activeDynamicCount >= entitlements.dynamicQrLimit ? (
+                    <Lock className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                  )}
+                  <span>{activeDynamicCount >= entitlements.dynamicQrLimit ? 'Upgrade' : 'Create'}</span>
                 </button>
               </div>
             </div>
@@ -1067,8 +1208,13 @@ export function DashboardPage({ history }: DashboardPageProps) {
                         onClick={() => handleDownloadQrSvg(shortUrl, qr.style, `qrbloom-dyn-${qr.shortId}`)}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                        {canSvgExport ? (
+                          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                        ) : (
+                          <Lock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                        )}
                         <span>SVG</span>
+                        {!canSvgExport && <PlanBadge tier="pro" className="text-[9px] px-1 py-0" />}
                       </button>
                       <button
                         type="button"
@@ -1126,16 +1272,31 @@ export function DashboardPage({ history }: DashboardPageProps) {
         <div className="space-y-6">
           {/* Subscription Lifecycle Notifications */}
           {(isSubscriptionExpired || profile?.subscriptionNotice === 'expired') && (
-            <div role="status" className="rounded-2xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/35 p-4 flex items-start gap-3">
-              <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="space-y-0.5">
-                <p className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-100">
-                  Subscription Expired — Reverted to Free Plan
-                </p>
-                <p className="text-xs text-amber-900/90 dark:text-amber-200/85 leading-relaxed">
-                  Your paid plan term ended, so your account automatically fell back to the Free plan ($0/month). Your account and all saved or static QR codes are completely preserved.
-                </p>
+            <div role="status" className="rounded-2xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-0.5">
+                  <p className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-100">
+                    Subscription Expired — Reverted to Free Plan
+                  </p>
+                  <p className="text-xs text-amber-900/90 dark:text-amber-200/85 leading-relaxed">
+                    Your paid plan term ended, so your account automatically fell back to the Free plan ($0/month). Your account and all saved or dynamic QR codes are completely preserved.
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() =>
+                  openUpgradePrompt({
+                    requiredPlan: 'pro',
+                    featureName: 'Renew Your Paid Subscription',
+                    description: 'Contact QRBloom Sales via WhatsApp or Telegram to renew Pro or Premium and restore higher limits.',
+                  })
+                }
+                className="inline-flex items-center justify-center min-h-[38px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Contact Sales
+              </button>
             </div>
           )}
 
@@ -1253,14 +1414,15 @@ export function DashboardPage({ history }: DashboardPageProps) {
               <div>
                 <dt className="text-slate-500 dark:text-slate-400">Active Dynamic QR Limit</dt>
                 <dd className="mt-1 text-sm font-bold tabular-nums text-slate-900 dark:text-white">
-                  {dynamicQrs.length} / {entitlements.dynamicQrLimit}
+                  {activeDynamicCount} / {entitlements.dynamicQrLimit}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500 dark:text-slate-400">Tracked Scans / Month</dt>
+                <dt className="text-slate-500 dark:text-slate-400">Tracked Scans ({currentPeriod})</dt>
                 <dd className="mt-1 text-sm font-bold tabular-nums text-slate-900 dark:text-white">
-                  {totalDynamicScans.toLocaleString()} / {entitlements.monthlyScanLimit.toLocaleString()}
+                  {monthlyScansUsed.toLocaleString()} / {entitlements.monthlyScanLimit.toLocaleString()}
                 </dd>
+                <p className="text-[11px] text-slate-400 mt-0.5">Resets {nextResetDateLabel} UTC</p>
               </div>
               <div>
                 <dt className="text-slate-500 dark:text-slate-400">QR Canvas Access</dt>

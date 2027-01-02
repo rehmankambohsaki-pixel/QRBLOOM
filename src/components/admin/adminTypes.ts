@@ -5,6 +5,7 @@ import type {
   SubscriptionStatus,
   UserBillingCycle,
 } from '../../utils/manualSalesService';
+import type { UserUsageRecord } from '../../utils/qrAccountService';
 
 export type AdminTabId =
   | 'overview'
@@ -35,6 +36,7 @@ export interface AdminUserRecord {
   subscriptionNote?: string;
   subscriptionNotice?: SubscriptionNotice;
   subscriptionNoticeAt?: Date | null;
+  usage?: UserUsageRecord | null;
 }
 
 export interface VisitorRecord {

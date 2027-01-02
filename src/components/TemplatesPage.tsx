@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Eye,
   Loader2,
+  Lock,
   Palette,
   Sparkles,
   X,
@@ -15,6 +16,9 @@ import { AutoScanResult, runAutoScanTest } from '../utils/qrRenderer';
 import { renderQRAsync } from '../utils/qrWorkerClient';
 import { TranslationDict } from '../utils/i18n';
 import { AdBanner } from './AdBanner';
+import { useAuth } from '../contexts/AuthContext';
+import { canUseFeature } from '../config/plans';
+import { PlanBadge, useUpgradePrompt } from './PlanLockUI';
 
 export type TemplateApplyMode = 'design-only' | 'with-sample';
 
@@ -42,14 +46,17 @@ const CATEGORIES: ('All' | TemplateCategory)[] = [
 const TemplateCard = memo(function TemplateCard({
   tpl,
   previewUrl,
+  isLocked,
   onPreview,
   onApplyDesignOnly,
 }: {
   tpl: QRTemplateItem;
   previewUrl?: string;
+  isLocked: boolean;
   onPreview: (template: QRTemplateItem) => void;
   onApplyDesignOnly: (template: QRTemplateItem) => void;
 }) {
+  const tier = tpl.tier || 'free';
   return (
     <article className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col justify-between hover:border-blue-300 dark:hover:border-blue-700 transition-colors duration-75">
       <div>
@@ -57,8 +64,13 @@ const TemplateCard = memo(function TemplateCard({
           type="button"
           onClick={() => onPreview(tpl)}
           aria-label={`Preview ${tpl.title} template`}
-          className="w-full p-6 qr-studio-backdrop flex items-center justify-center border-b border-slate-100 dark:border-slate-800 min-h-[240px] cursor-pointer group"
+          className="relative w-full p-6 qr-studio-backdrop flex items-center justify-center border-b border-slate-100 dark:border-slate-800 min-h-[240px] cursor-pointer group"
         >
+          {tier !== 'free' && (
+            <div className="absolute top-3 right-3 z-10">
+              <PlanBadge tier={tier} locked={isLocked} />
+            </div>
+          )}
           {previewUrl ? (
             <img
               src={previewUrl}
@@ -85,17 +97,9 @@ const TemplateCard = memo(function TemplateCard({
               </span>
               <span aria-hidden="true">·</span>
               <span className="uppercase">{tpl.qrType}</span>
-              {tpl.tier && tpl.tier !== 'free' && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-semibold text-cyan-700 dark:text-cyan-400 uppercase">
-                    {tpl.tier}
-                  </span>
-                </>
-              )}
             </div>
             <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 shrink-0">
-              Sample preview
+              {tier === 'free' ? 'Free' : isLocked ? 'Locked' : 'Unlocked'}
             </span>
           </div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -119,10 +123,23 @@ const TemplateCard = memo(function TemplateCard({
         <button
           type="button"
           onClick={() => onApplyDesignOnly(tpl)}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl shadow-xs transition-colors cursor-pointer"
+          className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer ${
+            isLocked
+              ? 'text-amber-950 dark:text-amber-100 bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-900/60 border border-amber-300 dark:border-amber-800'
+              : 'text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800'
+          }`}
         >
-          <span>Use Design</span>
-          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+          {isLocked ? (
+            <>
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>Unlock {tier === 'premium' ? 'Premium' : 'Pro'}</span>
+            </>
+          ) : (
+            <>
+              <span>Use Design</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            </>
+          )}
         </button>
       </div>
     </article>
@@ -134,6 +151,8 @@ export function TemplatesPage({
   adsenseEnabled = true,
   t,
 }: TemplatesPageProps) {
+  const { plan } = useAuth();
+  const { openUpgradePrompt } = useUpgradePrompt();
   const [selectedCategory, setSelectedCategory] = useState<'All' | TemplateCategory>('All');
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [previewTemplate, setPreviewTemplate] = useState<QRTemplateItem | null>(null);
@@ -141,6 +160,15 @@ export function TemplatesPage({
     testing: boolean;
     result: AutoScanResult | null;
   }>({ testing: false, result: null });
+
+  const isTemplateLocked = useCallback(
+    (tpl: QRTemplateItem): boolean => {
+      if (tpl.tier === 'premium') return !canUseFeature(plan, 'premiumTemplates');
+      if (tpl.tier === 'pro') return !canUseFeature(plan, 'proTemplates');
+      return false;
+    },
+    [plan]
+  );
 
   // Render template previews off the main thread in the Web Worker so opening /templates never lags
   useEffect(() => {
@@ -195,12 +223,22 @@ export function TemplatesPage({
 
   const handleApply = useCallback(
     (tpl: QRTemplateItem, mode: TemplateApplyMode) => {
+      if (isTemplateLocked(tpl)) {
+        const reqPlan = tpl.tier === 'premium' ? 'premium' : 'pro';
+        setPreviewTemplate(null);
+        openUpgradePrompt({
+          featureName: `${tpl.title} (${reqPlan === 'premium' ? 'Premium' : 'Pro'} Template)`,
+          requiredPlan: reqPlan,
+          description: `This curated ${reqPlan === 'premium' ? 'Premium' : 'Pro'} template is available on ${reqPlan === 'premium' ? 'Premium ($3/mo or $30/yr)' : 'Pro ($1/mo or $10/yr) and Premium'}.`,
+        });
+        return;
+      }
       setPreviewTemplate(null);
       startTransition(() => {
         onApplyTemplate(tpl, mode);
       });
     },
-    [onApplyTemplate]
+    [isTemplateLocked, onApplyTemplate, openUpgradePrompt]
   );
 
   const filtered =
@@ -249,6 +287,7 @@ export function TemplatesPage({
               key={tpl.id}
               tpl={tpl}
               previewUrl={previews[tpl.id]}
+              isLocked={isTemplateLocked(tpl)}
               onPreview={setPreviewTemplate}
               onApplyDesignOnly={(item) => handleApply(item, 'design-only')}
             />
@@ -340,22 +379,37 @@ export function TemplatesPage({
             </div>
 
             <div className="px-5 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 flex flex-col sm:flex-row gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleApply(previewTemplate, 'design-only')}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer transition-colors"
-              >
-                <Palette className="w-4 h-4 shrink-0" />
-                <span>Apply Design Only (Keep My Data)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleApply(previewTemplate, 'with-sample')}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold cursor-pointer transition-colors whitespace-nowrap"
-              >
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span>Load Sample Data</span>
-              </button>
+              {isTemplateLocked(previewTemplate) ? (
+                <button
+                  type="button"
+                  onClick={() => handleApply(previewTemplate, 'design-only')}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold cursor-pointer transition-colors"
+                >
+                  <Lock className="w-4 h-4 shrink-0" />
+                  <span>
+                    Upgrade to {previewTemplate.tier === 'premium' ? 'Premium ($3/mo)' : 'Pro ($1/mo)'} to Use Template
+                  </span>
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleApply(previewTemplate, 'design-only')}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer transition-colors"
+                  >
+                    <Palette className="w-4 h-4 shrink-0" />
+                    <span>Apply Design Only (Keep My Data)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApply(previewTemplate, 'with-sample')}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <Sparkles className="w-4 h-4 shrink-0" />
+                    <span>Load Sample Data</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

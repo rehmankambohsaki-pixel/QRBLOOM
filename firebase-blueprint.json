@@ -381,6 +381,15 @@
         "uniqueScans": {
           "type": "integer"
         },
+        "monthlyScans": {
+          "type": "integer"
+        },
+        "monthlyScanPeriod": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -684,6 +693,64 @@
         "note",
         "createdAt"
       ]
+    },
+    "UserUsage": {
+      "title": "UserUsage",
+      "description": "Server-validated usage counters for Dynamic QRs, Saved QRs, and monthly tracked scans keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activeDynamicQrCount": {
+          "type": "integer"
+        },
+        "savedQrCount": {
+          "type": "integer"
+        },
+        "monthlyScanCount": {
+          "type": "integer"
+        },
+        "monthlyScanPeriod": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "lastDynamicQrId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "lastSavedQrId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "lastScanId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "activeDynamicQrCount",
+        "savedQrCount",
+        "monthlyScanCount",
+        "monthlyScanPeriod",
+        "lastDynamicQrId",
+        "lastSavedQrId",
+        "lastScanId",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -726,6 +793,10 @@
     "/subscriptionAuditLogs/{logId}": {
       "schema": { "$ref": "#/entities/SubscriptionAuditLog" },
       "description": "Immutable append-only audit log of admin subscription changes."
+    },
+    "/userUsage/{userId}": {
+      "schema": { "$ref": "#/entities/UserUsage" },
+      "description": "Non-PII usage counters enforced atomically by Firestore security rules for plan limits and monthly scan resets."
     }
   }
 }

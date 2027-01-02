@@ -4,6 +4,7 @@ import {
   Archive,
   CheckCircle2,
   FileSpreadsheet,
+  Lock,
   Printer,
   Sparkles,
   Trash2,
@@ -16,6 +17,9 @@ import {
   renderQRToCanvas,
 } from '../../utils/qrRenderer';
 import { BouncingDotsLoader } from '../SkeletonLoaders';
+import { useAuth } from '../../contexts/AuthContext';
+import { canUseFeature } from '../../config/plans';
+import { PlanBadge, useUpgradePrompt } from '../PlanLockUI';
 
 interface BulkItem {
   id: number;
@@ -53,6 +57,12 @@ function sanitizeFilename(input: string, fallbackIndex: number): string {
 }
 
 export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
+  const { plan, entitlements } = useAuth();
+  const { openUpgradePrompt } = useUpgradePrompt();
+  const effectiveMaxBulkItems = Math.max(1, Math.min(maxBulkItems, entitlements.maxBulkItems));
+  const canSvgExport = canUseFeature(plan, 'svgExport');
+  const canPdfExport = canUseFeature(plan, 'pdfExport');
+
   const csvInputRef = useRef<HTMLInputElement | null>(null);
   const cancelBatchRef = useRef(false);
   const [bulkText, setBulkText] = useState(
@@ -70,26 +80,41 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
   const [zipDoneMessage, setZipDoneMessage] = useState<string | null>(null);
   const [zipErrorMessage, setZipErrorMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!canSvgExport && bulkFormat !== 'png') {
+      setBulkFormat('png');
+    }
+  }, [canSvgExport, bulkFormat]);
+
   const handleBulkCsvUpload = async (file: File | undefined) => {
     if (!file) return;
     setZipErrorMessage(null);
     const { parseBulkCsvFile } = await import('../../utils/csvParser');
-    const normalized = await parseBulkCsvFile(file, maxBulkItems);
+    const normalized = await parseBulkCsvFile(file, effectiveMaxBulkItems);
 
     if (normalized.length > 0) {
       setBulkText(normalized.join('\n'));
-      setZipDoneMessage(`Loaded ${normalized.length} rows from CSV`);
+      setZipDoneMessage(`Loaded ${normalized.length} rows from CSV (limit: ${effectiveMaxBulkItems} on ${entitlements.label})`);
     } else {
       setZipErrorMessage('No readable rows found in that CSV file.');
     }
   };
+
+  const totalEnteredLines = useMemo(() => {
+    return bulkText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0).length;
+  }, [bulkText]);
+
+  const overBulkLimit = totalEnteredLines > effectiveMaxBulkItems;
 
   const bulkItems: BulkItem[] = useMemo(() => {
     return bulkText
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0)
-      .slice(0, maxBulkItems)
+      .slice(0, effectiveMaxBulkItems)
       .map((line, index) => {
         const commaIdx = line.indexOf(',');
         if (commaIdx > 0 && commaIdx < 48) {
@@ -101,7 +126,7 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
         }
         return { id: index, label: `Item ${index + 1}`, value: line };
       });
-  }, [bulkText, maxBulkItems]);
+  }, [bulkText, effectiveMaxBulkItems]);
 
   const bulkStyle: QRStyleConfig = useMemo(
     () => ({
@@ -151,6 +176,14 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
 
   const handleDownloadZip = async () => {
     if (bulkItems.length === 0 || isZipping || isPrintingPdf) return;
+    if ((bulkFormat === 'svg' || bulkFormat === 'both') && !canSvgExport) {
+      openUpgradePrompt({
+        featureName: 'Bulk SVG ZIP Export',
+        requiredPlan: 'pro',
+        description: 'Export bulk SVG vector QR archives on Pro ($1/mo) and Premium ($3/mo).',
+      });
+      return;
+    }
     cancelBatchRef.current = false;
     setIsZipping(true);
     setZipDoneMessage(null);
@@ -249,6 +282,14 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
 
   const handleDownloadPrintableA4Sheet = async () => {
     if (bulkItems.length === 0 || isPrintingPdf || isZipping) return;
+    if (!canPdfExport) {
+      openUpgradePrompt({
+        featureName: 'Printable A4 PDF Sheet Export',
+        requiredPlan: 'pro',
+        description: 'Generate ready-to-print A4 PDF sticker grids from bulk QR batches on Pro ($1/mo) and Premium ($3/mo).',
+      });
+      return;
+    }
     cancelBatchRef.current = false;
     setIsPrintingPdf(true);
     setZipDoneMessage(null);
@@ -440,12 +481,37 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
             className="w-full px-3.5 py-3 text-sm font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-blue-600"
           />
 
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             <span>Tip: CSV or &ldquo;Name, URL&rdquo; lines set labels &amp; ZIP filenames</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-200">
-              {bulkItems.length} / {maxBulkItems} items
+            <span className={`font-semibold ${overBulkLimit ? 'text-amber-700 dark:text-amber-400' : 'text-slate-800 dark:text-slate-200'}`}>
+              {bulkItems.length} / {effectiveMaxBulkItems} items ({entitlements.label})
             </span>
           </div>
+
+          {overBulkLimit && (
+            <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+              <span>
+                Entered {totalEnteredLines} lines; {entitlements.label} allows {effectiveMaxBulkItems} items per batch.
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  openUpgradePrompt({
+                    featureName: 'Higher Bulk QR Limits',
+                    requiredPlan: plan === 'pro' ? 'premium' : 'pro',
+                    limitSummary: `Your ${entitlements.label} plan processes up to ${effectiveMaxBulkItems} QR codes per batch.`,
+                    description:
+                      plan === 'pro'
+                        ? 'Upgrade to Premium ($3/mo or $30/yr) for advanced bulk batches up to 500 items.'
+                        : 'Upgrade to Pro (200 items) or Premium (500 items) to generate larger batches.',
+                  })
+                }
+                className="font-bold underline cursor-pointer shrink-0"
+              >
+                Upgrade
+              </button>
+            </div>
+          )}
 
           <div className="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-3.5">
             <div>
@@ -525,22 +591,34 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { id: 'png', label: 'PNG Only' },
-                  { id: 'svg', label: 'SVG Only' },
-                  { id: 'both', label: 'PNG + SVG' },
+                  { id: 'png', label: 'PNG Only', locked: false },
+                  { id: 'svg', label: 'SVG Only', locked: !canSvgExport },
+                  { id: 'both', label: 'PNG + SVG', locked: !canSvgExport },
                 ] as const
               ).map((fmt) => (
                 <button
                   key={fmt.id}
                   type="button"
-                  onClick={() => setBulkFormat(fmt.id)}
-                  className={`py-2 px-2.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                  onClick={() => {
+                    if (fmt.locked) {
+                      openUpgradePrompt({
+                        featureName: `Bulk ${fmt.label} Export`,
+                        requiredPlan: 'pro',
+                        description: 'Download vector SVG and combined PNG+SVG bulk archives on Pro ($1/mo) and Premium ($3/mo).',
+                      });
+                      return;
+                    }
+                    setBulkFormat(fmt.id);
+                  }}
+                  className={`py-2 px-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer inline-flex items-center justify-center gap-1 ${
                     bulkFormat === fmt.id
                       ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-600 text-blue-700 dark:text-blue-300'
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                   }`}
                 >
-                  {fmt.label}
+                  {fmt.locked && <Lock className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />}
+                  <span>{fmt.label}</span>
+                  {fmt.locked && <PlanBadge tier="pro" locked={false} compact />}
                 </button>
               ))}
             </div>
@@ -565,14 +643,23 @@ export function ToolsBulkTab({ maxBulkItems }: ToolsBulkTabProps) {
               type="button"
               disabled={bulkItems.length === 0 || isPrintingPdf || isZipping}
               onClick={handleDownloadPrintableA4Sheet}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 disabled:opacity-50 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer"
+              className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold disabled:opacity-50 border rounded-xl transition-colors cursor-pointer ${
+                canPdfExport
+                  ? 'text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200 dark:border-emerald-800'
+                  : 'text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/30 border-slate-200 dark:border-slate-700'
+              }`}
             >
-              <Printer className="w-4 h-4 shrink-0" />
+              {canPdfExport ? (
+                <Printer className="w-4 h-4 shrink-0" />
+              ) : (
+                <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              )}
               <span>
                 {isPrintingPdf
                   ? 'Generating A4 PDF...'
                   : 'Printable A4 Sheet'}
               </span>
+              {!canPdfExport && <PlanBadge tier="pro" locked={false} compact />}
             </button>
           </div>
 
